@@ -8,7 +8,8 @@
     "close": "0xaf7c9c373b3915172063fe42a2ab446e4c3761b22b39d0be0c4883048adc0126",
     "vrfRequest": "0x766f2bc8a04dfb021ce310eaa67ce4b4565a6284dfc24611c03f95dfb6e125d9",
     "sample": "0xbd7bbf129166474c04a5ec947d7318ffcfdc71d64aeb1a4a6710780cff905edf",
-    "file": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375"
+    "file": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+    "release": "0x6a430051b8a6829a173993b8bdab597e956c4c1921f71b493e9fd722a9c99cd6"
   },
   "pins": {
     "0": {
@@ -263,7 +264,8 @@
       "disputeId": "232",
       "fileTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
       "evidenceTx": "0x8458cf868989e020f8222156b2b4a1215725a8f64645b70cd20fd3225ed39180",
-      "evidenceName": "Case file: sale 4 of 60"
+      "evidenceName": "Case file: sale 4 of 60",
+      "ruling": 2
     },
     {
       "slot": 1,
@@ -275,7 +277,8 @@
       "disputeId": "233",
       "fileTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
       "evidenceTx": "0x1e2c0d5f48330a0488756b5b859f6c0c0afa6ab22fafa08fb62c465ea865c3be",
-      "evidenceName": "Case file: sale 41 of 60"
+      "evidenceName": "Case file: sale 41 of 60",
+      "ruling": 2
     },
     {
       "slot": 2,
@@ -287,7 +290,8 @@
       "disputeId": "234",
       "fileTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
       "evidenceTx": "0xefd110f1f52f83775f693ea349f8b0e173f21382b40739b11fde3fbb7f27a065",
-      "evidenceName": "Case file: sale 34 of 60"
+      "evidenceName": "Case file: sale 34 of 60",
+      "ruling": 2
     }
   ],
   "sample": [
@@ -330,6 +334,32 @@
       "coreBalanceDelta": "2430000000000000",
       "expected": "2430000000000000",
       "exactCostPaid": true
+    },
+    "settled": {
+      "harmRate": "0/3",
+      "revenue": "1.200000 USDC",
+      "paidOutToBuyers": "0.000000 USDC",
+      "buyersNowHold": "0.000000 USDC",
+      "perBuyerRefund": "0.000000 USDC",
+      "sellerHolds": "1.200000 USDC",
+      "vaultHolds": "0.000000 USDC",
+      "owed": "0.000000 USDC",
+      "refundTxs": [
+        "0x4646e64bce074f3783d16652ca0bd387c674fad456e47cf1b5320c9da96dcb24",
+        "0xbe8c875c3c949c06107d41764c7f3756ccd16b3056cab832464c66c9679ede05"
+      ],
+      "releaseTx": "0x6a430051b8a6829a173993b8bdab597e956c4c1921f71b493e9fd722a9c99cd6",
+      "feePoolLeft": "0.001620 ETH"
     }
-  }
+  },
+  "refunds": [
+    {
+      "tx": "0x4646e64bce074f3783d16652ca0bd387c674fad456e47cf1b5320c9da96dcb24",
+      "count": 50
+    },
+    {
+      "tx": "0xbe8c875c3c949c06107d41764c7f3756ccd16b3056cab832464c66c9679ede05",
+      "count": 11
+    }
+  ]
 }

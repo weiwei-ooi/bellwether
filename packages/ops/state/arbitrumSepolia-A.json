@@ -9,7 +9,8 @@
     "claim": "0x1fc9f2b8facf2d85bc2b0e13e79a525f221165d5c0f37feafc3bdcbb2a3d6992",
     "vrfRequest": "0xcebffcd0231dfbf0886021ab2f4cc1ec3b28bb4ab06ba6ae519842ef6c4ecb29",
     "sample": "0x3f2fdb3d7cdfe8849d27b5eb2b3e64588c363d4b4a0ea7f79105b4e2397ff27a",
-    "file": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456"
+    "file": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+    "release": "0x5e8b7f3d583c3c333d8b41d0a07dc2e191290c13f4d760fcb9ca07802f54af31"
   },
   "pins": {
     "0": {
@@ -624,7 +625,8 @@
       "disputeId": "227",
       "fileTx": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
       "evidenceTx": "0xba604a8f9662a693c3c99d62653ba4347b26444af956661d2ef90a8d6d54f439",
-      "evidenceName": "Case file: sale 132 of 150"
+      "evidenceName": "Case file: sale 132 of 150",
+      "ruling": 2
     },
     {
       "slot": 1,
@@ -636,7 +638,8 @@
       "disputeId": "228",
       "fileTx": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
       "evidenceTx": "0xc343618c3eacf1970e3beb4b4eb0c96b44439bba0907c922350dedde9a52c336",
-      "evidenceName": "Case file: sale 6 of 150"
+      "evidenceName": "Case file: sale 6 of 150",
+      "ruling": 2
     },
     {
       "slot": 2,
@@ -648,7 +651,8 @@
       "disputeId": "229",
       "fileTx": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
       "evidenceTx": "0xa0923e008ea992fa078de6125c20d15f9a4800d0b485d9ed8c76178351664601",
-      "evidenceName": "Case file: sale 116 of 150"
+      "evidenceName": "Case file: sale 116 of 150",
+      "ruling": 2
     },
     {
       "slot": 3,
@@ -660,7 +664,8 @@
       "disputeId": "230",
       "fileTx": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
       "evidenceTx": "0x3856347fae42877e42bfc2abeb9881113369687a0b81abaf86b2a45efbfd9fe8",
-      "evidenceName": "Case file: sale 89 of 150"
+      "evidenceName": "Case file: sale 89 of 150",
+      "ruling": 1
     },
     {
       "slot": 4,
@@ -672,7 +677,8 @@
       "disputeId": "231",
       "fileTx": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
       "evidenceTx": "0x94fa5451e87e8114db49fd8554018108be2caf3448081ab909b8bf1ac0de7538",
-      "evidenceName": "Case file: sale 126 of 150"
+      "evidenceName": "Case file: sale 126 of 150",
+      "ruling": 1
     }
   ],
   "sample": [
@@ -731,6 +737,37 @@
       "coreBalanceDelta": "4050000000000000",
       "expected": "4050000000000000",
       "exactCostPaid": true
+    },
+    "settled": {
+      "harmRate": "2/5",
+      "revenue": "3.000000 USDC",
+      "paidOutToBuyers": "1.200000 USDC",
+      "buyersNowHold": "1.200000 USDC",
+      "perBuyerRefund": "0.008000 USDC",
+      "sellerHolds": "1.800000 USDC",
+      "vaultHolds": "0.000000 USDC",
+      "owed": "0.000000 USDC",
+      "refundTxs": [
+        "0xada3747b8a9b62032ef006073201930f4e87538836b4cc3146439185f5dc9ec6",
+        "0x7d95518b5e9afe8e7d3e96db264411ebed9fb604b4ad85a0777990f1f086d670",
+        "0x65a9e6c1a5f40e542c7ae860d4754de1ed394142a2beed3a897b58d9a3af4d66"
+      ],
+      "releaseTx": "0x5e8b7f3d583c3c333d8b41d0a07dc2e191290c13f4d760fcb9ca07802f54af31",
+      "feePoolLeft": "0.000000 ETH"
     }
-  }
+  },
+  "refunds": [
+    {
+      "tx": "0xada3747b8a9b62032ef006073201930f4e87538836b4cc3146439185f5dc9ec6",
+      "count": 100
+    },
+    {
+      "tx": "0x7d95518b5e9afe8e7d3e96db264411ebed9fb604b4ad85a0777990f1f086d670",
+      "count": 100
+    },
+    {
+      "tx": "0x65a9e6c1a5f40e542c7ae860d4754de1ed394142a2beed3a897b58d9a3af4d66",
+      "count": 101
+    }
+  ]
 }

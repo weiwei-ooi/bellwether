@@ -8,7 +8,8 @@
     "close": "0x5f8252cf25bbb9bf7f31a1e074825f9b17db004fde12f70c5b8d14bf16e3990e",
     "vrfRequest": "0x3c6c10c24ee978d7d7024c5332ddf2bc58b8b9fd2d5e5bf9f73290723c3fc7a2",
     "sample": "0x7b068ef909385a37b43bf03ec977011fe311bd54ac743367ad4d646c416bca2f",
-    "file": "0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e"
+    "file": "0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e",
+    "release": "0xf8df635e96920a3c1f3983fbce8e7caebb00785f882fb4d677f8b9eb5f775b99"
   },
   "pins": {
     "0": {
@@ -35,7 +36,8 @@
       "disputeId": "226",
       "fileTx": "0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e",
       "evidenceTx": "0x4f0da73a9ab70ae7c0cfdb00d90437ad5a47e05b9883fe94ca144aa2fd44c559",
-      "evidenceName": "Case file: sale 1 of 3"
+      "evidenceName": "Case file: sale 1 of 3",
+      "ruling": 1
     }
   ],
   "sample": [
@@ -61,6 +63,27 @@
       "coreBalanceDelta": "810000000000000",
       "expected": "810000000000000",
       "exactCostPaid": true
+    },
+    "settled": {
+      "harmRate": "1/1",
+      "revenue": "0.060000 USDC",
+      "paidOutToBuyers": "0.060000 USDC",
+      "buyersNowHold": "0.060000 USDC",
+      "perBuyerRefund": "0.020000 USDC",
+      "sellerHolds": "0.000000 USDC",
+      "vaultHolds": "0.000000 USDC",
+      "owed": "0.000000 USDC",
+      "refundTxs": [
+        "0x293cd9aa935085e624180bc6342ec28f86bc3715a6a6de96a50a42d34f734ac8"
+      ],
+      "releaseTx": "0xf8df635e96920a3c1f3983fbce8e7caebb00785f882fb4d677f8b9eb5f775b99",
+      "feePoolLeft": "0.000810 ETH"
     }
-  }
+  },
+  "refunds": [
+    {
+      "tx": "0x293cd9aa935085e624180bc6342ec28f86bc3715a6a6de96a50a42d34f734ac8",
+      "count": 7
+    }
+  ]
 }
