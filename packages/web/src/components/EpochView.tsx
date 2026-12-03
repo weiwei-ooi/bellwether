@@ -20,7 +20,17 @@ import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, SourceLink
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
   if (!isAddress(vault) || !Number.isInteger(n) || n < 0) {
-    return <ErrorBox error={new Error("This link needs a vault address (0x…) and an epoch number.")} what="this link" />;
+    return (
+      <div className="max-w-3xl">
+        <h1 className="mb-4 font-serif text-3xl">Epoch</h1>
+        <ErrorBox error={new Error("This link needs a vault address (0x…) and an epoch number.")} what="this link" />
+        <p className="mt-4 text-muted">
+          <Link className="link" href="/">
+            See every class
+          </Link>
+        </p>
+      </div>
+    );
   }
   return <EpochLoaded vault={getAddress(vault)} n={n} />;
 }
@@ -44,7 +54,14 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
           </p>
         </div>
       );
-    return <ErrorBox error={ep.error} onRetry={ep.retry} />;
+    return (
+      <div className="max-w-3xl">
+        <h1 className="mb-4 font-serif text-3xl">
+          {knownVault(vault)?.sellerName ?? "Vault"} · epoch {n}
+        </h1>
+        <ErrorBox error={ep.error} onRetry={ep.retry} />
+      </div>
+    );
   }
   return <EpochBody d={ep.data} ensName={names.data?.get(vault.toLowerCase()) ?? null} onRefresh={ep.retry} />;
 }
