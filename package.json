@@ -1,0 +1,11 @@
+{
+  "name": "bellwether",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Sampled-dispute class refunds for x402 agent sales, ruled by Kleros",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "test:contracts": "cd packages/contracts && forge test"
+  }
+}

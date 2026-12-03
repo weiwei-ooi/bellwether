@@ -1,0 +1,13 @@
+node_modules/
+packages/contracts/out/
+packages/contracts/cache/
+packages/contracts/lib/
+packages/contracts/broadcast/*/31337/
+.env
+*.env
+secrets/
+.DS_Store
+coverage/
+lcov.info
+.next/
+dist/
