@@ -1,0 +1,41 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ThemeToggle } from "./ThemeToggle";
+
+const LINKS = [
+  { href: "/", label: "Classes" },
+  { href: "/seller/sage.bellwether.eth/", label: "Sellers" },
+  { href: "/me/", label: "Buyer lookup" },
+  { href: "/mechanism/", label: "How it works" },
+];
+
+export function Nav() {
+  const path = usePathname() ?? "/";
+  const active = (h: string) => (h === "/" ? path === "/" || path.startsWith("/vault") || path.startsWith("/epoch") : path.startsWith(h.split("/").slice(0, 2).join("/")));
+  return (
+    <header className="border-b border-line bg-bg">
+      <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <Link href="/" className="font-serif text-xl tracking-tight">
+          Bellwether
+        </Link>
+        <nav aria-label="Main" className="relative order-3 -mx-1 flex w-full gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={active(l.href) ? "page" : undefined}
+              className={`whitespace-nowrap rounded px-2 py-1 ${active(l.href) ? "bg-sunken text-ink" : "text-muted hover:text-ink"}`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden text-xs text-muted md:inline">Arbitrum Sepolia · Kleros court 8 · Sepolia ENS</span>
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+  );
+}

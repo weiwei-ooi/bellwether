@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { Nav } from "@/components/Nav";
+import { BASE_PATH } from "@/lib/config";
+
+export const metadata: Metadata = {
+  title: { default: "Bellwether", template: "%s · Bellwether" },
+  description:
+    "Kleros rules on a random handful of an agent's sales; every buyer gets refunded the share the court found bad. Live from Arbitrum Sepolia, Kleros and ENS.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f6f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#141412" },
+  ],
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src={`${BASE_PATH}/theme-init.js`} />
+      </head>
+      <body className="min-h-screen font-sans antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
+          Skip to content
+        </a>
+        <Nav />
+        <main id="main" className="mx-auto max-w-page px-4 pb-24 pt-8">
+          {children}
+        </main>
+        <footer className="border-t border-line">
+          <div className="mx-auto max-w-page px-4 py-6 text-xs text-muted">
+            Read-only. Every number on this site is read live from Arbitrum Sepolia (vaults, KlerosCore, DisputeKitClassic, EvidenceModule) or
+            Sepolia ENS when the page loads. Built for ETHGlobal Agentic Markets.
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

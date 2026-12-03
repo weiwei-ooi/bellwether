@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens as RGB triplets so Tailwind can apply alpha. Marks: refund #008a70 / liable #c0291b (light) and
+   #2bb39a / #e8604e (dark), validated for CVD separation and 3:1 against the surface. Text uses the *-ink
+   variants, which meet AA 4.5:1 on bg and surface. */
+:root {
+  --bg: 247 246 242;
+  --surface: 255 255 255;
+  --sunken: 239 237 231;
+  --ink: 26 26 24;
+  --muted: 87 85 79;
+  --line: 218 214 205;
+  --dot: 190 186 176;
+  --refund: 0 138 112;
+  --refund-ink: 0 104 84;
+  --refund-soft: 222 241 236;
+  --liable: 192 41 27;
+  --liable-ink: 163 32 20;
+  --liable-soft: 250 230 227;
+  --focus: 29 78 216;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: 20 20 18;
+    --surface: 28 28 26;
+    --sunken: 36 36 33;
+    --ink: 236 235 230;
+    --muted: 172 169 160;
+    --line: 60 59 55;
+    --dot: 92 90 84;
+    --refund: 43 179 154;
+    --refund-ink: 95 208 184;
+    --refund-soft: 20 52 45;
+    --liable: 232 96 78;
+    --liable-ink: 244 144 127;
+    --liable-soft: 62 30 26;
+    --focus: 125 168 255;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: 20 20 18;
+  --surface: 28 28 26;
+  --sunken: 36 36 33;
+  --ink: 236 235 230;
+  --muted: 172 169 160;
+  --line: 60 59 55;
+  --dot: 92 90 84;
+  --refund: 43 179 154;
+  --refund-ink: 95 208 184;
+  --refund-soft: 20 52 45;
+  --liable: 232 96 78;
+  --liable-ink: 244 144 127;
+  --liable-soft: 62 30 26;
+  --focus: 125 168 255;
+  color-scheme: dark;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-feature-settings: "kern";
+  overflow-x: hidden;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+a.link {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--line));
+  text-underline-offset: 3px;
+}
+a.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Dot grid: one dot per sale. The refund wave turns dots to the refund color with a staggered delay. */
+.dot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: rgb(var(--dot));
+  transition: background-color 420ms ease, transform 420ms ease;
+  transition-delay: var(--d, 0ms);
+}
+.dot-wrap[data-refunded="true"] .dot {
+  background: rgb(var(--refund));
+}
+.dot-wrap[data-sampled="true"] .dot {
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 3.5px rgb(var(--ink));
+}
+.dot-wrap[data-ruling="liable"] .dot {
+  background: rgb(var(--liable));
+}
+.dot-wrap[data-ruling="as-promised"] .dot {
+  background: rgb(var(--surface));
+}
+.dot-wrap[data-ruling="pending"] .dot {
+  background: rgb(var(--sunken));
+}
+.dot-wrap[data-ruling="refused"] .dot {
+  background: repeating-linear-gradient(45deg, rgb(var(--muted)) 0 2px, rgb(var(--surface)) 2px 4px);
+}
+.dot-wrap[data-refunded="true"][data-ruling="as-promised"] .dot,
+.dot-wrap[data-refunded="true"][data-ruling="liable"] .dot {
+  /* A sampled sale is refunded too; its ruling stays visible as the inner fill, the refund as the ring. */
+  box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 3.5px rgb(var(--refund));
+}
+.dot-wrap[data-wave="armed"] .dot {
+  transform: scale(0.82);
+}
+.dot-wrap:hover .dot {
+  transform: scale(1.15);
+}
+
+@keyframes shimmer {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  background: rgb(var(--sunken));
+  border-radius: 4px;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .skeleton {
+    transition: none !important;
+    animation: none !important;
+  }
+  .dot-wrap[data-wave="armed"] .dot,
+  .dot-wrap:hover .dot {
+    transform: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}

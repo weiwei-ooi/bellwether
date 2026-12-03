@@ -1,0 +1,87 @@
+// Pure statistics and money math. Rounding mirrors packages/ens/src/record.ts (and BellwetherENSWriter), so the
+// dashboard shows the same "0.40, 95% CI 0.11-0.77" that sage.bellwether.eth carries.
+
+/** Two-sided 95% normal quantile. */
+export const Z95 = 1.959963984540054;
+
+/** Wilson score interval for x successes in n trials. n = 0 gives [0, 1]. */
+export function wilson(x: number, n: number, z = Z95): { lo: number; hi: number } {
+  if (!Number.isInteger(x) || !Number.isInteger(n) || x < 0 || n < 0 || x > n) throw new Error(`wilson: bad counts ${x}/${n}`);
+  if (n === 0) return { lo: 0, hi: 1 };
+  const p = x / n;
+  const z2 = z * z;
+  const denom = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denom;
+  const half = (z / denom) * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
+  return { lo: Math.max(0, center - half), hi: Math.min(1, center + half) };
+}
+
+/** ceil(10000 × liable / decided), 0 when decided = 0 (exact integer math, as the ENS writer). */
+export const harmRateBpsOf = (liable: number, decided: number) =>
+  decided === 0 ? 0 : Number((BigInt(liable) * 10000n + BigInt(decided) - 1n) / BigInt(decided));
+
+const hundredths = (h: number) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, "0")}`;
+/** 4000 -> "0.40", 3334 -> "0.34": round UP to hundredths (rate, CI upper bound). */
+export const bpsCeil = (bps: number) => hundredths(Math.floor((bps + 99) / 100));
+/** 1176 -> "0.11": round DOWN to hundredths (CI lower bound). */
+export const bpsFloor = (bps: number) => hundredths(Math.floor(bps / 100));
+
+export type HarmRate = {
+  liable: number;
+  decided: number;
+  /** Exact r̂ as a float (for drawing). */
+  rate: number;
+  bps: number;
+  /** Wilson bounds in bps, rounded outward and clamped around the rate (record.ts). */
+  ciLowBps: number;
+  ciHighBps: number;
+  /** "0.40" */
+  rateText: string;
+  /** "0.11-0.77" */
+  ciText: string;
+  /** Exact float bounds for drawing. */
+  lo: number;
+  hi: number;
+};
+
+export function harmRate(liable: number, decided: number): HarmRate {
+  const { lo, hi } = wilson(liable, decided);
+  const bps = harmRateBpsOf(liable, decided);
+  const ciLowBps = Math.min(bps, Math.max(0, Math.floor(lo * 10000 + 1e-9)));
+  const ciHighBps = Math.max(bps, Math.min(10000, Math.ceil(hi * 10000 - 1e-9)));
+  return {
+    liable,
+    decided,
+    rate: decided === 0 ? 0 : liable / decided,
+    bps,
+    ciLowBps,
+    ciHighBps,
+    rateText: decided === 0 ? "n/a" : bpsCeil(bps),
+    ciText: `${bpsFloor(ciLowBps)}-${bpsCeil(ciHighBps)}`,
+    lo,
+    hi,
+  };
+}
+
+/** The vault's per-sale refund: amount × liable / decided, multiply first, floor (BellwetherVault.distribute). */
+export function refundFor(amount: bigint, liable: number, decided: number): bigint {
+  if (decided === 0) return 0n;
+  return (amount * BigInt(liable)) / BigInt(decided);
+}
+
+/** "40%" / "33.3%" / "100%": the share of what each buyer paid that comes back. */
+export function percentText(liable: number, decided: number): string {
+  if (decided === 0) return "0%";
+  const p = (liable * 100) / decided;
+  return Number.isInteger(p) ? `${p}%` : `${p.toFixed(1)}%`;
+}
+
+/** USDC base units (6 dp) to "1.20" / "0.008" (at least two decimals, no trailing zeros beyond). */
+export function formatUsdc(micro: bigint): string {
+  const neg = micro < 0n;
+  const m = neg ? -micro : micro;
+  const i = m / 1_000_000n;
+  let f = (m % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
+  if (f.length < 2) f = f.padEnd(2, "0");
+  return `${neg ? "-" : ""}${i}.${f}`;
+}

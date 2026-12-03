@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-03T21:58:40.791Z",
+  "chainId": 421614,
+  "vaults": [
+    {
+      "key": "smoke",
+      "address": "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9",
+      "deployBlock": "334768893",
+      "deployTx": "0xd15ccbbf2513f7542ca9fddacc9962ad453a710612a451b171ae551e06b9ae0a",
+      "sellerName": "Sage Research API",
+      "k": 1,
+      "spares": 1,
+      "auditBps": 10000,
+      "route": "audit",
+      "epochs": [
+        0,
+        1
+      ]
+    },
+    {
+      "key": "A",
+      "address": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "deployBlock": "334768898",
+      "deployTx": "0x930fafb8e6088aac2c2abbf7a2dca9a31d4b88ca559f8735f49a6cd55d997347",
+      "sellerName": "Sage Research API",
+      "k": 5,
+      "spares": 2,
+      "auditBps": 0,
+      "route": "claim",
+      "epochs": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "key": "B",
+      "address": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+      "deployBlock": "334768903",
+      "deployTx": "0x9056ee9375ac05721bea220d13bcaf3a32fea23aa46eff2bfa0193f9b18b8275",
+      "sellerName": "Atlas Data API",
+      "k": 3,
+      "spares": 2,
+      "auditBps": 10000,
+      "route": "audit",
+      "epochs": [
+        0,
+        1
+      ]
+    }
+  ],
+  "sellers": [
+    "sage.bellwether.eth",
+    "atlas.bellwether.eth"
+  ]
+}

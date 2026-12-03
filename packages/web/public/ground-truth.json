@@ -1,0 +1,86 @@
+{
+  "schema": "bellwether.ground-truth.v1",
+  "note": "Planted honest/cheat labels of sampled sales, published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
+  "generatedAt": "2026-12-03T21:58:42.318Z",
+  "checkedAtBlock": "334798135",
+  "epochs": [
+    {
+      "cls": "A",
+      "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "epoch": 0,
+      "statusAtBuild": "Settled",
+      "cases": [
+        {
+          "disputeId": "227",
+          "slot": 0,
+          "saleIndex": 131,
+          "label": "honest"
+        },
+        {
+          "disputeId": "228",
+          "slot": 1,
+          "saleIndex": 5,
+          "label": "honest"
+        },
+        {
+          "disputeId": "229",
+          "slot": 2,
+          "saleIndex": 115,
+          "label": "honest"
+        },
+        {
+          "disputeId": "230",
+          "slot": 3,
+          "saleIndex": 88,
+          "label": "cheat"
+        },
+        {
+          "disputeId": "231",
+          "slot": 4,
+          "saleIndex": 125,
+          "label": "cheat"
+        }
+      ]
+    },
+    {
+      "cls": "B",
+      "vault": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+      "epoch": 0,
+      "statusAtBuild": "Settled",
+      "cases": [
+        {
+          "disputeId": "232",
+          "slot": 0,
+          "saleIndex": 3,
+          "label": "honest"
+        },
+        {
+          "disputeId": "233",
+          "slot": 1,
+          "saleIndex": 40,
+          "label": "honest"
+        },
+        {
+          "disputeId": "234",
+          "slot": 2,
+          "saleIndex": 33,
+          "label": "honest"
+        }
+      ]
+    },
+    {
+      "cls": "smoke",
+      "vault": "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9",
+      "epoch": 0,
+      "statusAtBuild": "Settled",
+      "cases": [
+        {
+          "disputeId": "226",
+          "slot": 0,
+          "saleIndex": 0,
+          "label": "cheat"
+        }
+      ]
+    }
+  ]
+}
