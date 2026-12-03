@@ -4,12 +4,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
-import { caseFiles, justifications, loadEpoch, isRuled, type EpochData } from "@/lib/chain";
+import { EpochNotFound, caseFiles, justifications, loadEpoch, isRuled, statusText, type EpochData } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { labelsFor } from "@/lib/groundTruth";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor } from "@/lib/stats";
-import { SITE, arbiscanAddress, arbiscanEvents, epochHref, sellerHref } from "@/lib/config";
+import { SITE, arbiscanAddress, arbiscanEvents, epochHref, knownVault, sellerHref } from "@/lib/config";
 import { DotGrid } from "./DotGrid";
 import { HarmGauge } from "./Gauge";
 import { SalePanel } from "./SalePanel";
@@ -27,8 +27,24 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
 function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
   const ep = useAsync(() => loadEpoch(vault, n), [vault, n]);
   const names = useAsync(() => namesByVault(SITE.sellers), []);
-  if (ep.status === "loading") return <LoadingBlock label={`Reading epoch ${n} of ${vault}`} />;
-  if (ep.status === "error") return <ErrorBox error={ep.error} onRetry={ep.retry} />;
+  if (ep.status === "loading") return <LoadingBlock label={`Reading epoch ${n} of ${knownVault(vault)?.sellerName ?? "the vault"} from Arbitrum Sepolia`} />;
+  if (ep.status === "error") {
+    if (ep.error instanceof EpochNotFound)
+      return (
+        <div className="max-w-3xl">
+          <Eyebrow>{knownVault(vault)?.sellerName ?? "Vault"} · epoch {n}</Eyebrow>
+          <h1 className="mt-2 font-serif text-3xl">This epoch does not exist yet.</h1>
+          <p className="mt-3 text-muted">
+            {ep.error.message}.{" "}
+            <Link className="link" href={epochHref(vault, ep.error.current)}>
+              Open epoch {ep.error.current}
+            </Link>{" "}
+            or <Link className="link" href="/">see every class</Link>.
+          </p>
+        </div>
+      );
+    return <ErrorBox error={ep.error} onRetry={ep.retry} />;
+  }
   return <EpochBody d={ep.data} ensName={names.data?.get(vault.toLowerCase()) ?? null} onRefresh={ep.retry} />;
 }
 
@@ -79,7 +95,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <Eyebrow>
           {info.sellerName} · {info.key ? `vault ${info.key}` : "vault"} · epoch {state.n}
         </Eyebrow>
-        <h1 className="mt-2 font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
+        <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
         <p className="tnum mt-3 text-muted">
           <SourceLink href={arbiscanEvents(vault)}>{state.sales} sales</SourceLink> at {formatUsdc(price)} USDC ·{" "}
           {counting.length > 0 ? `${counting.length} sampled for Kleros court 8` : `k = ${info.k}`}
@@ -90,7 +106,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               {d.claimTx && (
                 <>
                   {" "}
-                  (<TxLink hash={d.claimTx.hash}>claim tx</TxLink>)
+                  (<TxLink hash={d.claimTx.hash} className="!font-sans">claim tx</TxLink>)
                 </>
               )}
             </>
@@ -105,7 +121,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           )}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <Badge tone={state.status === "InCourt" ? "pending" : "neutral"}>status: {state.status}</Badge>
+          <Badge tone={state.status === "InCourt" ? "pending" : "neutral"}>status: {statusText(state.status)}</Badge>
           <span className="text-muted">
             Vault <AddrLink address={vault} /> · read {ago(d.readAt)}{" "}
             <button type="button" onClick={onRefresh} className="link ml-1 underline">
@@ -144,12 +160,14 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                 <div className="mt-3">
                   <HarmGauge h={h} />
                 </div>
-                <p className="mt-1 text-xs text-muted">Shaded: the range the true rate plausibly lies in, given only {h.decided} cases.</p>
+                <p className="mt-1 text-xs text-muted">Shaded: the range the true rate plausibly lies in, given only {h.decided} case{h.decided === 1 ? "" : "s"}.</p>
               </>
             ) : (
               <>
-                <p className="tnum mt-2 font-serif text-4xl text-muted">{counting.length ? `${ruledSoFar}/${counting.length}` : "—"}</p>
-                <p className="text-sm text-muted">{counting.length ? "cases ruled so far; the rate is set when all are in" : "no sample drawn yet"}</p>
+                <p className="mt-2 font-serif text-4xl text-muted">{counting.length ? "Pending" : "—"}</p>
+                <p className="tnum text-sm text-muted">
+                  {counting.length ? `${ruledSoFar} of ${counting.length} cases ruled so far; the rate is set when all are in` : "no sample drawn yet"}
+                </p>
                 <div className="mt-3">
                   <HarmGauge h={null} pending="No harm rate yet: the court has not ruled." />
                 </div>
@@ -174,7 +192,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   {neverComplained} of them never complained{state.claimant ? <>; one buyer (<AddrLink address={state.claimant} />) opened the claim.</> : "; the audit lottery sent this epoch to court."}
                 </p>
                 {d.distributeTxs.length > 0 && (
-                  <p className="mt-2 text-xs text-muted">
+                  <p className="mt-2 text-xs leading-6 text-muted">
                     Paid in{" "}
                     {d.distributeTxs.map((t, i) => (
                       <span key={t.hash}>
@@ -214,7 +232,38 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         {sample.length === 0 ? (
           <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if a buyer claims or the audit lottery picks the epoch.</p>
         ) : (
-          <div className="relative mt-4 overflow-x-auto rounded-lg border border-line bg-surface">
+          <>
+          {/* Phones: one card per slot, so the ruling and the label are never cut off by a scrolling table. */}
+          <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface sm:hidden">
+            {sample.map((s) => {
+              const lab = s.disputeId ? labels.get(s.disputeId) : undefined;
+              const ag = lab ? agreesWithLabel(s.ruling, lab) : null;
+              return (
+                <li key={s.slot} className="tnum flex items-start justify-between gap-3 px-3 py-3 text-sm">
+                  <div className="min-w-0 space-y-1">
+                    <p>
+                      {s.disputeId ? <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
+                      <span className="text-muted">
+                        {" "}
+                        · sale {s.saleIndex + 1} of {state.sales}
+                      </span>
+                    </p>
+                    <p className="text-xs text-muted">
+                      {slotText(s, state.court.primary)}
+                      {lab ? ` · planted label: ${lab}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : ""}
+                    </p>
+                    <RulingBadge s={s} />
+                  </div>
+                  {s.state !== "unused-spare" && (
+                    <button type="button" onClick={() => setSel(s.slot)} className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
+                      Open
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="relative mt-4 hidden overflow-x-auto rounded-lg border border-line bg-surface sm:block">
             <table className="tnum w-full min-w-[36rem] text-left text-sm">
               <thead className="border-b border-line text-xs uppercase tracking-[0.08em] text-muted">
                 <tr>
@@ -232,8 +281,8 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   const ag = lab ? agreesWithLabel(s.ruling, lab) : null;
                   return (
                     <tr key={s.slot} className="border-b border-line last:border-0">
-                      <td className="px-3 py-2 text-muted">{s.primary ? `primary ${s.slot + 1}` : `spare ${s.slot - state.court.primary + 1}`}{s.replacesSlot !== null ? ` (for ${s.replacesSlot + 1})` : ""}</td>
-                      <td className="px-3 py-2">
+                      <td className="whitespace-nowrap px-3 py-2 text-muted">{slotText(s, state.court.primary)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">
                         {s.saleIndex + 1} of {state.sales}
                       </td>
                       <td className="px-3 py-2">{s.disputeId ? <CaseLink id={s.disputeId}>#{s.disputeId}</CaseLink> : <span className="text-muted">—</span>}</td>
@@ -245,7 +294,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       )}
                       <td className="px-3 py-2 text-right">
                         {s.state !== "unused-spare" && (
-                          <button type="button" onClick={() => setSel(s.slot)} className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken">
+                          <button type="button" onClick={() => setSel(s.slot)} className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
                             Open
                           </button>
                         )}
@@ -256,6 +305,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -302,4 +352,8 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
       )}
     </div>
   );
+}
+
+function slotText(s: { primary: boolean; slot: number; replacesSlot: number | null }, primary: number): string {
+  return `${s.primary ? `primary ${s.slot + 1}` : `spare ${s.slot - primary + 1}`}${s.replacesSlot !== null ? ` (for ${s.replacesSlot + 1})` : ""}`;
 }

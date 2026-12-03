@@ -49,7 +49,10 @@ export function Skeleton({ className = "", label }: { className?: string; label?
 export function LoadingBlock({ label = "Reading the chain" }: { label?: string }) {
   return (
     <div role="status" aria-live="polite" className="space-y-3">
-      <span className="sr-only">{label}…</span>
+      <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
+        <span className="skeleton inline-block h-2 w-2 shrink-0 rounded-full !bg-muted" aria-hidden />
+        <span className="truncate">{label}…</span>
+      </p>
       <Skeleton className="h-6 w-2/3" />
       <Skeleton className="h-4 w-1/2" />
       <Skeleton className="h-32 w-full" />

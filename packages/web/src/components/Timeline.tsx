@@ -23,7 +23,7 @@ export function Timeline({ steps }: { steps: TimelineStep[] }) {
           </div>
           <p className="text-sm text-muted">{s.detail}</p>
           {s.txs.length > 0 && (
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-xs leading-5">
               {s.txs.slice(0, 8).map((t, i) => (
                 <span key={`${t.hash}-${i}`}>
                   {t.label ? <span className="text-muted">{t.label} </span> : null}

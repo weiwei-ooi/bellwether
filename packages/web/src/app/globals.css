@@ -82,7 +82,8 @@ body {
 
 a.link {
   text-decoration: underline;
-  text-decoration-color: rgb(var(--line));
+  /* Visible enough to read as a link inside muted text, quieter than the text itself. */
+  text-decoration-color: rgb(var(--muted) / 0.55);
   text-underline-offset: 3px;
 }
 a.link:hover {
@@ -113,7 +114,11 @@ a.link:hover {
   background: rgb(var(--surface));
 }
 .dot-wrap[data-ruling="pending"] .dot {
+  /* Still before the jurors: a dashed outline instead of the solid ring, so it never reads as "as promised". */
   background: rgb(var(--sunken));
+  box-shadow: none;
+  outline: 1.5px dashed rgb(var(--ink));
+  outline-offset: 1.5px;
 }
 .dot-wrap[data-ruling="refused"] .dot {
   background: repeating-linear-gradient(45deg, rgb(var(--muted)) 0 2px, rgb(var(--surface)) 2px 4px);
@@ -142,7 +147,7 @@ a.link:hover {
   }
 }
 .skeleton {
-  background: rgb(var(--sunken));
+  background: rgb(var(--line) / 0.7);
   border-radius: 4px;
   animation: shimmer 1.6s ease-in-out infinite;
 }

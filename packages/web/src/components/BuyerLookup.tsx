@@ -105,7 +105,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
       )}
       <p className="tnum mt-2 text-sm text-muted">
         {r.purchases.length} purchase{r.purchases.length === 1 ? "" : "s"} · {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"}
-        {owed.length ? ` · ${owed.length} credited to claim (the push failed)` : ""} · <span className="font-mono">{addr}</span>
+        {owed.length ? ` · ${owed.length} credited to claim (the push failed)` : ""} · <span className="break-all font-mono">{addr}</span>
       </p>
       {r.refunds.length > 0 && (
         <ul className="mt-6 divide-y divide-line rounded-lg border border-line bg-surface">

@@ -58,6 +58,18 @@ All in `src/lib/`:
 
 Contract addresses: vaults from the deployments file; KlerosCore `0xE844…3479`, DisputeKitClassic `0x0c38…7D94`, EvidenceModule `0xA88A…1397`, USDC `0x75fa…AA4d` in `src/lib/config.ts`. The vault ABI subset in `src/lib/abi.ts` is extracted from the Foundry build of `packages/contracts/src/BellwetherVault.sol`.
 
+## QA sweep
+
+`scripts/qa-sweep.cjs` loads every page (home, the night-1 epochs and class C, both sellers, `/me`, `/mechanism`) at 375×812 and 1440×900 in light and dark, saves full-page screenshots, and reports console errors, failed requests, horizontal scroll and axe-core violations (WCAG 2.1 AA + best practices). Playwright and axe-core are not dependencies of this package; point at them:
+
+```sh
+pnpm --filter @bellwether/web serve 3150 &
+PLAYWRIGHT_MODULE=/path/to/playwright AXE_JS=/path/to/axe-core/axe.min.js QA_OUT=/tmp/qa \
+  node packages/web/scripts/qa-sweep.cjs http://127.0.0.1:3150 [filterRegex]
+```
+
+Last run (3 Dec 2026, both the root build and the `/bellwether` base-path build): 0 console errors, 0 failed requests, no horizontal scroll, 0 axe violations on all 36 page/viewport/theme combinations; Lighthouse accessibility 100 and best practices 100 on every page, mobile and desktop.
+
 ## Ground truth
 
 `public/ground-truth.json` holds the planted honest/cheat label of each sampled sale, shown next to the rulings as "court agreed with the planted label N/N". A label must never be visible while its case is in court, so:

@@ -12,7 +12,9 @@ const LINKS = [
 
 export function Nav() {
   const path = usePathname() ?? "/";
-  const active = (h: string) => (h === "/" ? path === "/" || path.startsWith("/vault") || path.startsWith("/epoch") : path.startsWith(h.split("/").slice(0, 2).join("/")));
+  // Compare whole first path segments: "/me" must not match "/mechanism".
+  const seg = (p: string) => p.split("/").filter(Boolean)[0] ?? "";
+  const active = (h: string) => (h === "/" ? path === "/" || seg(path) === "vault" || seg(path) === "epoch" : seg(path) === seg(h));
   return (
     <header className="border-b border-line bg-bg">
       <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">

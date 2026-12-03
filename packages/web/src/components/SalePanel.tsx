@@ -27,13 +27,33 @@ type Props = {
 
 export function SalePanel(p: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && p.onClose();
+    // A modal dialog: Esc closes, Tab cycles inside the panel, the page behind does not scroll.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return p.onClose();
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const f = [...panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      const inside = panelRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
       prev?.focus?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,6 +70,7 @@ export function SalePanel(p: Props) {
     <>
       <div className="fixed inset-0 z-30 bg-ink/30" aria-hidden onClick={p.onClose} />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="panel-title"

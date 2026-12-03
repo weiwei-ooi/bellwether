@@ -36,6 +36,7 @@ export function DotGrid({ sales, refunds, sample, onSelect, selectedSlot }: Prop
     return m;
   }, [sample]);
   const hasRefunds = useMemo(() => [...refunds.values()].some((r) => r.amount > 0n), [refunds]);
+  const present = useMemo(() => new Set([...bySale.values()].map((s) => rulingAttr(s))), [bySale]);
   const [waved, setWaved] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
 
@@ -127,16 +128,23 @@ export function DotGrid({ sales, refunds, sample, onSelect, selectedSlot }: Prop
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
         <Legend kind="paid">paid</Legend>
         {hasRefunds && <Legend kind="refunded">refunded</Legend>}
-        <Legend kind="as-promised" sampled>
-          sampled, as promised
-        </Legend>
-        <Legend kind="liable" sampled>
-          sampled, not as promised
-        </Legend>
-        <Legend kind="pending" sampled>
-          sampled, in court
-        </Legend>
-        {sample.some((s) => s.state === "refused") && (
+        {/* Only the states this epoch has, drawn exactly as in the grid (a refunded sample keeps a refund ring). */}
+        {present.has("as-promised") && (
+          <Legend kind="as-promised" sampled refunded={hasRefunds}>
+            sampled, as promised
+          </Legend>
+        )}
+        {present.has("liable") && (
+          <Legend kind="liable" sampled refunded={hasRefunds}>
+            sampled, not as promised
+          </Legend>
+        )}
+        {present.has("pending") && (
+          <Legend kind="pending" sampled>
+            sampled, in court
+          </Legend>
+        )}
+        {present.has("refused") && (
           <Legend kind="refused" sampled>
             refused (replaced by a spare)
           </Legend>
@@ -168,14 +176,14 @@ function stateText(s: SampledSale) {
   }
 }
 
-function Legend({ kind, sampled, children }: { kind: string; sampled?: boolean; children: React.ReactNode }) {
+function Legend({ kind, sampled, refunded, children }: { kind: string; sampled?: boolean; refunded?: boolean; children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span
         className="dot-wrap inline-block w-3"
         data-sampled={sampled ? "true" : undefined}
         data-ruling={sampled ? kind : undefined}
-        data-refunded={kind === "refunded" ? "true" : "false"}
+        data-refunded={kind === "refunded" || refunded ? "true" : "false"}
         aria-hidden
       >
         <span className="dot" />

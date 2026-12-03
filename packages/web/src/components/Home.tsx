@@ -13,7 +13,7 @@ export function Home() {
     <div>
       <section className="max-w-3xl">
         <Eyebrow>Bellwether · live on Arbitrum Sepolia</Eyebrow>
-        <h1 className="mt-3 font-serif text-3xl leading-tight sm:text-5xl sm:leading-[1.1]">
+        <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-5xl sm:leading-[1.1]">
           Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court found bad, including the ones who never complained.
         </h1>
       </section>
@@ -82,7 +82,9 @@ export function Home() {
           </div>
         ) : t.status === "ok" ? (
           <Cards t={t.data} names={names.data ?? new Map()} />
-        ) : null}
+        ) : (
+          <p className="mt-4 text-sm text-muted">The classes appear once the vaults can be read (see the retry above).</p>
+        )}
       </section>
     </div>
   );
@@ -109,8 +111,7 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.12em] text-muted">
-                  vault {v.key ?? "?"} · epoch {e.n}
-                  {v.key === "smoke" ? " · smoke test" : ""}
+                  {v.key === "smoke" ? "smoke test" : `vault ${v.key ?? "?"}`} · epoch {e.n}
                 </p>
                 <h3 className="mt-1 truncate font-serif text-xl">{v.sellerName}</h3>
                 {ens && (

@@ -4,11 +4,11 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { readSeller, sellerLabel, type EnsRecord } from "@/lib/ens";
-import { isRuled, vaultSummary, type VaultSummary } from "@/lib/chain";
+import { isRuled, statusText, vaultSummary, type VaultSummary } from "@/lib/chain";
 import { guardDecision } from "@/lib/guard";
 import { harmRate } from "@/lib/stats";
 import { SITE, arbiscanAddress, ensAppName, epochHref, sellerHref } from "@/lib/config";
-import { safeSourceUrl } from "@/lib/safe";
+import { safeSourceUrl, shortHash } from "@/lib/safe";
 import { AddrLink, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, ago, useAsync } from "./ui";
 
 export function SellerView({ name }: { name: string }) {
@@ -46,6 +46,7 @@ function Row({ k, children, mono }: { k: string; children: React.ReactNode; mono
 
 function SellerBody({ r }: { r: EnsRecord }) {
   const t = r.texts;
+  if (!r.payee && Object.values(t).every((v) => v === null)) return <NoRecord r={r} />;
   const vault = useAsync(() => (r.payee ? vaultSummary(r.payee) : Promise.reject(new Error("no address record for coin type 2147905262"))), [r.payee ?? ""]);
   const lastCase = safeSourceUrl(t["eth.bellwether.last-case"]);
   const source = safeSourceUrl(t["eth.bellwether.source"]);
@@ -74,9 +75,15 @@ function SellerBody({ r }: { r: EnsRecord }) {
         <dl className="mt-4">
           <Row k="eth.bellwether.refunded-usdc">{t["eth.bellwether.refunded-usdc"] !== null ? `${t["eth.bellwether.refunded-usdc"]} USDC` : show(null)}</Row>
           <Row k="eth.bellwether.sales">{show(t["eth.bellwether.sales"])}</Row>
-          <Row k="eth.bellwether.last-case">{lastCase ? <SourceLink href={lastCase}>{lastCase.replace(/^https:\/\//, "")}</SourceLink> : show(t["eth.bellwether.last-case"])}</Row>
+          <Row k="eth.bellwether.last-case">{lastCase ? <SourceLink href={lastCase} title={lastCase}>{caseLabel(lastCase)}</SourceLink> : show(t["eth.bellwether.last-case"])}</Row>
           <Row k="eth.bellwether.source" mono>
-            {source ? <SourceLink href={source}>{source.replace(/^https:\/\/sepolia\.arbiscan\.io\/tx\//, "tx ")}</SourceLink> : show(t["eth.bellwether.source"])}
+            {source ? (
+              <SourceLink href={source} title={source}>
+                {sourceLabel(source)}
+              </SourceLink>
+            ) : (
+              show(t["eth.bellwether.source"])
+            )}
           </Row>
           <Row k="eth.bellwether.updated">{show(t["eth.bellwether.updated"])}</Row>
           <Row k="eth.bellwether.failsafe-epochs">{show(t["eth.bellwether.failsafe-epochs"])}</Row>
@@ -116,7 +123,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
                     Epoch {e.n}
                   </Link>
                   <span className="tnum text-muted">
-                    {e.sales} sales · {isRuled(e.status) && e.decided > 0 ? `${e.liable}/${e.decided} liable` : e.status}
+                    {e.sales} sale{e.sales === 1 ? "" : "s"} · {isRuled(e.status) && e.decided > 0 ? `${e.liable}/${e.decided} liable` : statusText(e.status)}
                   </span>
                 </li>
               ))}
@@ -185,5 +192,40 @@ function GuardBox({ r }: { r: EnsRecord }) {
         <p className="mt-1 font-mono text-xs text-muted">reason: {d.reason}</p>
       </div>
     </section>
+  );
+}
+
+/** "https://v2-testnet.kleros.builders/#/cases/231/overview" -> "Kleros case #231"; other URLs as host + path. */
+function caseLabel(url: string): string {
+  const m = /\/cases\/(\d+)/.exec(url);
+  return m ? `Kleros case #${m[1]}` : url.replace(/^https:\/\//, "");
+}
+
+/** An Arbiscan tx URL -> "tx 0x65a9e6…af4d66"; the full URL stays in the link and its title. */
+function sourceLabel(url: string): string {
+  const m = /\/tx\/(0x[0-9a-fA-F]{64})/.exec(url);
+  return m ? `tx ${shortHash(m[1])}` : url.replace(/^https:\/\//, "");
+}
+
+function NoRecord({ r }: { r: EnsRecord }) {
+  return (
+    <div className="max-w-3xl rounded-lg border border-line bg-surface p-4">
+      <h2 className="font-serif text-2xl">No Bellwether record</h2>
+      <p className="mt-2 text-sm text-muted">
+        {r.name} has no eth.bellwether.* text records and no vault address on Sepolia ENS. A buyer agent&rsquo;s guard refuses to pay a name like this. Known sellers:{" "}
+        {SITE.sellers.map((s, i) => (
+          <span key={s}>
+            {i > 0 && ", "}
+            <Link href={sellerHref(s)} className="link">
+              {s}
+            </Link>
+          </span>
+        ))}
+        .
+      </p>
+      <p className="mt-2 text-xs text-muted">
+        Read {ago(r.readAt)} via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
+      </p>
+    </div>
   );
 }

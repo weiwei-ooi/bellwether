@@ -1,8 +1,8 @@
 {
   "schema": "bellwether.ground-truth.v1",
   "note": "Planted honest/cheat labels of sampled sales, published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
-  "generatedAt": "2026-12-03T21:58:42.318Z",
-  "checkedAtBlock": "334798135",
+  "generatedAt": "2026-12-03T22:20:32.648Z",
+  "checkedAtBlock": "334801847",
   "epochs": [
     {
       "cls": "A",

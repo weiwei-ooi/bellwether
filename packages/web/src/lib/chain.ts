@@ -245,6 +245,20 @@ export async function epochState(vault: Address, n: number): Promise<EpochState>
 
 export const isRuled = (s: StatusName) => s === "Ruled" || s === "Settled";
 
+/** Human label for an epoch status ("InCourt" -> "In court"). */
+export const statusText = (s: StatusName) => (s === "InCourt" ? "In court" : s === "None" ? "Not opened" : s);
+
+/** The epoch id is past the vault's current epoch: not a read failure, so the page says so instead of "retry". */
+export class EpochNotFound extends Error {
+  constructor(
+    public readonly n: number,
+    public readonly current: number,
+  ) {
+    super(`The vault is at epoch ${current}; epoch ${n} has not been opened`);
+    this.name = "EpochNotFound";
+  }
+}
+
 // ---------------------------------------------------------------- vault list (home, seller)
 
 export type EpochSummary = EpochState & { vault: Address };
@@ -345,7 +359,7 @@ function uniqTx(ls: VLog[], label?: (l: VLog, i: number) => string): TxRef[] {
 
 export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   const [info, state, logs] = await Promise.all([vaultInfo(vault), epochState(vault, n), vaultLogs(vault)]);
-  if (n > info.currentEpoch) throw new Error(`epoch ${n} does not exist yet (current epoch is ${info.currentEpoch})`);
+  if (n > info.currentEpoch) throw new EpochNotFound(n, info.currentEpoch);
 
   // Sales: the Sale events carry the tx hash; amounts and buyers are cross-checked by count with salesCount.
   const saleLogs = ofEpoch(logs, n, "Sale");
