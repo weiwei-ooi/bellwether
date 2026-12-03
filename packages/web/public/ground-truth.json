@@ -1,8 +1,8 @@
 {
   "schema": "bellwether.ground-truth.v1",
   "note": "Planted honest/cheat labels of sampled sales, published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
-  "generatedAt": "2026-12-03T22:20:32.648Z",
-  "checkedAtBlock": "334801847",
+  "generatedAt": "2026-12-03T23:18:26.149Z",
+  "checkedAtBlock": "334811387",
   "epochs": [
     {
       "cls": "A",
@@ -79,6 +79,44 @@
           "slot": 0,
           "saleIndex": 0,
           "label": "cheat"
+        }
+      ]
+    },
+    {
+      "cls": "A",
+      "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "epoch": 1,
+      "statusAtBuild": "Settled",
+      "cases": [
+        {
+          "disputeId": "235",
+          "slot": 0,
+          "saleIndex": 60,
+          "label": "cheat"
+        },
+        {
+          "disputeId": "236",
+          "slot": 1,
+          "saleIndex": 20,
+          "label": "cheat"
+        },
+        {
+          "disputeId": "237",
+          "slot": 2,
+          "saleIndex": 58,
+          "label": "cheat"
+        },
+        {
+          "disputeId": "238",
+          "slot": 3,
+          "saleIndex": 50,
+          "label": "cheat"
+        },
+        {
+          "disputeId": "239",
+          "slot": 4,
+          "saleIndex": 43,
+          "label": "honest"
         }
       ]
     }

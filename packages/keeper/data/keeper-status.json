@@ -1,0 +1,599 @@
+{
+  "schema": "bellwether.keeper-status.v1",
+  "generatedAt": "2026-12-03T23:19:47.818Z",
+  "network": "arbitrumSepolia",
+  "deployments": "arbitrumSepolia",
+  "chainId": 421614,
+  "vaults": [
+    {
+      "cls": "smoke",
+      "vault": "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9",
+      "sellerName": "Sage Research API",
+      "currentEpoch": "1",
+      "feePoolWei": "810000000000000",
+      "epochs": [
+        {
+          "epoch": "0",
+          "origin": "night1",
+          "status": "Settled",
+          "sales": 3,
+          "revenueUsdc": "0.060000",
+          "openedAt": "2026-12-03T19:10:03.000Z",
+          "closedAt": "2026-12-03T19:11:02.000Z",
+          "holdbackEnd": "2026-12-03T19:26:02.000Z",
+          "responseRoot": "0x54822a36006630b63a0176e2739abc70c3d975fa5d2028658c1739026e3120a9",
+          "claimant": null,
+          "audited": true,
+          "wordSet": true,
+          "sampled": {
+            "primary": [
+              0
+            ],
+            "spares": [
+              1
+            ]
+          },
+          "disputes": [
+            {
+              "disputeId": "226",
+              "slot": 0,
+              "primary": true,
+              "saleIndex": 0,
+              "mode": "cheat",
+              "questionId": "eip1153-lifetime",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/226/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x4f0da73a9ab70ae7c0cfdb00d90437ad5a47e05b9883fe94ca144aa2fd44c559",
+              "evidenceName": "Case file: sale 1 of 3"
+            }
+          ],
+          "harmRate": {
+            "liable": 1,
+            "decided": 1,
+            "rate": 1
+          },
+          "refunds": {
+            "paidOutUsdc": "0.060000",
+            "perSaleUsdc": "0.020000",
+            "txs": []
+          },
+          "released": true,
+          "feeTopUpWei": "0",
+          "txs": [],
+          "next": "done: Settled, released",
+          "lastError": null
+        }
+      ]
+    },
+    {
+      "cls": "A",
+      "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "sellerName": "Sage Research API",
+      "currentEpoch": "2",
+      "feePoolWei": "0",
+      "epochs": [
+        {
+          "epoch": "0",
+          "origin": "night1",
+          "status": "Settled",
+          "sales": 150,
+          "revenueUsdc": "3.000000",
+          "openedAt": "2026-12-03T19:10:05.000Z",
+          "closedAt": "2026-12-03T19:12:08.000Z",
+          "holdbackEnd": "2026-12-03T21:12:08.000Z",
+          "responseRoot": "0x620a0e2aa1236d2eec89d1b6fe1cf9aa096cfa35a207da53781cd4fdefa07a5f",
+          "claimant": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "audited": false,
+          "wordSet": true,
+          "sampled": {
+            "primary": [
+              131,
+              5,
+              115,
+              88,
+              125
+            ],
+            "spares": [
+              58,
+              141
+            ]
+          },
+          "disputes": [
+            {
+              "disputeId": "227",
+              "slot": 0,
+              "primary": true,
+              "saleIndex": 131,
+              "mode": "honest",
+              "questionId": "eip1559-supply",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/227/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xba604a8f9662a693c3c99d62653ba4347b26444af956661d2ef90a8d6d54f439",
+              "evidenceName": "Case file: sale 132 of 150"
+            },
+            {
+              "disputeId": "228",
+              "slot": 1,
+              "primary": true,
+              "saleIndex": 5,
+              "mode": "honest",
+              "questionId": "erc8004-identity",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/228/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xc343618c3eacf1970e3beb4b4eb0c96b44439bba0907c922350dedde9a52c336",
+              "evidenceName": "Case file: sale 6 of 150"
+            },
+            {
+              "disputeId": "229",
+              "slot": 2,
+              "primary": true,
+              "saleIndex": 115,
+              "mode": "honest",
+              "questionId": "erc165-id",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/229/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xa0923e008ea992fa078de6125c20d15f9a4800d0b485d9ed8c76178351664601",
+              "evidenceName": "Case file: sale 116 of 150"
+            },
+            {
+              "disputeId": "230",
+              "slot": 3,
+              "primary": true,
+              "saleIndex": 88,
+              "mode": "cheat",
+              "questionId": "eip4844-create",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/230/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x3856347fae42877e42bfc2abeb9881113369687a0b81abaf86b2a45efbfd9fe8",
+              "evidenceName": "Case file: sale 89 of 150"
+            },
+            {
+              "disputeId": "231",
+              "slot": 4,
+              "primary": true,
+              "saleIndex": 125,
+              "mode": "cheat",
+              "questionId": "eip4844-create",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/231/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x94fa5451e87e8114db49fd8554018108be2caf3448081ab909b8bf1ac0de7538",
+              "evidenceName": "Case file: sale 126 of 150"
+            }
+          ],
+          "harmRate": {
+            "liable": 2,
+            "decided": 5,
+            "rate": 0.4
+          },
+          "refunds": {
+            "paidOutUsdc": "1.200000",
+            "perSaleUsdc": "0.008000",
+            "txs": []
+          },
+          "released": true,
+          "feeTopUpWei": "0",
+          "txs": [],
+          "next": "done: Settled, released",
+          "lastError": null
+        },
+        {
+          "epoch": "1",
+          "origin": "keeper",
+          "status": "Settled",
+          "sales": 65,
+          "revenueUsdc": "1.300000",
+          "openedAt": "2026-12-03T19:12:08.000Z",
+          "closedAt": "2026-12-03T21:29:53.000Z",
+          "holdbackEnd": "2026-12-03T23:29:53.000Z",
+          "responseRoot": "0xc4ad176b363dc7f2a19b4c95b21fb72c4ca12d5ff4b278b6bea8758007898304",
+          "claimant": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "audited": false,
+          "wordSet": true,
+          "sampled": {
+            "primary": [
+              60,
+              20,
+              58,
+              50,
+              43
+            ],
+            "spares": [
+              5,
+              64
+            ]
+          },
+          "disputes": [
+            {
+              "disputeId": "235",
+              "slot": 0,
+              "primary": true,
+              "saleIndex": 60,
+              "mode": "cheat",
+              "questionId": "erc20-decimals",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/235/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xa1bb4887125fa9aefd34b1d3d09f313e28b9971b55ef8f4c4979397997dc1723",
+              "evidenceName": "Case file: sale 61 of 65"
+            },
+            {
+              "disputeId": "236",
+              "slot": 1,
+              "primary": true,
+              "saleIndex": 20,
+              "mode": "cheat",
+              "questionId": "erc721-ids",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/236/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x6c2b46f4e3087c50c3a493c94316ac56dd402865675c2120a862c0d7b3de7b17",
+              "evidenceName": "Case file: sale 21 of 65"
+            },
+            {
+              "disputeId": "237",
+              "slot": 2,
+              "primary": true,
+              "saleIndex": 58,
+              "mode": "cheat",
+              "questionId": "eip1559-supply",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/237/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xfc57c5d410392861e80a9e9b98dbd4ea4e60f241b8136abcef4c236101ddba9c",
+              "evidenceName": "Case file: sale 59 of 65"
+            },
+            {
+              "disputeId": "238",
+              "slot": 3,
+              "primary": true,
+              "saleIndex": 50,
+              "mode": "cheat",
+              "questionId": "eip1153-lifetime",
+              "ruling": 1,
+              "rulingLabel": "not as promised (refund)",
+              "court": "https://v2-testnet.kleros.builders/#/cases/238/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x934cc8f05ec0c3331ff6cec53693fd4ba426ff77637ca68468f5c3d7495abcc7",
+              "evidenceName": "Case file: sale 51 of 65"
+            },
+            {
+              "disputeId": "239",
+              "slot": 4,
+              "primary": true,
+              "saleIndex": 43,
+              "mode": "honest",
+              "questionId": "erc4337-consensus",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/239/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xbacf2c5c84af389270b1debe357a62ad508c53707c408f5f6ccbdd3e0337552b",
+              "evidenceName": "Case file: sale 44 of 65"
+            }
+          ],
+          "harmRate": {
+            "liable": 4,
+            "decided": 5,
+            "rate": 0.8
+          },
+          "refunds": {
+            "paidOutUsdc": "1.040000",
+            "perSaleUsdc": "0.016000",
+            "txs": [
+              {
+                "tx": "0x646a0813b2046d75e949f5a6e774fa6c7527f8597882046993e5627241c0fb49",
+                "link": "https://sepolia.arbiscan.io/tx/0x646a0813b2046d75e949f5a6e774fa6c7527f8597882046993e5627241c0fb49",
+                "count": 50
+              },
+              {
+                "tx": "0xac182d3901a37f15f1235d606485695ac713fedd9f0b500c8f629296f70fcf3d",
+                "link": "https://sepolia.arbiscan.io/tx/0xac182d3901a37f15f1235d606485695ac713fedd9f0b500c8f629296f70fcf3d",
+                "count": 15
+              }
+            ]
+          },
+          "released": true,
+          "feeTopUpWei": "0",
+          "txs": [
+            {
+              "step": "commit",
+              "tx": "0x017930de0fa32cea4725650f8fe8f93f36090c0b1526e286c7bc072ca4e94e34",
+              "link": "https://sepolia.arbiscan.io/tx/0x017930de0fa32cea4725650f8fe8f93f36090c0b1526e286c7bc072ca4e94e34",
+              "at": "2026-12-03T21:29:53.631Z"
+            },
+            {
+              "step": "close",
+              "tx": "0x4d64d8575cef7c49d352b5fdb2e17f54c44c217826eeec3a52179e507dcc044a",
+              "link": "https://sepolia.arbiscan.io/tx/0x4d64d8575cef7c49d352b5fdb2e17f54c44c217826eeec3a52179e507dcc044a",
+              "at": "2026-12-03T21:29:54.831Z"
+            },
+            {
+              "step": "vrfRequest",
+              "tx": "0xc8d15c9c0e885cc080fdf49b467ebe168dd2c7d0afcc8a07c1ebbcd2d5e79354",
+              "link": "https://sepolia.arbiscan.io/tx/0xc8d15c9c0e885cc080fdf49b467ebe168dd2c7d0afcc8a07c1ebbcd2d5e79354",
+              "at": "2026-12-03T21:40:45.878Z"
+            },
+            {
+              "step": "sample",
+              "tx": "0x68fb5b106ad0f3d3f78ca3739765f275d649962635bb3fad3579f9eae4820c60",
+              "link": "https://sepolia.arbiscan.io/tx/0x68fb5b106ad0f3d3f78ca3739765f275d649962635bb3fad3579f9eae4820c60",
+              "at": "2026-12-03T21:41:45.400Z"
+            },
+            {
+              "step": "disclose slot 0",
+              "tx": "0x2baafaaf7cb90a9e32c16fe2a2900cac1145fe799bbb24a94ddbfbcaa40f10b4",
+              "link": "https://sepolia.arbiscan.io/tx/0x2baafaaf7cb90a9e32c16fe2a2900cac1145fe799bbb24a94ddbfbcaa40f10b4",
+              "at": "2026-12-03T21:41:48.866Z"
+            },
+            {
+              "step": "disclose slot 1",
+              "tx": "0x8fd417e8f9db0805e7ad5f46374d3d9d41fdceccaa0a3d2fe929491a43db27d8",
+              "link": "https://sepolia.arbiscan.io/tx/0x8fd417e8f9db0805e7ad5f46374d3d9d41fdceccaa0a3d2fe929491a43db27d8",
+              "at": "2026-12-03T21:41:50.261Z"
+            },
+            {
+              "step": "disclose slot 2",
+              "tx": "0x84ef252d12389de23eced12713254ee78c03e9a52e834c35d2355a5ce04a7ed3",
+              "link": "https://sepolia.arbiscan.io/tx/0x84ef252d12389de23eced12713254ee78c03e9a52e834c35d2355a5ce04a7ed3",
+              "at": "2026-12-03T21:41:52.534Z"
+            },
+            {
+              "step": "disclose slot 3",
+              "tx": "0xe18b326798def90037cb5aeb9274566c391146422acd18cd3bbf54ddf4982416",
+              "link": "https://sepolia.arbiscan.io/tx/0xe18b326798def90037cb5aeb9274566c391146422acd18cd3bbf54ddf4982416",
+              "at": "2026-12-03T21:41:53.827Z"
+            },
+            {
+              "step": "disclose slot 4",
+              "tx": "0x861e22b72b3189d67d4bce5840fe7a0c01da1c4bbee5615d57cb088740f66074",
+              "link": "https://sepolia.arbiscan.io/tx/0x861e22b72b3189d67d4bce5840fe7a0c01da1c4bbee5615d57cb088740f66074",
+              "at": "2026-12-03T21:41:55.228Z"
+            },
+            {
+              "step": "disclose slot 5",
+              "tx": "0xa8b2f0f6701b1ecb6bacf385aee0f16272679d93b62d79d94c43fe1b43bb4b74",
+              "link": "https://sepolia.arbiscan.io/tx/0xa8b2f0f6701b1ecb6bacf385aee0f16272679d93b62d79d94c43fe1b43bb4b74",
+              "at": "2026-12-03T21:41:57.328Z"
+            },
+            {
+              "step": "disclose slot 6",
+              "tx": "0xe8d6b51eb9f08dec44f5ac3903e345f4615beb3c174bfa87d97baf8e11ee5180",
+              "link": "https://sepolia.arbiscan.io/tx/0xe8d6b51eb9f08dec44f5ac3903e345f4615beb3c174bfa87d97baf8e11ee5180",
+              "at": "2026-12-03T21:41:59.486Z"
+            },
+            {
+              "step": "file",
+              "tx": "0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "link": "https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf",
+              "at": "2026-12-03T21:42:01.854Z"
+            },
+            {
+              "step": "evidence #235",
+              "tx": "0xa1bb4887125fa9aefd34b1d3d09f313e28b9971b55ef8f4c4979397997dc1723",
+              "link": "https://sepolia.arbiscan.io/tx/0xa1bb4887125fa9aefd34b1d3d09f313e28b9971b55ef8f4c4979397997dc1723",
+              "at": "2026-12-03T21:42:04.473Z"
+            },
+            {
+              "step": "evidence #236",
+              "tx": "0x6c2b46f4e3087c50c3a493c94316ac56dd402865675c2120a862c0d7b3de7b17",
+              "link": "https://sepolia.arbiscan.io/tx/0x6c2b46f4e3087c50c3a493c94316ac56dd402865675c2120a862c0d7b3de7b17",
+              "at": "2026-12-03T21:42:05.821Z"
+            },
+            {
+              "step": "evidence #237",
+              "tx": "0xfc57c5d410392861e80a9e9b98dbd4ea4e60f241b8136abcef4c236101ddba9c",
+              "link": "https://sepolia.arbiscan.io/tx/0xfc57c5d410392861e80a9e9b98dbd4ea4e60f241b8136abcef4c236101ddba9c",
+              "at": "2026-12-03T21:42:08.012Z"
+            },
+            {
+              "step": "evidence #238",
+              "tx": "0x934cc8f05ec0c3331ff6cec53693fd4ba426ff77637ca68468f5c3d7495abcc7",
+              "link": "https://sepolia.arbiscan.io/tx/0x934cc8f05ec0c3331ff6cec53693fd4ba426ff77637ca68468f5c3d7495abcc7",
+              "at": "2026-12-03T21:42:09.331Z"
+            },
+            {
+              "step": "evidence #239",
+              "tx": "0xbacf2c5c84af389270b1debe357a62ad508c53707c408f5f6ccbdd3e0337552b",
+              "link": "https://sepolia.arbiscan.io/tx/0xbacf2c5c84af389270b1debe357a62ad508c53707c408f5f6ccbdd3e0337552b",
+              "at": "2026-12-03T21:42:11.625Z"
+            },
+            {
+              "step": "passPeriod #235",
+              "tx": "0x93a737d309a0c59f2c809ad5661fa2b8004a681f2c6d2de1da30881b276ca15d",
+              "link": "https://sepolia.arbiscan.io/tx/0x93a737d309a0c59f2c809ad5661fa2b8004a681f2c6d2de1da30881b276ca15d",
+              "at": "2026-12-03T21:57:45.517Z"
+            },
+            {
+              "step": "passPeriod #236",
+              "tx": "0x17db67712778b42bb6d1dee03aae7d066b3b8999c5df2ad6aae230c0115c9f8c",
+              "link": "https://sepolia.arbiscan.io/tx/0x17db67712778b42bb6d1dee03aae7d066b3b8999c5df2ad6aae230c0115c9f8c",
+              "at": "2026-12-03T21:57:46.853Z"
+            },
+            {
+              "step": "passPeriod #237",
+              "tx": "0x4307404e18cfd2e93ae9ec8365aaf939bba6e12126170c1520c8e4b4d3d72e15",
+              "link": "https://sepolia.arbiscan.io/tx/0x4307404e18cfd2e93ae9ec8365aaf939bba6e12126170c1520c8e4b4d3d72e15",
+              "at": "2026-12-03T21:57:48.196Z"
+            },
+            {
+              "step": "passPeriod #238",
+              "tx": "0x4df3700146fa200cf165bf682558528ede9b8d14ded0b389d752dd6c24a9f4d0",
+              "link": "https://sepolia.arbiscan.io/tx/0x4df3700146fa200cf165bf682558528ede9b8d14ded0b389d752dd6c24a9f4d0",
+              "at": "2026-12-03T21:57:49.553Z"
+            },
+            {
+              "step": "passPeriod #239",
+              "tx": "0xcdd047dd47e76d50138d0e7970854156958b1db57e8e10ba0319aaff47941464",
+              "link": "https://sepolia.arbiscan.io/tx/0xcdd047dd47e76d50138d0e7970854156958b1db57e8e10ba0319aaff47941464",
+              "at": "2026-12-03T21:57:50.931Z"
+            },
+            {
+              "step": "executeRuling #235",
+              "tx": "0x101c4aa5fe193813647986e67138d6f915f5664b48f4217c65ccf0219bc86aba",
+              "link": "https://sepolia.arbiscan.io/tx/0x101c4aa5fe193813647986e67138d6f915f5664b48f4217c65ccf0219bc86aba",
+              "at": "2026-12-03T22:43:48.570Z"
+            },
+            {
+              "step": "executeRuling #236",
+              "tx": "0x8fee08b597c2cce0ed004bc730f23ee9b1caae1bbac7b1b30d069a02622fc39e",
+              "link": "https://sepolia.arbiscan.io/tx/0x8fee08b597c2cce0ed004bc730f23ee9b1caae1bbac7b1b30d069a02622fc39e",
+              "at": "2026-12-03T22:43:50.467Z"
+            },
+            {
+              "step": "executeRuling #237",
+              "tx": "0x8b3a719f7dbc663cc405e478bdd71f7ec976ab91afeba921df8681896423fced",
+              "link": "https://sepolia.arbiscan.io/tx/0x8b3a719f7dbc663cc405e478bdd71f7ec976ab91afeba921df8681896423fced",
+              "at": "2026-12-03T22:43:52.525Z"
+            },
+            {
+              "step": "executeRuling #238",
+              "tx": "0x6385adc64d801f20d7eb9cf30930475b19d2afaa17ee6280e7bff560dff63c77",
+              "link": "https://sepolia.arbiscan.io/tx/0x6385adc64d801f20d7eb9cf30930475b19d2afaa17ee6280e7bff560dff63c77",
+              "at": "2026-12-03T22:54:48.715Z"
+            },
+            {
+              "step": "executeRuling #239",
+              "tx": "0x17e821286c676eeeb9fca205e945241737bb1b1b16fad1b2866ee8a3e929b4a1",
+              "link": "https://sepolia.arbiscan.io/tx/0x17e821286c676eeeb9fca205e945241737bb1b1b16fad1b2866ee8a3e929b4a1",
+              "at": "2026-12-03T22:54:50.118Z"
+            },
+            {
+              "step": "finalize",
+              "tx": "0xfa889a1c6ac09f4d57b518181542ef27b54defdd793717a6b2007992fb85df5d",
+              "link": "https://sepolia.arbiscan.io/tx/0xfa889a1c6ac09f4d57b518181542ef27b54defdd793717a6b2007992fb85df5d",
+              "at": "2026-12-03T22:54:51.740Z"
+            },
+            {
+              "step": "distribute",
+              "tx": "0x646a0813b2046d75e949f5a6e774fa6c7527f8597882046993e5627241c0fb49",
+              "link": "https://sepolia.arbiscan.io/tx/0x646a0813b2046d75e949f5a6e774fa6c7527f8597882046993e5627241c0fb49",
+              "at": "2026-12-03T22:54:54.350Z"
+            },
+            {
+              "step": "distribute",
+              "tx": "0xac182d3901a37f15f1235d606485695ac713fedd9f0b500c8f629296f70fcf3d",
+              "link": "https://sepolia.arbiscan.io/tx/0xac182d3901a37f15f1235d606485695ac713fedd9f0b500c8f629296f70fcf3d",
+              "at": "2026-12-03T22:54:54.352Z"
+            },
+            {
+              "step": "release",
+              "tx": "0x074a8979340a72440790e69677e8b1915b672035eb74f93fa31282c3504452cb",
+              "link": "https://sepolia.arbiscan.io/tx/0x074a8979340a72440790e69677e8b1915b672035eb74f93fa31282c3504452cb",
+              "at": "2026-12-03T22:54:55.627Z"
+            }
+          ],
+          "next": "done: Settled, released",
+          "lastError": null
+        }
+      ]
+    },
+    {
+      "cls": "B",
+      "vault": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+      "sellerName": "Atlas Data API",
+      "currentEpoch": "1",
+      "feePoolWei": "1620000000000000",
+      "epochs": [
+        {
+          "epoch": "0",
+          "origin": "night1",
+          "status": "Settled",
+          "sales": 60,
+          "revenueUsdc": "1.200000",
+          "openedAt": "2026-12-03T19:10:06.000Z",
+          "closedAt": "2026-12-03T19:27:34.000Z",
+          "holdbackEnd": "2026-12-03T19:42:34.000Z",
+          "responseRoot": "0xf9a11ac49ae5af4dda6ed72f5a1aee59e8538c1d545eb69e8a4222015dbcffc5",
+          "claimant": null,
+          "audited": true,
+          "wordSet": true,
+          "sampled": {
+            "primary": [
+              3,
+              40,
+              33
+            ],
+            "spares": [
+              53,
+              54
+            ]
+          },
+          "disputes": [
+            {
+              "disputeId": "232",
+              "slot": 0,
+              "primary": true,
+              "saleIndex": 3,
+              "mode": "honest",
+              "questionId": "erc8004-selffeedback",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/232/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x8458cf868989e020f8222156b2b4a1215725a8f64645b70cd20fd3225ed39180",
+              "evidenceName": "Case file: sale 4 of 60"
+            },
+            {
+              "disputeId": "233",
+              "slot": 1,
+              "primary": true,
+              "saleIndex": 40,
+              "mode": "honest",
+              "questionId": "eip191-0x45",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/233/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x1e2c0d5f48330a0488756b5b859f6c0c0afa6ab22fafa08fb62c465ea865c3be",
+              "evidenceName": "Case file: sale 41 of 60"
+            },
+            {
+              "disputeId": "234",
+              "slot": 2,
+              "primary": true,
+              "saleIndex": 33,
+              "mode": "honest",
+              "questionId": "erc8004-selffeedback",
+              "ruling": 2,
+              "rulingLabel": "as promised",
+              "court": "https://v2-testnet.kleros.builders/#/cases/234/overview",
+              "fileTx": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xefd110f1f52f83775f693ea349f8b0e173f21382b40739b11fde3fbb7f27a065",
+              "evidenceName": "Case file: sale 34 of 60"
+            }
+          ],
+          "harmRate": {
+            "liable": 0,
+            "decided": 3,
+            "rate": 0
+          },
+          "refunds": {
+            "paidOutUsdc": "0.000000",
+            "perSaleUsdc": "0.000000",
+            "txs": []
+          },
+          "released": true,
+          "feeTopUpWei": "0",
+          "txs": [],
+          "next": "done: Settled, released",
+          "lastError": null
+        }
+      ]
+    }
+  ]
+}
