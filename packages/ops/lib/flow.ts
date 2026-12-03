@@ -6,10 +6,10 @@ import { join } from "node:path";
 import { decodeEventLog, keccak256, stringToBytes, toHex, type Account, type Address, type Hex } from "viem";
 import {
   CLASSES,
-  OPS_DIR,
   readJson,
   REPO_DIR,
   SHOWCASE_DIR,
+  STATE_DIR,
   statePath,
   writeJson,
   type ClassConfig,
@@ -84,38 +84,132 @@ export function responseBytes(sale: ShowcaseSale): string {
 export const excerptOf = (sale: ShowcaseSale) => JSON.parse(readFileSync(join(SHOWCASE_DIR, sale.excerptFile), "utf8")) as Excerpt;
 
 /** USDC base units as the vault's getCaseData formats them ("0.020000 USDC"). */
-const usdc = (u: bigint) => `${u / 1_000_000n}.${(u % 1_000_000n).toString().padStart(6, "0")} USDC`;
+export const usdc = (u: bigint) => `${u / 1_000_000n}.${(u % 1_000_000n).toString().padStart(6, "0")} USDC`;
+
+/** Everything a "Case file" needs besides what the vault itself records about the sale. */
+export type CaseFileSource = {
+  /** The exact bytes the seller signed and pinned (caller has hash-checked them). */
+  responseJson: string;
+  /** IPFS CID of those bytes; a stub CID is refused on a real network. */
+  cid: string;
+  stub: boolean;
+  /** The pinned excerpt of the source the response cites. */
+  excerpt: Excerpt;
+  /** The (buyer, nonce) the caller believes this vault sale is; checked against salesPage. */
+  buyer: Address;
+  nonce: Hex;
+};
 
 /**
- * The `_evidence` string for one filed dispute: the self-contained "Case file" (format.ts), built from
- * the hash-checked response bytes, the excerpt file written with them, and the sale as the vault records it.
+ * The `_evidence` string for one filed dispute, generic over where the response came from (night-1 showcase
+ * files or the seller store): the self-contained "Case file" (showcase format.ts), built from the response
+ * bytes, the excerpt, and the sale as the vault records it (buyer, nonce, amount, sale number of salesCount).
  */
-export async function caseFileEvidence(net: Network, s: ClassState, f: Filed, ctx: Ctx): Promise<{ name: string; json: string }> {
+export async function buildCaseFile(
+  net: Network,
+  a: { vault: Address; sellerName: string; epoch: bigint; saleIndex: number; src: CaseFileSource },
+): Promise<{ name: string; json: string }> {
   const { pub } = clients(net);
+  if (a.src.stub && !net.isFork) throw new Error(`sale ${a.saleIndex} has a stub CID on a real network`);
+  const [page, count] = await Promise.all([
+    pub.readContract({ address: a.vault, abi: vaultAbi, functionName: "salesPage", args: [a.epoch, BigInt(a.saleIndex), 1n] }) as Promise<
+      readonly { buyer: Address; amount: bigint; nonce: Hex }[]
+    >,
+    pub.readContract({ address: a.vault, abi: vaultAbi, functionName: "salesCount", args: [a.epoch] }) as Promise<bigint>,
+  ]);
+  const entry = page[0];
+  if (!entry || entry.buyer.toLowerCase() !== a.src.buyer.toLowerCase() || entry.nonce.toLowerCase() !== a.src.nonce.toLowerCase())
+    throw new Error(`vault sale ${a.saleIndex} of epoch ${a.epoch} is not (${a.src.buyer}, ${a.src.nonce})`);
+  const doc = buildCaseFileEvidence({
+    saleNumber: a.saleIndex + 1,
+    sales: Number(count),
+    sellerName: a.sellerName,
+    vault: a.vault,
+    buyer: entry.buyer,
+    nonce: entry.nonce,
+    amount: usdc(entry.amount),
+    responseJson: a.src.responseJson,
+    responseURI: `/ipfs/${a.src.cid}`,
+    excerpt: a.src.excerpt,
+  });
+  return { name: doc.name, json: serializeEvidence(doc) };
+}
+
+/** Submits one evidence string for a dispute from the deployer and checks the Evidence event. Returns the tx. */
+/** The tx of the first "Case file" evidence `party` already submitted (W2-R6), from decoded Evidence logs. */
+export function pickCaseFileLog(logs: readonly { transactionHash: Hex | null; args: { _party?: Address; _evidence?: string } }[], party: Address): Hex | null {
+  for (const l of logs) {
+    if (!l.transactionHash || l.args._party?.toLowerCase() !== party.toLowerCase()) continue;
+    try {
+      const name = (JSON.parse(l.args._evidence ?? "") as { name?: unknown }).name;
+      if (typeof name === "string" && name.startsWith("Case file")) return l.transactionHash;
+    } catch {
+      /* not JSON: not ours */
+    }
+  }
+  return null;
+}
+
+/**
+ * The deployer's "Case file" already on chain for `disputeId`, or null (W2-R6: a crash after the evidence tx was
+ * mined but before the local state was saved must not send a second Case file). Evidence cannot predate the
+ * dispute, so `fromBlock` is the block of the tx that filed it; the range is read in chunks.
+ */
+export async function findCaseFileTx(net: Network, disputeId: string | bigint, fromBlock: bigint): Promise<Hex | null> {
+  const { pub } = clients(net);
+  const party = account("DEPLOYER_PK").address;
+  const latest = await pub.getBlockNumber();
+  for (let b = fromBlock; b <= latest; b += 100_000n) {
+    const to = b + 99_999n > latest ? latest : b + 99_999n;
+    const logs = await pub.getContractEvents({ address: net.evidenceModule, abi: evidenceAbi, eventName: "Evidence", args: { _externalDisputeID: BigInt(disputeId), _party: party }, fromBlock: b, toBlock: to });
+    const hit = pickCaseFileLog(logs, party);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** The block of the tx that filed a dispute (fileDisputes or replaceRefused): where its evidence search starts. */
+export async function fileBlockOf(net: Network, fileTx: Hex): Promise<bigint> {
+  return (await clients(net).pub.getTransactionReceipt({ hash: fileTx })).blockNumber;
+}
+
+/** Submits the one "Case file" of a dispute, unless the deployer already submitted one (then returns that tx). */
+export async function submitCaseFile(net: Network, disputeId: string | bigint, ev: string, label: string, opts: { fileTx?: Hex } = {}): Promise<Hex> {
+  JSON.parse(ev); // must be valid JSON
+  if (opts.fileTx) {
+    const prior = await findCaseFileTx(net, disputeId, await fileBlockOf(net, opts.fileTx));
+    if (prior) {
+      console.log(`  ${label}: Case file already on chain (${prior}); not sending another`);
+      return prior;
+    }
+  }
+  const deployer = account("DEPLOYER_PK");
+  const r = await send(net, deployer, { address: net.evidenceModule, abi: evidenceAbi, functionName: "submitEvidence", args: [BigInt(disputeId), ev] }, "evidence", label);
+  const ok = r.logs.some((l) => {
+    try {
+      const e = decodeEventLog({ abi: evidenceAbi, data: l.data, topics: l.topics });
+      return e.eventName === "Evidence" && e.args._externalDisputeID === BigInt(disputeId) && e.args._evidence === ev;
+    } catch {
+      return false;
+    }
+  });
+  if (!ok) throw new Error(`no matching Evidence event for dispute ${disputeId}`);
+  return r.transactionHash;
+}
+
+/** The night-1 "Case file" for a filed dispute, from the showcase files (buildCaseFile over the showcase sale). */
+export async function caseFileEvidence(net: Network, s: ClassState, f: Filed, ctx: Ctx): Promise<{ name: string; json: string }> {
   const i = f.showcaseIndex;
   const sale = ctx.sales[i];
   const pinned = s.pins[i];
   if (!pinned) throw new Error(`sale ${i} not pinned`);
-  if (pinned.stub && !net.isFork) throw new Error(`sale ${i} has a stub CID on a real network`);
-  const [entry] = (await pub.readContract({ address: ctx.vault, abi: vaultAbi, functionName: "salesPage", args: [BigInt(s.epoch), BigInt(f.saleIndex), 1n] })) as readonly {
-    buyer: Address;
-    amount: bigint;
-    nonce: Hex;
-  }[];
-  if (!entry || entry.buyer.toLowerCase() !== ctx.buyers[i].toLowerCase() || entry.nonce !== ctx.nonces[i]) throw new Error(`vault sale ${f.saleIndex} is not showcase sale ${i}`);
-  const doc = buildCaseFileEvidence({
-    saleNumber: f.saleIndex + 1,
-    sales: ctx.sales.length,
-    sellerName: ctx.cfg.sellerName,
+  return buildCaseFile(net, {
     vault: ctx.vault,
-    buyer: entry.buyer,
-    nonce: entry.nonce,
-    amount: usdc(entry.amount),
-    responseJson: responseBytes(sale),
-    responseURI: `/ipfs/${pinned.cid}`,
-    excerpt: excerptOf(sale),
+    sellerName: ctx.cfg.sellerName,
+    epoch: BigInt(s.epoch),
+    saleIndex: f.saleIndex,
+    src: { responseJson: responseBytes(sale), cid: pinned.cid, stub: pinned.stub, excerpt: excerptOf(sale), buyer: ctx.buyers[i], nonce: ctx.nonces[i] },
   });
-  return { name: doc.name, json: serializeEvidence(doc) };
 }
 
 /** Buyer #i of a class. Class A buyer #0 is the watchdog (it must be a buyer to open the claim). */
@@ -190,35 +284,20 @@ export function checkCaseFiles(ctx: Ctx) {
   );
 }
 
+/** Persists a class state; ops writes state/<network>-<class>.json, the keeper passes its own (fork copies). */
+export type Persist = (s: ClassState) => void;
+
 /** Submits the one "Case file" evidence item for a filed dispute (idempotent: once per dispute). */
-export async function submitEvidence(net: Network, s: ClassState, f: Filed, ctx: Ctx) {
+export async function submitEvidence(net: Network, s: ClassState, f: Filed, ctx: Ctx, persist: Persist = (x) => saveState(net, x)) {
   if (f.evidenceTx) return;
   const { name, json: ev } = await caseFileEvidence(net, s, f, ctx);
-  JSON.parse(ev); // must be valid JSON
-  const deployer = account("DEPLOYER_PK");
-  const r = await send(
-    net,
-    deployer,
-    { address: net.evidenceModule, abi: evidenceAbi, functionName: "submitEvidence", args: [BigInt(f.disputeId), ev] },
-    "evidence",
-    `submitEvidence ${ctx.cfg.name} #${f.disputeId}`,
-  );
-  const ok = r.logs.some((l) => {
-    try {
-      const e = decodeEventLog({ abi: evidenceAbi, data: l.data, topics: l.topics });
-      return e.eventName === "Evidence" && e.args._externalDisputeID === BigInt(f.disputeId) && e.args._evidence === ev;
-    } catch {
-      return false;
-    }
-  });
-  if (!ok) throw new Error(`no matching Evidence event for dispute ${f.disputeId}`);
-  f.evidenceTx = r.transactionHash;
+  f.evidenceTx = await submitCaseFile(net, f.disputeId, ev, `submitEvidence ${ctx.cfg.name} #${f.disputeId}`, { fileTx: f.fileTx });
   f.evidenceName = name;
-  saveState(net, s);
+  persist(s);
 }
 
 /** Reads the vault's slots and records newly filed disputes (fileDisputes or replaceRefused). */
-export async function syncFiled(net: Network, s: ClassState, ctx: Ctx, fileTx: Hex) {
+export async function syncFiled(net: Network, s: ClassState, ctx: Ctx, fileTx: Hex, persist: Persist = (x) => saveState(net, x)) {
   const { pub } = clients(net);
   const slots = (await pub.readContract({ address: ctx.vault, abi: vaultAbi, functionName: "slotsOf", args: [BigInt(s.epoch)] })) as readonly {
     saleIndex: number;
@@ -246,13 +325,13 @@ export async function syncFiled(net: Network, s: ClassState, ctx: Ctx, fileTx: H
       fileTx,
     });
   });
-  saveState(net, s);
+  persist(s);
 }
 
 /** Rewrites the showcase table from every class state: docs/showcase.md for the real network,
  *  packages/ops/state/showcase-<network>.md otherwise (fork ids must never land in the real doc). */
 export function writeShowcase(net: Network) {
-  const path = net.isFork ? join(OPS_DIR, "state", `showcase-${net.name}.md`) : join(REPO_DIR, "docs", "showcase.md");
+  const path = net.isFork ? join(STATE_DIR, `showcase-${net.name}.md`) : join(REPO_DIR, "docs", "showcase.md");
   const rows: string[] = [];
   for (const c of CLASSES) {
     const s = readJson<ClassState | null>(statePath(net, c), null);

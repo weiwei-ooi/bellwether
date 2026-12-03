@@ -33,3 +33,12 @@ The showcase table goes to `docs/showcase.md` for the real network and `state/sh
 Evidence: every filed dispute (primary, or spare via `replaceRefused` in watch.ts) gets exactly ONE item, the
 self-contained "Case file: sale <i> of <n>" (`showcase/src/format.ts` `buildCaseFileEvidence`, built in `lib/flow.ts`
 from the hash-checked response bytes, its excerpt file and the vault's sale record), submitted right after filing.
+
+Shared lifecycle (since w2): `lib/lifecycle.ts` holds the epoch steps that `run-class.ts`, `watch.ts` and
+`packages/keeper` all use: `settleSales` (x402 exact -> `settleX402`), `requestRandomness`/`fulfilOnFork`,
+`followDispute` (passPeriod/executeRuling or fork-simulated `rule`), `progressCourt` (replaceRefused with a
+capped fee-pool top-up: `watch.ts --max-topup <wei>`, default 0.005 ETH), `finalizeEpoch`, `distributeAll`,
+`releaseEpoch`. `lib/flow.ts` `buildCaseFile`/`submitCaseFile` build and submit the Case file from any source,
+night-1 showcase files or the seller store. `submitEvidence`/`syncFiled` take an optional persist callback.
+For a throwaway fork rehearsal, `BELLWETHER_STATE_DIR` and `BELLWETHER_DEPLOYMENTS_DIR` redirect state, gas log
+and deployments. Never set them for real runs.

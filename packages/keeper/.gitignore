@@ -1,0 +1,4 @@
+node_modules
+# fork rehearsal artifacts (the real network status/state ARE committed)
+data/fork-*
+data/*-fork*.json

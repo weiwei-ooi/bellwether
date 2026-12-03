@@ -1,0 +1,6 @@
+# fork-only artifacts (the real-network files deployments/arbitrumSepolia.json, state/arbitrumSepolia.json and
+# data/ffwd-rulings.json are meant to be committed)
+deployments/fork.json
+state/fork.json
+state/anvil-*.log
+data/ffwd-rulings-fork.json

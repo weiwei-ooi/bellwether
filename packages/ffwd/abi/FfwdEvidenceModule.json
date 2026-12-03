@@ -1,0 +1,54 @@
+{
+  "contractName": "FfwdEvidenceModule",
+  "builtFrom": "packages/ffwd/contracts/FfwdEvidenceModule.sol",
+  "compiler": "solc 0.8.30 --optimize --evm-version cancun",
+  "sourceSha256": "37a0b5e46fb738f0150eb9dd510d2be88e08f8472226349ac876004e17e0d2c1",
+  "abi": [
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "_externalDisputeID",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "_party",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "_evidence",
+          "type": "string"
+        }
+      ],
+      "name": "Evidence",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_externalDisputeID",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "_evidence",
+          "type": "string"
+        }
+      ],
+      "name": "submitEvidence",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": {
+    "object": "0x6080604052348015600e575f5ffd5b506101668061001c5f395ff3fe608060405234801561000f575f5ffd5b5060043610610029575f3560e01c8063a6a7f0eb1461002d575b5f5ffd5b61004061003b36600461008b565b610042565b005b336001600160a01b0316837f39935cf45244bc296a03d6aef1cf17779033ee27090ce9c68d432367ce106996848460405161007e929190610102565b60405180910390a3505050565b5f5f5f6040848603121561009d575f5ffd5b83359250602084013567ffffffffffffffff8111156100ba575f5ffd5b8401601f810186136100ca575f5ffd5b803567ffffffffffffffff8111156100e0575f5ffd5b8660208284010111156100f1575f5ffd5b939660209190910195509293505050565b60208152816020820152818360408301375f818301604090810191909152601f909201601f1916010191905056fea264697066735822122051684c3374e21994b1e0f0a5ca0236ac372241c4c3869d63f55271e836157d0364736f6c634300081e0033"
+  }
+}

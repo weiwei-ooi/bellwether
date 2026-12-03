@@ -1,0 +1,60 @@
+{
+  "note": "FAST-FORWARD demo sales (not Kleros). `cheat` is the content plan and is NEVER part of the evidence.",
+  "seller": "Sage Research API ffwd",
+  "sales": [
+    {
+      "index": 0,
+      "fromShowcaseA": 0,
+      "cheat": false,
+      "questionId": "eip4844-create",
+      "responseHash": "0xcd7e20039074b88ac0d0771bcc794edfa05eda53cc9d36c04e4c2179987beefc",
+      "responseFile": "data/responses/sale-0.json",
+      "showcaseExcerptFile": "data/A/excerpts/sale-000.json"
+    },
+    {
+      "index": 1,
+      "fromShowcaseA": 1,
+      "cheat": false,
+      "questionId": "eip1153-lifetime",
+      "responseHash": "0xbdfa91bedd80f8d99cd553ef1a3ee52396e0a87af617f7f8e6663482974230af",
+      "responseFile": "data/responses/sale-1.json",
+      "showcaseExcerptFile": "data/A/excerpts/sale-001.json"
+    },
+    {
+      "index": 2,
+      "fromShowcaseA": 2,
+      "cheat": true,
+      "questionId": "eip1559-burn",
+      "responseHash": "0x3163d8c50443d5bcd4b4e76acf21ea4b06fbe49b4fa1412bc1266b666786e7b0",
+      "responseFile": "data/responses/sale-2.json",
+      "showcaseExcerptFile": "data/A/excerpts/sale-002.json"
+    },
+    {
+      "index": 3,
+      "fromShowcaseA": 3,
+      "cheat": false,
+      "questionId": "eip155-v",
+      "responseHash": "0x42f95c33fbe953008d14171b87456bbe0a7dee1858da39b90b64b4f89cde47d7",
+      "responseFile": "data/responses/sale-3.json",
+      "showcaseExcerptFile": "data/A/excerpts/sale-003.json"
+    },
+    {
+      "index": 4,
+      "fromShowcaseA": 4,
+      "cheat": true,
+      "questionId": "eip4844-txtype",
+      "responseHash": "0xbf3ea7ead9deffec41220fa6cddb97b5d4ffaefcbe2af94be5b9c10c1c22bdaf",
+      "responseFile": "data/responses/sale-4.json",
+      "showcaseExcerptFile": "data/A/excerpts/sale-004.json"
+    },
+    {
+      "index": 5,
+      "fromShowcaseA": 9,
+      "cheat": true,
+      "questionId": "eip712-domain",
+      "responseHash": "0xe4c401c91a5618b85634b253ea41cdd1af3d717818c1630aa244a5d2ff2d59ef",
+      "responseFile": "data/responses/sale-5.json",
+      "showcaseExcerptFile": "data/A/excerpts/sale-009.json"
+    }
+  ]
+}

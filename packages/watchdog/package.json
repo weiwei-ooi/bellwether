@@ -1,0 +1,25 @@
+{
+  "name": "@bellwether/watchdog",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "run": "tsx scripts/run.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "@bellwether/buyers": "workspace:*",
+    "@bellwether/ops": "workspace:*",
+    "@bellwether/showcase": "workspace:*",
+    "viem": "^2.48.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}

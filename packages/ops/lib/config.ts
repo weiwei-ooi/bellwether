@@ -9,6 +9,9 @@ export const REPO_DIR = join(OPS_DIR, "..", "..");
 export const CONTRACTS_OUT = process.env.BELLWETHER_CONTRACTS_OUT ?? join(REPO_DIR, "packages", "contracts", "out");
 export const SHOWCASE_DIR = join(REPO_DIR, "packages", "showcase");
 export const TEMPLATE_DIR = join(REPO_DIR, "packages", "template");
+/** Class states, the gas log and the fork showcase table. BELLWETHER_STATE_DIR redirects them for fork rehearsals
+ *  that must not touch the shared fork state (e.g. a fresh-fork regression run of run-class). */
+export const STATE_DIR = process.env.BELLWETHER_STATE_DIR ?? join(OPS_DIR, "state");
 
 export type NetworkName = "fork" | "arbitrumSepolia";
 
@@ -174,7 +177,8 @@ export type Deployments = {
   steps: Record<string, { tx?: Hex; gasUsed?: string; note?: string }>;
 };
 
-export const deploymentsPath = (net: Network) => join(OPS_DIR, "deployments", `${net.name}.json`);
+/** BELLWETHER_DEPLOYMENTS_DIR redirects deployments for a throwaway fork rehearsal (never set it for real runs). */
+export const deploymentsPath = (net: Network) => join(process.env.BELLWETHER_DEPLOYMENTS_DIR ?? join(OPS_DIR, "deployments"), `${net.name}.json`);
 export function loadDeployments(net: Network): Deployments {
   return readJson<Deployments>(deploymentsPath(net), { network: net.name, chainId: net.chainId, vaults: {}, steps: {} });
 }
@@ -182,7 +186,7 @@ export function saveDeployments(net: Network, d: Deployments) {
   writeJson(deploymentsPath(net), d);
 }
 
-export const statePath = (net: Network, cls: ClassName) => join(OPS_DIR, "state", `${net.name}-${cls}.json`);
+export const statePath = (net: Network, cls: ClassName) => join(STATE_DIR, `${net.name}-${cls}.json`);
 
 export function cids(): { policy: { uri: string; cid: string }; agreement: { uri: string; cid: string } } {
   return JSON.parse(readFileSync(join(TEMPLATE_DIR, "cids.json"), "utf8"));

@@ -8,8 +8,9 @@
 //        [--until <step>]                          stop after: fund|settle|commit|pin|close|claim|vrf|sample|disclose|file|evidence
 import { decodeEventLog, keccak256, parseAbiItem, toEventSelector, toHex, type Hex } from "viem";
 import { arg, classFromArgs, flag, loadDeployments, networkFromArgs, PRICE } from "../lib/config.js";
-import { asImpersonated, clients, installArbSysStub, coreAbi, disputeRequestAbi, fmtEth, increaseTime, send, sendBatch, sleep, usdcAbi, vaultAbi } from "../lib/chain.js";
-import { checkCaseFiles, context, loadState, proofOf, responseBytes, saveState, signReceipt, submitEvidence, syncFiled, writeShowcase } from "../lib/flow.js";
+import { clients, coreAbi, disputeRequestAbi, fmtEth, increaseTime, send, sendBatch, sleep, usdcAbi, vaultAbi } from "../lib/chain.js";
+import { buyerOf, checkCaseFiles, context, loadState, proofOf, responseBytes, saveState, signReceipt, submitEvidence, syncFiled, writeShowcase } from "../lib/flow.js";
+import { fulfilOnFork, randomnessNotBefore, requestRandomness, settleSales, type EpochView } from "../lib/lifecycle.js";
 import { account } from "../lib/keys.js";
 import { pin, pool } from "../lib/pin.js";
 import { verifyIpfs } from "../../showcase/src/ipfs.js";
@@ -83,37 +84,12 @@ done("fund");
 if ((await epoch()).status === 1) {
   const todo = [...Array(n).keys()].filter((i) => !settled[i]);
   console.log(`2. settle: ${todo.length} sales via facilitator ${facilitator.address}`);
-  const [name, version] = await Promise.all([
-    pub.readContract({ address: net.usdc, abi: usdcAbi, functionName: "name" }),
-    pub.readContract({ address: net.usdc, abi: usdcAbi, functionName: "version" }),
-  ]);
-  const block = await pub.getBlock();
-  const validAfter = 0n;
-  const validBefore = block.timestamp + 3600n; // x402 exact: maxTimeoutSeconds window
-  const { buyerOf } = await import("../lib/flow.js");
-  const calls = await Promise.all(
-    todo.map(async (i) => {
-      const buyer = buyerOf(cfg, i);
-      // The typed data x402's `exact` EVM scheme signs (@x402/evm: TransferWithAuthorization, USDC domain).
-      const signature = await buyer.signTypedData!({
-        domain: { name, version, chainId: net.chainId, verifyingContract: net.usdc },
-        types: {
-          TransferWithAuthorization: [
-            { name: "from", type: "address" },
-            { name: "to", type: "address" },
-            { name: "value", type: "uint256" },
-            { name: "validAfter", type: "uint256" },
-            { name: "validBefore", type: "uint256" },
-            { name: "nonce", type: "bytes32" },
-          ],
-        },
-        primaryType: "TransferWithAuthorization",
-        message: { from: buyer.address, to: ctx.vault, value: PRICE, validAfter, validBefore, nonce: ctx.nonces[i] },
-      });
-      return { ...V, functionName: "settleX402", args: [buyer.address, PRICE, validAfter, validBefore, ctx.nonces[i], signature] };
-    }),
+  await settleSales(
+    net,
+    ctx.vault,
+    facilitator,
+    todo.map((i) => ({ buyer: buyerOf(cfg, i), nonce: ctx.nonces[i], label: `settleX402 ${cfg.name}#${i}` })),
   );
-  await sendBatch(net, facilitator, calls, "settle", todo.map((i) => `settleX402 ${cfg.name}#${i}`));
 }
 // Sale order check: showcase sale i must be vault sale i (consecutive facilitator nonces keep the order).
 {
@@ -202,9 +178,7 @@ done("claim");
   if (!ep.wordSet && ep.vrfRequestId === 0n) {
     // w1 F1/F2: requestRandomness needs now >= closedAt + COMMIT_GRACE, and also now >= holdbackEnd when
     // the epoch has no claim (the sample stays unknown while claims are open).
-    const grace = await read<bigint>("COMMIT_GRACE");
-    let notBefore = ep.closedAt + grace;
-    if (ep.claimant === ZERO && ep.holdbackEnd > notBefore) notBefore = ep.holdbackEnd;
+    const notBefore = randomnessNotBefore(ep as EpochView, await read<bigint>("COMMIT_GRACE"));
     const now = (await pub.getBlock()).timestamp;
     if (now < notBefore) {
       const wait = Number(notBefore - now);
@@ -223,8 +197,7 @@ done("claim");
       }
     }
     console.log("7. requestRandomness");
-    await installArbSysStub(net);
-    const r = await send(net, deployer, { ...V, functionName: "requestRandomness", args: [BigInt(s.epoch)] }, "vrf-request", `requestRandomness ${cfg.name}`);
+    const r = await requestRandomness(net, deployer, ctx.vault, BigInt(s.epoch), `requestRandomness ${cfg.name}`);
     s.steps.vrfRequest = r.transactionHash;
     saveState(net, s);
     ep = await epoch();
@@ -233,9 +206,7 @@ done("claim");
     if (net.isFork) {
       const word = BigInt(arg("word") ?? keccak256(toHex(`bellwether-fork-${cfg.name}`)));
       console.log(`7. fork: coordinator delivers word ${word} for request ${ep.vrfRequestId}`);
-      await asImpersonated(net, net.vrfCoordinator, (acct) =>
-        send(net, acct, { ...V, functionName: "rawFulfillRandomWords", args: [ep.vrfRequestId, [word]] }, "fork-only", "fork: rawFulfillRandomWords"),
-      );
+      await fulfilOnFork(net, ctx.vault, ep.vrfRequestId, word);
     } else {
       const limit = waitLimit;
       process.stdout.write(`7. waiting for VRF fulfilment of request ${ep.vrfRequestId}`);

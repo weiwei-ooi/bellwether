@@ -1,0 +1,455 @@
+{
+  "contractName": "MockArbitrator",
+  "builtFrom": "packages/contracts/src/mocks/MockArbitrator.sol",
+  "sourceSha256": "c90eeb5e2dcccc95b0072e33ff8df0c4ad74a18551b3d92ad80261eafe2e02b7",
+  "abi": [
+    {
+      "type": "constructor",
+      "inputs": [
+        {
+          "name": "_cost",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "arbitrationCost",
+      "inputs": [
+        {
+          "name": "",
+          "type": "bytes",
+          "internalType": "bytes"
+        },
+        {
+          "name": "",
+          "type": "address",
+          "internalType": "contract IERC20"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "pure"
+    },
+    {
+      "type": "function",
+      "name": "arbitrationCost",
+      "inputs": [
+        {
+          "name": "",
+          "type": "bytes",
+          "internalType": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "cost",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "createDispute",
+      "inputs": [
+        {
+          "name": "_numberOfChoices",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "",
+          "type": "bytes",
+          "internalType": "bytes"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "disputeID",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "payable"
+    },
+    {
+      "type": "function",
+      "name": "createDispute",
+      "inputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "",
+          "type": "bytes",
+          "internalType": "bytes"
+        },
+        {
+          "name": "",
+          "type": "address",
+          "internalType": "contract IERC20"
+        },
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "pure"
+    },
+    {
+      "type": "function",
+      "name": "currentRuling",
+      "inputs": [
+        {
+          "name": "_disputeID",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ruling",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "tied",
+          "type": "bool",
+          "internalType": "bool"
+        },
+        {
+          "name": "overridden",
+          "type": "bool",
+          "internalType": "bool"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "disputeCount",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "disputes",
+      "inputs": [
+        {
+          "name": "",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "arbitrable",
+          "type": "address",
+          "internalType": "contract IArbitrableV2"
+        },
+        {
+          "name": "choices",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "ruling",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "ruled",
+          "type": "bool",
+          "internalType": "bool"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "giveRuling",
+      "inputs": [
+        {
+          "name": "_disputeID",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "_ruling",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "owner",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "function",
+      "name": "renounceOwnership",
+      "inputs": [],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "setCost",
+      "inputs": [
+        {
+          "name": "_cost",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "sweep",
+      "inputs": [
+        {
+          "name": "to",
+          "type": "address",
+          "internalType": "address payable"
+        }
+      ],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "transferOwnership",
+      "inputs": [
+        {
+          "name": "newOwner",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "event",
+      "name": "AcceptedFeeToken",
+      "inputs": [
+        {
+          "name": "_token",
+          "type": "address",
+          "indexed": true,
+          "internalType": "contract IERC20"
+        },
+        {
+          "name": "_accepted",
+          "type": "bool",
+          "indexed": true,
+          "internalType": "bool"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "CostSet",
+      "inputs": [
+        {
+          "name": "cost",
+          "type": "uint256",
+          "indexed": false,
+          "internalType": "uint256"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "DisputeCreation",
+      "inputs": [
+        {
+          "name": "_disputeID",
+          "type": "uint256",
+          "indexed": true,
+          "internalType": "uint256"
+        },
+        {
+          "name": "_arbitrable",
+          "type": "address",
+          "indexed": true,
+          "internalType": "contract IArbitrableV2"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "OwnershipTransferred",
+      "inputs": [
+        {
+          "name": "previousOwner",
+          "type": "address",
+          "indexed": true,
+          "internalType": "address"
+        },
+        {
+          "name": "newOwner",
+          "type": "address",
+          "indexed": true,
+          "internalType": "address"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "Ruling",
+      "inputs": [
+        {
+          "name": "_arbitrable",
+          "type": "address",
+          "indexed": true,
+          "internalType": "contract IArbitrableV2"
+        },
+        {
+          "name": "_disputeID",
+          "type": "uint256",
+          "indexed": true,
+          "internalType": "uint256"
+        },
+        {
+          "name": "_ruling",
+          "type": "uint256",
+          "indexed": false,
+          "internalType": "uint256"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "event",
+      "name": "RulingExecuted",
+      "inputs": [
+        {
+          "name": "_arbitrable",
+          "type": "address",
+          "indexed": true,
+          "internalType": "contract IArbitrableV2"
+        },
+        {
+          "name": "_disputeID",
+          "type": "uint256",
+          "indexed": true,
+          "internalType": "uint256"
+        },
+        {
+          "name": "_ruling",
+          "type": "uint256",
+          "indexed": false,
+          "internalType": "uint256"
+        }
+      ],
+      "anonymous": false
+    },
+    {
+      "type": "error",
+      "name": "AlreadyRuled",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "ERC20FeesUnsupported",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "InsufficientFee",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "InvalidRuling",
+      "inputs": []
+    },
+    {
+      "type": "error",
+      "name": "OwnableInvalidOwner",
+      "inputs": [
+        {
+          "name": "owner",
+          "type": "address",
+          "internalType": "address"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "OwnableUnauthorizedAccount",
+      "inputs": [
+        {
+          "name": "account",
+          "type": "address",
+          "internalType": "address"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "UnknownDispute",
+      "inputs": []
+    }
+  ],
+  "bytecode": {
+    "object": "0x60803460ab57601f6108e438819003918201601f19168301916001600160401b0383118484101760af5780849260209460405283398101031260ab575133156098575f8054336001600160a01b0319821681178355604051939290916001600160a01b0316907f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e09080a360015561082090816100c48239f35b631e4fbdf760e01b5f525f60045260245ffd5b5f80fd5b634e487b7160e01b5f52604160045260245ffdfe60806040526004361015610011575f80fd5b5f5f3560e01c806301681a621461064d57806313faede6146106305780631c3db16d146105ee57806344a0d68a146105a2578063564a565d14610540578063715018a6146104e95780638da5cb5b146104c2578063a28889e1146104a5578063c13517e114610362578063c97c4d5c1461020c578063d98493f6146101ce578063f2fde38b14610144578063f6506db4146100f95763f7434ea9146100b4575f80fd5b346100f65760203660031901126100f65760043567ffffffffffffffff81116100f4576100e5903690600401610748565b50506020600154604051908152f35b505b80fd5b50346100f65760803660031901126100f65760243567ffffffffffffffff81116100f4579061012d60049236908401610748565b505061013761078c565b506356a3cfdd60e11b8152fd5b50346100f65760203660031901126100f6576004356001600160a01b038116908190036100f4576101736107c4565b80156101ba5781546001600160a01b03198116821783556001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e08380a380f35b631e4fbdf760e01b82526004829052602482fd5b50346100f65760403660031901126100f65760043567ffffffffffffffff81116100f4579061020260049236908401610748565b5050610137610776565b50346103315760403660031901126103315760043560243561022c6107c4565b6002548210156103535761023f826106fc565b5060038101805460ff811661034457600183015484116103355760019060ff191617905581600282015560018060a01b0381541683817f394027a5fa6e098a1191094d1719d6929b9abc535fcc0c8f448d6a4e756222766020604051878152a3803b15610331575f809160446040518094819363188d362b60e11b83528960048401528860248401525af1801561032657610310575b50546040519182526001600160a01b0316907f4111e34bca13ec55b283d5cbf1d3c239137041408ce13fe7e552f2ae39ec208290602090a380f35b61031d9194505f906107a2565b5f9260206102d5565b6040513d5f823e3d90fd5b5f80fd5b6309efd47960e41b5f5260045ffd5b63304be85b60e11b5f5260045ffd5b6336303bc960e01b5f5260045ffd5b60403660031901126103315760243567ffffffffffffffff81116103315761038e903690600401610748565b5050600154341061049757600254604051906080820182811067ffffffffffffffff821117610483576040523382526020820191600435835260408101905f825260608101915f83526801000000000000000084101561048357600184016002556103f8846106fc565b9190916104705760209560039360018060a01b039051166bffffffffffffffffffffffff60a01b845416178355516001830155516002820155019051151560ff801983541691161790556040519033817f141dfc18aa6a56fc816f44f0e9e2f1ebc92b15ab167770e17db5b084c10ed9955f80a38152f35b634e487b7160e01b5f525f60045260245ffd5b634e487b7160e01b5f52604160045260245ffd5b62976f7560e21b5f5260045ffd5b34610331575f366003190112610331576020600254604051908152f35b34610331575f366003190112610331575f546040516001600160a01b039091168152602090f35b34610331575f366003190112610331576105016107c4565b5f80546001600160a01b0319811682556001600160a01b03167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e08280a3005b3461033157602036600319011261033157600435600254811015610331576105696080916106fc565b5060018060a01b038154169060018101549060ff6003600283015492015416916040519384526020840152604083015215156060820152f35b34610331576020366003190112610331577f7cc071a7564153c110d9f9e8bfdec2ded8e0a4fc89d8d6510f3a8b42f2ab7e0e60206004356105e16107c4565b80600155604051908152a1005b34610331576020366003190112610331576004356002548110156103535760026106196060926106fc565b5001546040519081525f60208201525f6040820152f35b34610331575f366003190112610331576020600154604051908152f35b34610331576020366003190112610331576004356001600160a01b03811690819003610331575f808080936106806107c4565b47905af13d156106f7573d67ffffffffffffffff811161048357604051906106b2601f8201601f1916602001836107a2565b81525f60203d92013e5b156106c357005b60405162461bcd60e51b815260206004820152600c60248201526b1cddd9595c0819985a5b195960a21b6044820152606490fd5b6106bc565b6002548110156107345760025f81815291901b7f405787fa12a823e0f2b7631cc41b3ba8828b3321ca811111fa75cd3aa3bb5ace0191565b634e487b7160e01b5f52603260045260245ffd5b9181601f840112156103315782359167ffffffffffffffff8311610331576020838186019501011161033157565b602435906001600160a01b038216820361033157565b604435906001600160a01b038216820361033157565b90601f8019910116810190811067ffffffffffffffff82111761048357604052565b5f546001600160a01b031633036107d757565b63118cdaa760e01b5f523360045260245ffdfea2646970667358221220be65c423ba65fea916663846f0b581918560d0c2532ff5b63c6bd96e49557e8964736f6c634300081e0033"
+  }
+}

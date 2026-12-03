@@ -1,0 +1,32 @@
+{
+  "name": "@bellwether/ffwd",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Fast-forward demo (NOT Kleros): a BellwetherVault whose arbitrator is MockArbitrator, ruled by a Claude juror bot",
+  "scripts": {
+    "build-sales": "tsx scripts/build-sales.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "demo": "tsx scripts/demo.ts",
+    "juror": "tsx scripts/juror.ts",
+    "estimate": "tsx scripts/estimate.ts",
+    "run:fork": "bash scripts/run.sh fork",
+    "run:live": "bash scripts/run.sh live",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "@bellwether/ops": "workspace:*",
+    "@bellwether/showcase": "workspace:*",
+    "@openzeppelin/merkle-tree": "1.0.8",
+    "viem": "^2.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}

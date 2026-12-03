@@ -4,3 +4,4 @@ state/fork-*.json
 state/*.tmp
 state/showcase-fork.md
 node_modules
+state/*fork*

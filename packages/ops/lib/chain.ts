@@ -16,7 +16,7 @@ import {
   type PublicClient,
   type TransactionReceipt,
 } from "viem";
-import { CONTRACTS_OUT, OPS_DIR, readJson, writeJson, type Network } from "./config.js";
+import { CONTRACTS_OUT, OPS_DIR, readJson, STATE_DIR, writeJson, type Network } from "./config.js";
 
 // ---------------------------------------------------------------- ABIs
 
@@ -93,7 +93,7 @@ export function clients(net: Network) {
 // ---------------------------------------------------------------- gas log
 
 type GasRow = { step: string; label: string; from: Address; tx: Hex; gasUsed: string; gasPrice: string; costWei: string; at: string };
-const gasLogPath = (net: Network) => join(OPS_DIR, "state", `${net.name}-gas.json`);
+const gasLogPath = (net: Network) => join(STATE_DIR, `${net.name}-gas.json`);
 export function logGas(net: Network, step: string, label: string, from: Address, r: TransactionReceipt) {
   const rows = readJson<GasRow[]>(gasLogPath(net), []);
   rows.push({
