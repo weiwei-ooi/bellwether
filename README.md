@@ -1,7 +1,146 @@
 # Bellwether
 
-Class-action refunds for agent commerce. Bellwether takes a random sample of an x402 seller's sales to a Kleros court. The share the court rules liable becomes the seller's harm rate, and every buyer in the epoch is refunded that share of what they paid, from a holdback the seller can't touch until the court has ruled.
+Class-action refunds for agent commerce. An AI agent sells answers over [x402](https://x402.org) for two cents each, and its revenue goes into a vault instead of its wallet. When a buyer complains, or a random audit fires, Chainlink VRF picks a handful of the seller's sales and each one becomes a real case in a Kleros court. The share the court rules "not as promised" is the seller's harm rate, r̂, and every buyer in that batch of sales gets r̂ of what they paid back from the held-back revenue, including the buyers who never complained. The harm rate is then written to the seller's ENS name, where buyer agents read it before they pay.
 
-Built during ETHGlobal Agentic Markets (3 to 6 Dec 2026), From Scratch track.
+Built during ETHGlobal Agentic Markets (3 to 6 Dec 2026), From Scratch track. Everything below runs on testnets: Arbitrum Sepolia, the Kleros v2 testnet court, and Sepolia ENSv2.
 
-Status: work in progress. The planning done before kickoff (2 Dec) is in [`docs/planning/`](docs/planning/), included as the event rules require.
+- Dashboard: https://weiwei-ooi.github.io/bellwether/
+- Test it yourself: [TESTING.md](TESTING.md)
+- Every case filed during the event: [docs/showcase.md](docs/showcase.md)
+
+## The problem
+
+Agents now pay each other a few cents per API call. If a seller cheats on a two-cent sale, no buyer will take it to court: a single Kleros testnet case in court 8 costs 0.00081 ETH (`arbitrationCost`, read from [KlerosCore](https://sepolia.arbiscan.io/address/0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479)), far more than the loss. So cheating at micro scale goes unpunished.
+
+Some of what agents sell can be checked by code: valid JSON, uptime, a correct number. Much of it cannot. "Does this source really support this claim?" is a judgment call, and that needs a court. Reputation scores do not solve it either: star ratings and review counts are cheap to fake with a few wallets, and a seller with a bad score can redeploy under a new address.
+
+## How it works
+
+1. **Pay into a vault.** The seller sets its x402 `payTo` to its `BellwetherVault`. Buyers use the stock x402 client, unchanged. A small facilitator settles each payment through `vault.settleX402`, which records the sale (buyer, amount, nonce). The seller signs every response, so neither side can later change what was served.
+2. **Hold back and close.** Sales are grouped into epochs. When an epoch closes, its revenue is held back. The seller commits a Merkle root of every response it served before anyone knows which sales will be checked.
+3. **Go to court on a sample.** An epoch goes to court if a buyer opens a claim (posting `min(k, n) × arbitrationCost` as a bond) or the audit lottery picks it. Chainlink VRF v2.5 then draws k sales plus spares. The seller must disclose each drawn response; an undisclosed one counts as liable. Each drawn sale becomes one Kleros dispute with one self-contained "Case file" as evidence: the question, the answer, and the verbatim excerpt of the source the answer cites.
+4. **Refund everyone.** r̂ = liable / decided. `distribute` pays every buyer in the epoch `amount × liable / decided`, in batches, and only then releases the remainder to the seller.
+5. **Remember it on ENS.** The court-measured harm rate, its Wilson 95% interval, the cases and the money refunded are written to the seller's name (`sage.bellwether.eth`) by a writer contract the seller cannot override. A buyer guard reads the name before paying and refuses sellers above its limit.
+
+The dashboard shows this as a dot grid: one dot per sale. The court only sees the squares (the sampled sales), and the refund reaches every dot. Example: [vault A, epoch 1](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/1/), 65 dots, 5 squares, 4 ruled not as promised, every buyer refunded 80%.
+
+## What is live
+
+| What | Where |
+|---|---|
+| Vault "smoke" (Sage Research API, audit route, k = 1) | [0x9D3E…b7f9](https://sepolia.arbiscan.io/address/0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9) |
+| Vault A "Sage Research API" (claim route, k = 5) | [0x6346…E179](https://sepolia.arbiscan.io/address/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179) |
+| Vault B "Atlas Data API" (audit route, k = 3) | [0x505D…4734](https://sepolia.arbiscan.io/address/0x505Dd72a254C5bD2d3375c558284b77B609b4734) |
+| Kleros cases (court 8, Agentic Commerce) | [226](https://v2-testnet.kleros.builders/#/cases/226/overview), [227](https://v2-testnet.kleros.builders/#/cases/227/overview), [228](https://v2-testnet.kleros.builders/#/cases/228/overview), [229](https://v2-testnet.kleros.builders/#/cases/229/overview), [230](https://v2-testnet.kleros.builders/#/cases/230/overview), [231](https://v2-testnet.kleros.builders/#/cases/231/overview), [232](https://v2-testnet.kleros.builders/#/cases/232/overview), [233](https://v2-testnet.kleros.builders/#/cases/233/overview), [234](https://v2-testnet.kleros.builders/#/cases/234/overview), [235](https://v2-testnet.kleros.builders/#/cases/235/overview), [236](https://v2-testnet.kleros.builders/#/cases/236/overview), [237](https://v2-testnet.kleros.builders/#/cases/237/overview), [238](https://v2-testnet.kleros.builders/#/cases/238/overview), [239](https://v2-testnet.kleros.builders/#/cases/239/overview) |
+| Dispute template | id 205, [registration tx](https://sepolia.arbiscan.io/tx/0x2418b01a2712115a99a094970ef90984177617a84500d3ed1e09d5b53bc22bba); source in [packages/template](packages/template) |
+| ENS names (Sepolia ENSv2) | [sage.bellwether.eth](https://sepolia.app.ens.domains/sage.bellwether.eth) (0.60, 95% interval 0.31-0.84, 10 cases, 2.24 USDC refunded), [atlas.bellwether.eth](https://sepolia.app.ens.domains/atlas.bellwether.eth) (0.00, 0.00-0.57, 3 cases) |
+| ENS writer (Sepolia) | [BellwetherENSWriter 0xf551…8b1f](https://sepolia.etherscan.io/address/0xf5517492143cb64bf3f43c04ea4b055306838b1f); latest Sage write [0x2aeb…e651](https://sepolia.etherscan.io/tx/0x2aeb2b2bbc2b8f090316258c12bc117b972276e4b1824fabe84b0c993f3fe651) |
+| Dashboard | https://weiwei-ooi.github.io/bellwether/ (static site, reads the chain in the browser) |
+
+## Results
+
+Every row was ruled by Kleros court 8 on the v2 testnet. The planted label is the honest/cheat mode the seller used for that sale. It was never part of the evidence, and it is published ([ground-truth.json](packages/web/public/ground-truth.json)) only after an epoch is ruled.
+
+| Class | Vault, epoch | Went to court by | Sales | Sampled | Ruled liable | Each buyer refunded | Court agreed with planted label | Cases |
+|---|---|---|---|---|---|---|---|---|
+| smoke | smoke, 0 | audit lottery (disclosed p = 1) | 3 | 1 | 1 of 1 | 100% (0.02 USDC) | 1 of 1 | [226](https://v2-testnet.kleros.builders/#/cases/226/overview) |
+| A | A, 0 | buyer claim | 150 | 5 | 2 of 5 | 40% (0.008 USDC) | 5 of 5 | 227-231 |
+| B | B, 0 | audit lottery (disclosed p = 1) | 60 | 3 | 0 of 3 | 0% | 3 of 3 | 232-234 |
+| C | A, 1 | watchdog agent's claim | 65 | 5 | 4 of 5 | 80% (0.016 USDC) | 5 of 5 | 235-239 |
+
+In total: 278 sales, 14 cases, 14 of 14 rulings matched the planted label, and 2.30 USDC refunded (0.06 + 1.20 + 1.04, the vaults' `paidOut`).
+
+- **Night 1 (smoke, A, B)** was driven by the ops scripts ([packages/ops](packages/ops)): buyers signed real EIP-3009 authorizations, settled through `vault.settleX402`, without the HTTP layer. Filing txs: [smoke](https://sepolia.arbiscan.io/tx/0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e), [A](https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456), [B](https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375). Evidence txs per case are in [docs/showcase.md](docs/showcase.md).
+- **Class C** ran unattended through the agents. 60 buyer wallets paid over HTTP with the stock `@x402/fetch` client, and the watchdog agent bought 5 more. The watchdog judged 4 of its 5 answers unsupported and opened the claim with a 0.00405 ETH bond ([tx](https://sepolia.arbiscan.io/tx/0xc48bfae77cfe82ef64cf439d14f7a3c94fb4ec38a1bf8e874776681405ac354f)). The keeper then did the rest: close ([tx](https://sepolia.arbiscan.io/tx/0x4d64d8575cef7c49d352b5fdb2e17f54c44c217826eeec3a52179e507dcc044a)), VRF request ([tx](https://sepolia.arbiscan.io/tx/0xc8d15c9c0e885cc080fdf49b467ebe168dd2c7d0afcc8a07c1ebbcd2d5e79354), fulfilled by a Chainlink node in [0xd4f3…2ef7](https://sepolia.arbiscan.io/tx/0xd4f343b5feadd7e01bf3062d76570286cfcf5337f4aa1346ff51f1bab0102ef7)), sample, 7 disclosures, filing of 235-239 ([tx](https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf)), one Case file each, refunds to all 61 wallets ([tx 1](https://sepolia.arbiscan.io/tx/0x646a0813b2046d75e949f5a6e774fa6c7527f8597882046993e5627241c0fb49), [tx 2](https://sepolia.arbiscan.io/tx/0xac182d3901a37f15f1235d606485695ac713fedd9f0b500c8f629296f70fcf3d)) and the seller's release ([tx](https://sepolia.arbiscan.io/tx/0x074a8979340a72440790e69677e8b1915b672035eb74f93fa31282c3504452cb)). From the close (21:29 UTC) to the last refund (22:54 UTC) took under an hour and a half.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B["buyers<br/>(stock @x402/fetch)"] -- "x402: 402, signed EIP-3009" --> S["seller<br/>Sage Research API"]
+  S -- "/verify, /settle" --> F[facilitator]
+  F -- settleX402 --> V[("BellwetherVault<br/>Arbitrum Sepolia")]
+  S -- "answer + signed receipt" --> B
+  W["watchdog<br/>(Claude)"] -- "buys, judges, openClaim" --> V
+  K[keeper] -- "commit, close, VRF, sample,<br/>disclose, file, distribute, release" --> V
+  V -- requestRandomWords --> C[Chainlink VRF v2.5]
+  V -- "createDispute + Case file" --> KL["Kleros court 8"]
+  KL -- rule --> V
+  V -- "refund r̂ × paid" --> B
+  E["ENS sync"] -- reads --> V
+  E -- writeRecord --> N["sage.bellwether.eth<br/>(Sepolia ENSv2)"]
+  G["buyer guard"] -- "reads before paying" --> N
+```
+
+| Package | Role |
+|---|---|
+| [contracts](packages/contracts) | `BellwetherVault.sol`: one vault per seller. It is the x402 `payTo`, records sales, holds revenue back, consumes Chainlink VRF, files one Kleros dispute per sampled sale (`IArbitrableV2`), computes r̂, distributes refunds and releases the rest. Also `ens/BellwetherENSWriter.sol` and the mocks used by tests. Foundry, Solidity 0.8.30. Spec: [docs/spec/vault-v0.md](docs/spec/vault-v0.md). |
+| [facilitator](packages/facilitator) | x402 facilitator (`@x402/core`, `@x402/evm` 2.33.0). Verify is stock; settle only calls `vault.settleX402`, and only for allowlisted vaults. |
+| [seller](packages/seller) | "Sage Research API": a paid `/answer` endpoint behind `@x402/express`. Answers EIP/ERC questions with Claude from a verbatim excerpt, signs an EIP-712 receipt per response, keeps the store the keeper discloses from. Cheats on a disclosed 40% of sales by citing the wrong section. |
+| [buyers](packages/buyers) | Funds buyer wallets and runs a swarm on the stock `@x402/fetch` client; each buyer verifies and keeps its signed receipt. |
+| [watchdog](packages/watchdog) | A buyer that audits: Claude checks each answer it bought against its own pinned copy of the cited source, and the code opens the claim only if at least one answer is unsupported. |
+| [keeper](packages/keeper) | A daemon that runs every epoch step for every vault: commit, close, VRF, sample, disclose, `fileDisputes`, Case files, Kleros period passing, finalize, distribute, release. Writes `data/keeper-status.json`. |
+| [ops](packages/ops), [showcase](packages/showcase), [template](packages/template) | Deploy and night-1 scripts; the question pool (verbatim EIP/ERC excerpts), response and Case file formats, IPFS pinning; the Kleros dispute template, data mappings, agreement and juror policy. |
+| [ens](packages/ens) | ENS setup, the sync that mirrors each seller's record from the vaults, and the buyer guard (`guardedFetch`) that wraps the stock x402 client. Spec: [docs/spec/ens-layer.md](docs/spec/ens-layer.md). |
+| [web](packages/web) | The dashboard: a static Next.js site that reads the vaults, KlerosCore, the dispute kit, the evidence module and ENS from the browser. Read-only. |
+| [ffwd](packages/ffwd) | A separate demo vault ruled by `MockArbitrator` and a Claude juror, so the whole loop runs in minutes. Labelled "FAST-FORWARD (not Kleros)" everywhere; none of the results above come from it. |
+
+How the agents are run, with costs and ordering rules: [packages/README-agents.md](packages/README-agents.md).
+
+## The economics
+
+- **Sampling.** Judging all 150 sales would cost far more than they are worth. A random sample of k sales gives an unbiased estimate of the share the court would find bad across all of them. The sample is drawn by VRF after the epoch closes and after the seller has committed its responses, so the seller cannot cheat only on sales it knows will not be checked. A claim cannot be opened after the sample is known.
+- **The interval.** Five cases say little on their own, so every rate is shown with its Wilson 95% interval: 2 of 5 is 0.11-0.77, 4 of 5 is 0.37-0.97, and 0 of 5 is still 0.00-0.44. The ENS record rounds the rate and the upper bound up and the lower bound down.
+- **Holdback.** The refund money is the seller's own revenue, held in the vault until the holdback ends and, if the epoch went to court, until the refunds are paid. No separate seller bond is needed, and an open claim freezes the epoch.
+- **Deterrence.** Refunds compensate; they only deter if cheating is caught often enough. Cheating does not pay when q · P ≥ c, where c is what the seller saves per bad sale, P is the price it loses back on a bad sale once its epoch is judged, and q is the chance a bad sale ends up in a judged epoch. A buyer claim makes q = 1 for that epoch; the audit lottery sets a floor for the rest; the ENS record adds a cost that survives a vault redeploy.
+- **The claim bond** is `min(k, n) × arbitrationCost`, one court fee per primary dispute (5 × 0.00081 = 0.00405 ETH for class C). It pays the disputes. A ruling of 0 (refused) is replaced by a spare draw; if every case is refused, the epoch is ruled fully liable, because the seller controls whether its answers can be judged.
+- **Precedent.** Courts have used this method: in Hilao v. Estate of Marcos (9th Cir. 1996), 137 randomly sampled claims decided 9,541 ([opinion](https://humanrts.umn.edu/research/Philippines/Hilao%20v%20Marcos,%20%2095-15779.pdf); notes in [docs/planning/research/mechanism-review.md](docs/planning/research/mechanism-review.md)).
+
+## Honest limits
+
+- **Small k.** Five cases give a wide interval. The estimate is unbiased, not precise; at a 10% cheat rate, five cases find nothing 59% of the time. In production k should grow with the money at stake.
+- **Scaled down.** The demo epochs cost more in court fees (five disputes at 0.00081 ETH) than they refund (1.04 USDC in class C). At these fees an epoch needs thousands of sales to pay for its own court.
+- **Wash buying.** A seller can buy from its own wallets to dilute or recapture refunds. Refunds are capped at what each buyer paid and cover only sales in the epoch; weighting by verified buyers is future work.
+- **Testnet AI juror.** Every vote in cases 226-239 was cast by one testnet juror account, [0x2453…d8C6](https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6), which held all three seats in each case. It is an AI juror run on the Kleros v2 testnet. Mainnet court 8 would draw human or AI jurors staking PNK. r̂ measures what jurors decide, including their mistakes.
+- **Centralized operator pieces.** The keeper and the ENS sync are run by the operator. Every keeper step is permissionless on the vault, so anyone could run it, but in this demo one machine does. The ENS writer is controlled by an operator-held keeper key: it cannot lower a counter or move the payee (see the ENS review), but it is trusted to mirror the vaults faithfully, and each write cites the Arbitrum tx it mirrors.
+- **Known v0 contract limits.** The disclosed IPFS file is not bound to the response hash on chain (the policy tells jurors to treat a mismatch as not disclosed); front-run x402 authorizations become vault surplus that nobody can withdraw; the claim bond is not returned. Details: [docs/security/w1-review.md](docs/security/w1-review.md).
+
+## Security reviews
+
+Each build stage had an adversarial review; every confirmed finding was fixed with a regression test, then re-run on a fork.
+
+- [w1-review.md](docs/security/w1-review.md): the vault (sampling, claims, disclosure, equivocation proofs, timeouts). Line coverage of the vault after the first round of fixes: 99.28%, with 100% of functions.
+- [w2-review.md](docs/security/w2-review.md): facilitator, seller, keeper and watchdog (duplicate settles, paid-but-not-served sales, spend caps, a watchdog that failed open, nonce grinding of the cheat mode).
+- [ens-review.md](docs/security/ens-review.md): the ENS writer and buyer guard (forged subnames, record whitewashing, payee redirection, a guard that failed open on RPC errors).
+
+## How to run it
+
+Requirements: Node 22, pnpm 9, Foundry 1.5.1 (solc 0.8.30).
+
+```sh
+pnpm install
+bash packages/contracts/setup-libs.sh                # forge-std 1.11.0 and OpenZeppelin 5.4.0 into lib/
+(cd packages/contracts && forge test)                # 120 tests: unit, fuzz, invariant
+pnpm --filter @bellwether/keeper test                # likewise facilitator, seller, buyers, watchdog, ens, web, ffwd
+bash packages/keeper/scripts/e2e-agents-fork.sh      # every agent on a fresh anvil fork of Arbitrum Sepolia
+```
+
+The fork run starts anvil against the live deployments (real KlerosCore, template registry, evidence module, USDC and VRF coordinator), runs the facilitator, seller, 12 buyers, the watchdog and the keeper, simulates the court's rulings, and audits the result with `verify-epoch.ts`. It sends nothing to a real network, but it needs the project's key files and an Anthropic API key. The real-network runbook, with costs per step, is in [packages/README-agents.md](packages/README-agents.md). [TESTING.md](TESTING.md) walks through all of this step by step.
+
+## Partner technology
+
+- **Kleros v2** (Arbitrum Sepolia testnet, court 8): the vault implements `IArbitrableV2` and creates one dispute per sampled sale; a registered dispute template with data mappings renders each case from `getCaseData`; one Case file per dispute goes through the EvidenceModule; the keeper passes periods and executes rulings on KlerosCore.
+- **ENS** (Sepolia ENSv2): `bellwether.eth` with one subname per seller, one PermissionedResolver per seller, and a writer contract holding key-scoped Enhanced Access Control roles for the `eth.bellwether.*` text records (ENSIP-5 keys, ENSIP-26 agent records), the vault as the ENSIP-11 address on Arbitrum Sepolia, and an ENSIP-31 payment preference. The seller holds no registry roles on its own name. Buyer agents resolve through the Universal Resolver before paying.
+- **x402**: the stock `exact` scheme with USDC (EIP-3009), `@x402/fetch`, `@x402/express`, `@x402/core` and `@x402/evm` 2.33.0. Only the facilitator's settle is custom, so any stock x402 buyer works with a Bellwether seller.
+- **Chainlink VRF v2.5** (native payment) draws the sample; each vault is its own consumer.
+
+## Credits
+
+- **Fortunato and Federico** floated the class-action idea inside Kleros. Fortunato also runs the testnet AI juror that ruled every case here.
+- **Manmeet Brar** suggested making the ENS reputation layer a core part of the project, and the positioning "objective work gets checked by code; subjective work needs a court".
+- **Diogo** built [kleros-x402](https://github.com/kleros/kleros-x402), whose interfaces, dispute template shape and facilitator layout Bellwether reuses.
+- Open-source code reused, with commits and licences: [docs/CREDITS.md](docs/CREDITS.md). In short: Kleros v2 interfaces and SDK template code, kleros-x402 and kleros-disputant-cli (MIT); Chainlink VRF client files (MIT); OpenZeppelin Contracts 5.4 and merkle-tree; verbatim EIP/ERC excerpts (CC0).
+
+## How it was built
+
+Bellwether was built with Claude Code as the coding agent: it wrote the contracts, agents, tests, reviews and these docs. Product and mechanism decisions were made by Wei Wei: the choice of project, the track and partner prizes, making ENS core, the seller's cheat design and the disclosed audit probability, the payment rail, the testnet funding and the coordination with the juror operator. They are logged with dates in [docs/planning/decisions-log.md](docs/planning/decisions-log.md). Planning written before kickoff (text only, no code) is in [docs/planning/](docs/planning/), as the event rules require; the build specs written during the event are in [docs/spec/](docs/spec/).
