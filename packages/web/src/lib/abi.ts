@@ -1021,6 +1021,16 @@ export const klerosCoreAbi = [
       { name: "overridden", type: "bool" },
     ],
   },
+  {
+    type: "function",
+    name: "appealPeriod",
+    stateMutability: "view",
+    inputs: [{ name: "_disputeID", type: "uint256" }],
+    outputs: [
+      { name: "start", type: "uint256" },
+      { name: "end", type: "uint256" },
+    ],
+  },
 ] as const;
 
 /** DisputeKitClassic: one VoteCast per juror vote, carrying the juror's justification. */

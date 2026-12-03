@@ -1,9 +1,10 @@
 "use client";
 // Side panel for one sampled sale: the question, the seller's answer, the cited excerpt (from the Case file
 // evidence on chain), and each juror's justification (DisputeKitClassic VoteCast). Everything is text.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CaseEvidence, Justification, KlerosStatus, SaleRow } from "@/lib/chain";
-import { periodName, RULING_TEXT, type SampledSale } from "@/lib/sample";
+import { RULING_TEXT, type SampledSale } from "@/lib/sample";
+import { MiniMarkdown, firstParagraph } from "@/lib/miniMarkdown";
 import type { Label } from "@/lib/groundTruth";
 import { agreesWithLabel } from "@/lib/sample";
 import { ipfsGatewayUrl, safeCitationUrl } from "@/lib/safe";
@@ -65,6 +66,13 @@ export function SalePanel(p: Props) {
   const responseUrl = ipfsGatewayUrl(s.responseCid ? `/ipfs/${s.responseCid}` : null);
   const agree = p.label ? agreesWithLabel(s.ruling, p.label) : null;
   const pos = s.primary ? `sample slot ${s.slot + 1} of ${p.primaryCount}` : `spare slot ${s.slot - p.primaryCount + 1}`;
+  const [showAll, setShowAll] = useState(false);
+  // The verdict: the first paragraph of a justification that chose the ruling (or, in court, any vote so far).
+  const vs = p.votes.data ?? [];
+  const lead = vs.find((v) => s.ruling !== null && v.choice === s.ruling && v.justification) ?? vs.find((v) => v.justification);
+  const pull = lead ? firstParagraph(lead.justification) : null;
+  const tone = (s.state === "liable" || (s.state === "in-court" && lead?.choice === 1)) ? "border-liable" : "border-ink";
+  const longExcerpt = (cf?.excerpt?.length ?? 0) > 600;
 
   return (
     <>
@@ -90,53 +98,32 @@ export function SalePanel(p: Props) {
           </button>
         </div>
         <div className="flex-1 space-y-6 overflow-y-auto px-4 py-4 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <RulingBadge s={s} />
-            {p.kleros && (
-              <Badge tone="pending">
-                Kleros: {p.kleros.ruled ? "ruled" : periodName(p.kleros.period)} · current ruling {RULING_TEXT[p.kleros.currentRuling] ?? p.kleros.currentRuling}
-              </Badge>
+          <section aria-labelledby="v-h">
+            <h3 id="v-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+              Verdict
+            </h3>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <RulingBadge s={s} kleros={p.kleros} />
+              {p.label && (
+                <Badge tone="neutral">
+                  planted label: {p.label}
+                  {agree === null ? "" : agree ? " · court agreed" : " · court disagreed"}
+                </Badge>
+              )}
+            </div>
+            {p.votes.status === "loading" ? (
+              <Skeleton className="mt-3 h-12 w-full" />
+            ) : pull ? (
+              <blockquote className={`mt-3 border-l-4 ${tone} pl-3 font-serif text-lg leading-snug`}>
+                {pull}
+                <footer className="mt-1 font-sans text-xs text-muted">
+                  juror <AddrLink address={lead!.juror} />, voted {RULING_TEXT[lead!.choice] ?? lead!.choice}
+                </footer>
+              </blockquote>
+            ) : (
+              <p className="mt-2 text-muted">{s.state === "in-court" ? "No votes revealed yet." : "No juror justification recorded."}</p>
             )}
-            {p.label && (
-              <Badge tone="neutral">
-                planted label: {p.label}
-                {agree === null ? "" : agree ? " · court agreed" : " · court disagreed"}
-              </Badge>
-            )}
-          </div>
-
-          <dl className="tnum grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
-            <dt className="text-muted">Buyer</dt>
-            <dd className="min-w-0 truncate">{p.sale ? <AddrLink address={p.sale.buyer} /> : "…"}</dd>
-            <dt className="text-muted">Paid</dt>
-            <dd>{p.sale ? `${formatUsdc(p.sale.amount)} USDC` : "…"}</dd>
-            {p.sale?.txHash && (
-              <>
-                <dt className="text-muted">Sale tx</dt>
-                <dd>
-                  <TxLink hash={p.sale.txHash} />
-                </dd>
-              </>
-            )}
-            {p.fileTx && (
-              <>
-                <dt className="text-muted">Filed</dt>
-                <dd>
-                  <TxLink hash={p.fileTx} />
-                </dd>
-              </>
-            )}
-            {p.evidence.data && (
-              <>
-                <dt className="text-muted">Case file</dt>
-                <dd>
-                  <TxLink hash={p.evidence.data.txHash} />
-                </dd>
-              </>
-            )}
-            <dt className="text-muted">Response</dt>
-            <dd>{responseUrl ? <SourceLink href={responseUrl}>signed file on IPFS</SourceLink> : s.disclosed ? "disclosed" : "not disclosed (counts as liable)"}</dd>
-          </dl>
+          </section>
 
           <section aria-labelledby="q-h">
             <h3 id="q-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
@@ -176,10 +163,20 @@ export function SalePanel(p: Props) {
               <Skeleton className="mt-2 h-24 w-full" />
             ) : cf?.excerpt ? (
               <>
-                <blockquote className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap break-words border-l-2 border-line bg-sunken/60 px-3 py-2 font-mono text-xs leading-relaxed">
+                <blockquote
+                  id="panel-excerpt"
+                  className={`mt-2 ${showAll ? "" : "max-h-48"} overflow-hidden whitespace-pre-wrap break-words border-l-2 border-line bg-sunken/60 px-3 py-2 font-mono text-xs leading-relaxed`}
+                >
                   {cf.excerpt}
                 </blockquote>
-                {cf.excerptSource && <p className="mt-1 text-xs text-muted">Pinned excerpt, {cf.excerptSource}.</p>}
+                <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
+                  {cf.excerptSource && <span>Pinned excerpt, {cf.excerptSource}.</span>}
+                  {longExcerpt && (
+                    <button type="button" className="link underline" aria-expanded={showAll} aria-controls="panel-excerpt" onClick={() => setShowAll((x) => !x)}>
+                      {showAll ? "Show less" : "Show all"}
+                    </button>
+                  )}
+                </p>
               </>
             ) : (
               <p className="mt-1 text-muted">{p.evidence.status === "error" ? "Could not read the evidence." : "No case file on chain for this dispute yet."}</p>
@@ -188,10 +185,10 @@ export function SalePanel(p: Props) {
 
           <section aria-labelledby="j-h">
             <h3 id="j-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-              Juror justification
+              Juror reasoning
             </h3>
             {p.votes.status === "loading" ? (
-              <Skeleton className="mt-2 h-24 w-full" />
+              <Skeleton className="mt-2 h-10 w-full" />
             ) : p.votes.status === "error" ? (
               <p className="mt-1">
                 Could not read the votes.{" "}
@@ -199,21 +196,68 @@ export function SalePanel(p: Props) {
                   Retry
                 </button>
               </p>
-            ) : p.votes.data && p.votes.data.length ? (
+            ) : vs.length ? (
               <ul className="mt-2 space-y-3">
-                {p.votes.data.map((v, i) => (
+                {vs.map((v, i) => (
                   <li key={`${v.txHash}-${i}`} className="rounded border border-line p-3">
                     <p className="text-xs text-muted">
                       Juror <AddrLink address={v.juror} /> · {v.votes} vote{v.votes === 1 ? "" : "s"} · chose{" "}
                       <span className="font-medium text-ink">{RULING_TEXT[v.choice] ?? v.choice}</span> · <TxLink hash={v.txHash} />
                     </p>
-                    <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words leading-relaxed">{v.justification || "(no justification given)"}</p>
+                    {v.justification ? (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-sm font-medium">Full juror reasoning</summary>
+                        <div className="mt-2 max-h-[28rem] overflow-y-auto">
+                          <MiniMarkdown text={v.justification} />
+                        </div>
+                      </details>
+                    ) : (
+                      <p className="mt-2 text-muted">(no justification given)</p>
+                    )}
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="mt-1 text-muted">{s.state === "in-court" ? "Votes are not revealed yet." : "No votes recorded."}</p>
             )}
+          </section>
+
+          <section aria-labelledby="r-h">
+            <h3 id="r-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+              On-chain record
+            </h3>
+            <dl className="tnum mt-2 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
+              <dt className="text-muted">Buyer</dt>
+              <dd className="min-w-0 truncate">{p.sale ? <AddrLink address={p.sale.buyer} /> : "…"}</dd>
+              <dt className="text-muted">Paid</dt>
+              <dd>{p.sale ? `${formatUsdc(p.sale.amount)} USDC` : "…"}</dd>
+              {p.sale?.txHash && (
+                <>
+                  <dt className="text-muted">Sale tx</dt>
+                  <dd>
+                    <TxLink hash={p.sale.txHash} />
+                  </dd>
+                </>
+              )}
+              {p.fileTx && (
+                <>
+                  <dt className="text-muted">Filed</dt>
+                  <dd>
+                    <TxLink hash={p.fileTx} />
+                  </dd>
+                </>
+              )}
+              {p.evidence.data && (
+                <>
+                  <dt className="text-muted">Case file</dt>
+                  <dd>
+                    <TxLink hash={p.evidence.data.txHash} />
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted">Response</dt>
+              <dd>{responseUrl ? <SourceLink href={responseUrl}>signed file on IPFS</SourceLink> : s.disclosed ? "disclosed" : "not disclosed (counts as liable)"}</dd>
+            </dl>
           </section>
         </div>
       </aside>

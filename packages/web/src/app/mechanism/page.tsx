@@ -18,6 +18,75 @@ const Ext = ({ href, children }: { href: string; children: React.ReactNode }) =>
   </a>
 );
 
+/** A worked example of the mechanism in four panels (an illustration, not data: the live epochs are on the
+ *  classes pages). Drawn with the same tokens as the dot grid. */
+function Strip() {
+  const cols = 10;
+  const rows = 5;
+  const dots = (fill: boolean) =>
+    Array.from({ length: cols * rows }, (_, i) => {
+      const cx = 8 + (i % cols) * 14;
+      const cy = 8 + Math.floor(i / cols) * 14;
+      return fill ? (
+        <circle key={i} cx={cx} cy={cy} r={5} fill="rgb(var(--refund))" />
+      ) : (
+        <circle key={i} cx={cx} cy={cy} r={4.5} fill="none" stroke="rgb(var(--dot))" strokeWidth={1.6} />
+      );
+    });
+  const squares = [true, false, false, true, false].map((liable, i) => {
+    const x = 6 + i * 27;
+    return (
+      <g key={i}>
+        <rect x={x} y={22} width={20} height={20} rx={3} fill="rgb(var(--surface))" stroke={liable ? "rgb(var(--liable))" : "rgb(var(--ink))"} strokeWidth={2} />
+        <rect x={x + 5} y={27} width={10} height={10} rx={1} fill={liable ? "rgb(var(--liable))" : "rgb(var(--surface))"} stroke={liable ? "none" : "rgb(var(--ink))"} strokeWidth={liable ? 0 : 1} />
+      </g>
+    );
+  });
+  const panel = "rounded-lg border border-line bg-surface p-3";
+  return (
+    <figure className="mt-6">
+      <ol className="grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
+        <li className={panel}>
+          <svg viewBox="0 0 142 72" className="h-auto w-full" aria-hidden>
+            {dots(false)}
+          </svg>
+          <p className="mt-2 text-sm">
+            <span className="tnum text-muted">1</span> Sales paid into the vault
+          </p>
+        </li>
+        <li className={panel}>
+          <svg viewBox="0 0 142 72" className="h-auto w-full" aria-hidden>
+            {squares}
+          </svg>
+          <p className="mt-2 text-sm">
+            <span className="tnum text-muted">2</span> VRF draws 5; Kleros judges them
+          </p>
+        </li>
+        <li className={panel}>
+          <p className="tnum flex h-[calc(100%-2.25rem)] min-h-16 items-center justify-center font-serif text-3xl">
+            r̂ = <span className="mx-1 text-liable-ink">2</span>/5
+          </p>
+          <p className="mt-2 text-sm">
+            <span className="tnum text-muted">3</span> The share judged not as promised
+          </p>
+        </li>
+        <li className={panel}>
+          <svg viewBox="0 0 142 72" className="h-auto w-full" aria-hidden>
+            {dots(true)}
+          </svg>
+          <p className="mt-2 text-sm">
+            <span className="tnum text-muted">4</span> <span className="text-refund-ink">Every</span> buyer gets 40% back
+          </p>
+        </li>
+      </ol>
+      <figcaption className="mt-2 text-sm text-muted">
+        A worked example: 2 of 5 judged not as promised, so every buyer gets 40% of what they paid back, from the holdback. The live numbers are on each epoch&rsquo;s
+        page; <Link href="/" className="link">see the classes</Link>.
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function Page() {
   const rows = [0, 1, 2, 3, 4, 5].map((x) => harmRate(x, 5));
   return (
@@ -28,6 +97,7 @@ export default function Page() {
         An agent that sells answers per call can cheat a few cents at a time, and no buyer will ever take a two-cent dispute to court. Bellwether makes the
         court case worth having: it judges a random handful of sales and applies the result to all of them.
       </p>
+      <Strip />
 
       <H id="sampling">Sampling</H>
       <p className="mt-2">
@@ -64,8 +134,11 @@ export default function Page() {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.liable} className="border-b border-line">
-                <td className="py-1.5 pr-4">{r.liable}</td>
+              <tr key={r.liable} className={`border-b border-line ${r.liable === 2 ? "bg-refund-soft" : ""}`}>
+                <td className="py-1.5 pr-4">
+                  {r.liable}
+                  {r.liable === 2 && <span className="ml-2 text-xs text-muted">the example above</span>}
+                </td>
                 <td className="py-1.5 pr-4">{r.rateText}</td>
                 <td className="py-1.5">{r.ciText.replace("-", " – ")}</td>
               </tr>
@@ -84,10 +157,24 @@ export default function Page() {
 
       <H id="deterrence">Deterrence</H>
       <p className="mt-2">
-        Refunds compensate; they deter only if cheating is caught often enough. A seller who saves <em>c</em> per bad sale and loses the price <em>P</em> when its
-        epoch reaches court is deterred when <strong>q · P ≥ c</strong>, where <em>q</em> is the chance a bad sale ends up in a judged epoch. A buyer claim makes{" "}
-        <em>q</em> = 1 for that epoch; the audit lottery sets a floor for the rest. The record on ENS adds a second cost: buyer agents read the harm rate before
-        paying, and a seller can redeploy its vault but not its name.
+        Refunds compensate; they deter only if cheating is caught often enough.
+      </p>
+      <div className="mt-4 rounded-lg border border-line bg-surface p-4">
+        <p className="font-serif text-2xl">
+          deterred when <span className="whitespace-nowrap">q · P ≥ c</span>
+        </p>
+        <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
+          <dt className="font-serif italic">c</dt>
+          <dd className="text-muted">what the seller saves per bad sale</dd>
+          <dt className="font-serif italic">P</dt>
+          <dd className="text-muted">the price it loses back on a bad sale once its epoch reaches court</dd>
+          <dt className="font-serif italic">q</dt>
+          <dd className="text-muted">the chance a bad sale ends up in a judged epoch</dd>
+        </dl>
+      </div>
+      <p className="mt-4">
+        A buyer claim makes <em>q</em> = 1 for that epoch; the audit lottery sets a floor for the rest. The record on ENS adds a second cost: buyer agents read the
+        harm rate before paying, and a seller can redeploy its vault but not its name.
       </p>
 
       <H id="limits">Honest limits</H>

@@ -4,16 +4,19 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { readSeller, sellerLabel, type EnsRecord } from "@/lib/ens";
-import { isRuled, statusText, vaultSummary, type VaultSummary } from "@/lib/chain";
+import { isRuled, statusText, vaultInfo, vaultSummary, type VaultSummary } from "@/lib/chain";
 import { guardDecision } from "@/lib/guard";
 import { harmRate } from "@/lib/stats";
-import { SITE, arbiscanAddress, ensAppName, epochHref, sellerHref } from "@/lib/config";
-import { safeSourceUrl, shortHash } from "@/lib/safe";
+import { SITE, arbiscanAddress, ensAppName, epochHref, knownVault, sellerHref } from "@/lib/config";
+import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl } from "@/lib/safe";
 import { AddrLink, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, ago, useAsync } from "./ui";
 
 export function SellerView({ name }: { name: string }) {
   const valid = sellerLabel(name) !== null;
   const rec = useAsync(() => (valid ? readSeller(name) : Promise.reject(new Error(`${name} is not a direct subname of bellwether.eth`))), [name], "ens:");
+  // The seller's name as its vault states it, only for a trusted record pointing at a known Bellwether vault.
+  const payee = rec.status === "ok" && rec.data.trusted && rec.data.payee && knownVault(rec.data.payee) ? rec.data.payee : null;
+  const vinfo = useAsync(() => (payee ? vaultInfo(payee) : Promise.resolve(null)), [payee ?? ""]);
   return (
     <div>
       <nav aria-label="Sellers" className="flex flex-wrap gap-2 text-sm">
@@ -26,6 +29,7 @@ export function SellerView({ name }: { name: string }) {
       <header className="mt-6 max-w-3xl">
         <Eyebrow>Seller · live ENS record on Sepolia</Eyebrow>
         <h1 className="mt-2 break-words font-serif text-3xl sm:text-4xl">{name}</h1>
+        {vinfo.status === "ok" && vinfo.data && <p className="font-serif text-xl text-muted">{vinfo.data.sellerName}</p>}
         <p className="mt-2 text-muted">The court measures, ENS remembers. A seller can redeploy its vault but not its name: the harm rate the court measured, with its interval and the money already refunded, lives here, and buyer agents read it before they pay.</p>
       </header>
       <div className="mt-8">
@@ -48,8 +52,10 @@ function SellerBody({ r }: { r: EnsRecord }) {
   const t = r.texts;
   if (!r.payee && Object.values(t).every((v) => v === null)) return <NoRecord r={r} />;
   const vault = useAsync(() => (r.payee ? vaultSummary(r.payee) : Promise.reject(new Error("no address record for coin type 2147905262"))), [r.payee ?? ""]);
-  const lastCase = safeSourceUrl(t["eth.bellwether.last-case"]);
-  const source = safeSourceUrl(t["eth.bellwether.source"]);
+  // Links only from a trusted record (the resolver bellwether.eth registers); otherwise the values show as text.
+  const lastCase = r.trusted ? safeSourceUrl(t["eth.bellwether.last-case"]) : null;
+  const source = r.trusted ? safeSourceUrl(t["eth.bellwether.source"]) : null;
+  const endpoint = t["agent-endpoint[x402]"] ?? t["agent-endpoint[web]"];
   const show = (v: string | null) => (v === null ? <span className="text-muted">not set</span> : v);
 
   return (
@@ -66,20 +72,23 @@ function SellerBody({ r }: { r: EnsRecord }) {
         <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2">
           <p className="tnum font-serif text-5xl">{show(t["eth.bellwether.harm-rate"])}</p>
           <p className="text-sm text-muted">
-            harm rate · 95% interval <span className="tnum text-ink">{show(t["eth.bellwether.harm-rate.ci95"])}</span>
+            harm rate · 95% interval <span className="tnum text-ink">{t["eth.bellwether.harm-rate.ci95"] !== null ? t["eth.bellwether.harm-rate.ci95"].replace("-", "–") : show(null)}</span>
             <br />
             over <span className="tnum text-ink">{show(t["eth.bellwether.cases"])}</span> cases in <span className="tnum text-ink">{show(t["eth.bellwether.epochs"])}</span> ruled epoch
             {t["eth.bellwether.epochs"] === "1" ? "" : "s"}
           </p>
         </div>
+        <div className="mt-4 lg:hidden">
+          <GuardBox r={r} />
+        </div>
         <dl className="mt-4">
           <Row k="eth.bellwether.refunded-usdc">{t["eth.bellwether.refunded-usdc"] !== null ? `${t["eth.bellwether.refunded-usdc"]} USDC` : show(null)}</Row>
           <Row k="eth.bellwether.sales">{show(t["eth.bellwether.sales"])}</Row>
-          <Row k="eth.bellwether.last-case">{lastCase ? <SourceLink href={lastCase} title={lastCase}>{caseLabel(lastCase)}</SourceLink> : show(t["eth.bellwether.last-case"])}</Row>
+          <Row k="eth.bellwether.last-case">{lastCase ? <SourceLink href={lastCase} title={lastCase}>{klerosCaseLabel(lastCase) ?? hostPath(lastCase)}</SourceLink> : show(t["eth.bellwether.last-case"])}</Row>
           <Row k="eth.bellwether.source" mono>
             {source ? (
               <SourceLink href={source} title={source}>
-                {sourceLabel(source)}
+                {arbiscanTxLabel(source) ?? hostPath(source)}
               </SourceLink>
             ) : (
               show(t["eth.bellwether.source"])
@@ -94,7 +103,8 @@ function SellerBody({ r }: { r: EnsRecord }) {
             {show(t["eth.bellwether.vault"])}
           </Row>
           <Row k="agent-endpoint[x402]" mono>
-            {show(t["agent-endpoint[x402]"] ?? t["agent-endpoint[web]"])}
+            {show(endpoint)}
+            {isLocalUrl(endpoint) && <span className="ml-1 font-sans text-muted">(local demo endpoint)</span>}
           </Row>
           {t["agent-context"] && <Row k="agent-context">{t["agent-context"]}</Row>}
           <Row k="resolver" mono>
@@ -106,7 +116,9 @@ function SellerBody({ r }: { r: EnsRecord }) {
       </section>
 
       <div className="space-y-6">
-        <GuardBox r={r} />
+        <div className="hidden lg:block">
+          <GuardBox r={r} />
+        </div>
         <section aria-labelledby="ep-h" className="rounded-lg border border-line bg-surface p-4">
           <h2 id="ep-h" className="text-sm font-semibold">
             Epochs of the vault this name pays
@@ -184,7 +196,7 @@ function GuardBox({ r }: { r: EnsRecord }) {
         max={100}
         value={minCases}
         onChange={(e) => setMinCases(Math.max(0, Math.min(100, Math.floor(Number(e.target.value) || 0))))}
-        className="tnum mt-1 w-24 rounded border border-line bg-bg px-2 py-1"
+        className="tnum mt-1 w-24 rounded border border-muted/70 bg-bg px-2 py-1"
       />
       <div aria-live="polite" className={`mt-4 rounded-md border p-3 ${d.action === "refuse" ? "border-liable/60 bg-liable-soft" : "border-refund/60 bg-refund-soft"}`}>
         <p className={`font-serif text-2xl ${d.action === "refuse" ? "text-liable-ink" : "text-refund-ink"}`}>{d.action === "refuse" ? "Refuses to pay" : "Pays"}</p>
@@ -193,18 +205,6 @@ function GuardBox({ r }: { r: EnsRecord }) {
       </div>
     </section>
   );
-}
-
-/** "https://v2-testnet.kleros.builders/#/cases/231/overview" -> "Kleros case #231"; other URLs as host + path. */
-function caseLabel(url: string): string {
-  const m = /\/cases\/(\d+)/.exec(url);
-  return m ? `Kleros case #${m[1]}` : url.replace(/^https:\/\//, "");
-}
-
-/** An Arbiscan tx URL -> "tx 0x65a9e6…af4d66"; the full URL stays in the link and its title. */
-function sourceLabel(url: string): string {
-  const m = /\/tx\/(0x[0-9a-fA-F]{64})/.exec(url);
-  return m ? `tx ${shortHash(m[1])}` : url.replace(/^https:\/\//, "");
 }
 
 function NoRecord({ r }: { r: EnsRecord }) {

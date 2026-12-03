@@ -9,7 +9,8 @@ pnpm install
 pnpm --filter @bellwether/web dev          # http://localhost:3100
 pnpm --filter @bellwether/web build        # static export in packages/web/out
 pnpm --filter @bellwether/web serve        # serves out/ at http://127.0.0.1:3150
-pnpm --filter @bellwether/web test         # vitest: wilson, harm-rate and refund math, slot/dispute mapping, guard, URL sanitizer, case-file parser
+pnpm --filter @bellwether/web test         # vitest: wilson, harm-rate and refund math, slot/dispute mapping, guard, URL sanitizer, case-file parser,
+                                           # epoch phases and wording, zero refunds, cache entry checks, justification Markdown, ground-truth gating
 pnpm --filter @bellwether/web typecheck
 ```
 
@@ -51,7 +52,8 @@ All in `src/lib/`:
 
 - `chain.ts`: viem public client for Arbitrum Sepolia with a `fallback` transport (`sepolia-rollup.arbitrum.io/rpc`, then publicnode, then drpc) and multicall batching. `getLogs` tries the whole range from the vault's deploy block and falls back to 50k-block chunks (publicnode's cap). Loaders: `listVaults`, `vaultInfo`, `epochState` (`epochView`, `salesCount`, `courts`, `slotsOf`), `loadEpoch` (Sale events with tx hashes, Refund events, the sample mapped slot → dispute → ruling incl. refused → spare, KlerosCore `disputes`/`currentRuling`, timeline from the vault's events and block times), `justifications` (DisputeKitClassic `VoteCast`), `caseFiles` (EvidenceModule `Evidence`: the case file whose `fileURI` is the slot's disclosed response; look-alikes from other parties are ignored), `buyerReport`, `totals`.
 - `ens.ts`: Sepolia ENSv2 reads through the Universal Resolver `0xeEeE…EeEe` with `resolve(dnsName, calldata)`, as `packages/ens/src/resolve.ts` does: the `eth.bellwether.*` text records, the address record for coin type 2147905262 (the vault on Arbitrum Sepolia), and a check that the resolver that answered is the one `bellwether.eth` registers for the label. Vault → seller name comes from these address records, not from a hard-coded map.
-- `cache.ts`: memory + `localStorage` cache (20-30 s TTL for state and logs, longer for block times), every storage access in try/catch; in-flight requests shared. The Retry buttons clear it.
+- `cache.ts`: memory + `localStorage` cache (20-30 s TTL for state and logs, longer for block times), every storage access in try/catch; in-flight requests shared. A stored entry is used only if its timestamp is a number not in the future and its value passes the call site's shape check; otherwise it is dropped and refetched. The Retry buttons clear it, and `app/error.tsx` clears it and offers a retry if a page ever fails to render.
+- `epochText.ts`: one pure mapping from an epoch's status and origin to its phase (open, holdback, claimed, audited, no court, in court, ruled and paying out, refunded, clean, released without court), used by the epoch headline, the refund box and the home cards. Zero-amount Refund events (distribute() emits one per sale even at 0 liable) are not refunds anywhere.
 - `stats.ts`: Wilson interval and the record's rounding (rate and upper bound rounded up, lower bound down, to hundredths), the vault's refund formula (multiply first, floor).
 - `guard.ts`: a pure mirror of the pre-payment checks of `packages/ens/src/guard.ts` (untrusted name, bad record, harm rate above max with at least `minCases` or any fail-safe epoch, no payee).
 - `safe.ts`: on-chain, IPFS and ENS strings are rendered as React text only (no `dangerouslySetInnerHTML` anywhere). Links are built only from `http(s)` URLs, and "source" links only to `sepolia.arbiscan.io`, `sepolia.etherscan.io`, `v2-testnet.kleros.builders`, `cdn.kleros.link`, `ipfs.io` and the Sepolia ENS app; a seller's citation link only to `github.com`. IPFS links only for CIDs matching the vault's charset.
@@ -68,17 +70,19 @@ PLAYWRIGHT_MODULE=/path/to/playwright AXE_JS=/path/to/axe-core/axe.min.js QA_OUT
   node packages/web/scripts/qa-sweep.cjs http://127.0.0.1:3150 [filterRegex]
 ```
 
-Last run (3 Dec 2026, both the root build and the `/bellwether` base-path build): 0 console errors, 0 failed requests, no horizontal scroll, 0 axe violations on all 36 page/viewport/theme combinations; Lighthouse accessibility 100 and best practices 100 on every page, mobile and desktop.
+Last full run (3 Dec 2026, both the root build and the `/bellwether` base-path build): 0 console errors, 0 failed requests, no horizontal scroll, 0 axe violations on all 36 page/viewport/theme combinations; Lighthouse accessibility 100 and best practices 100 on every page, mobile and desktop. After the review fixes (same day) the sweep was re-run on the changed pages (see the commit message).
 
 ## Ground truth
 
 `public/ground-truth.json` holds the planted honest/cheat label of each sampled sale, shown next to the rulings as "court agreed with the planted label N/N". A label must never be visible while its case is in court, so:
 
-1. `scripts/ground-truth.ts` reads the labels from `packages/ops/state/arbitrumSepolia-<class>.json` (cross-checked with `docs/showcase.md`) and includes an epoch only if, read on chain at build time, its status is Ruled or Settled, every labelled dispute is the one the vault filed for that slot and sale, and that dispute is ruled. If the chain cannot be read, it includes nothing.
+1. `scripts/ground-truth.ts` reads the labels from two sources: `packages/ops/state/arbitrumSepolia-<class>.json` for the night-1 classes (cross-checked with `docs/showcase.md`) and `packages/keeper/data/keeper-status.json` (`disputes[].mode`) for the classes the keeper runs, such as class C (vault A epoch 1). A dispute two sources disagree on is dropped. It includes an epoch only if, read on chain at one block at build time, its status is Ruled or Settled, every labelled dispute is the one the vault filed for that slot and sale, and that dispute is ruled. If the chain cannot be read, it includes nothing. The gating logic is in `scripts/ground-truth-lib.ts` and tested (an epoch in court yields no labels).
 2. The page shows a label only if the epoch is Ruled or Settled **now** (live read) and the label's dispute, slot and sale match the live sample.
 
-Today the file covers smoke epoch 0, A epoch 0 and B epoch 0. A epoch 1 (class C) is in court and is not included; it will be after it is ruled and the site is rebuilt.
+The committed file covers smoke epoch 0, A epoch 0 and B epoch 0. A epoch 1 (class C) was in court when it was written; it was settled on chain late on 3 Dec, so the next `pnpm build` (whose prebuild runs the generator) publishes its labels from keeper-status.json.
 
 ## Design notes
 
-Neutral paper background, one accent for refunded (teal), one for liable (vermilion), both validated for colour-blind separation and 3:1 against the surface in light and dark; text uses darker variants that meet AA. Tabular numbers, 16 px gutters, no horizontal scroll at 375 px, light and dark via CSS variables (`prefers-color-scheme` plus a toggle that cycles system / light / dark), visible focus rings. The refund wave is a CSS transition with a per-dot delay and is switched off under `prefers-reduced-motion`. Sampled sales are squares with a ring, so identity never rests on colour alone; refused cases are hatched.
+Neutral paper background, one accent for refunded (teal), one for liable (vermilion), both validated for colour-blind separation and 3:1 against the surface in light and dark; text uses darker variants that meet AA. Newsreader (serif) and Inter (sans) are self-hosted with `next/font`, so headlines wrap the same on every machine. Tabular numbers, 16 px gutters, no horizontal scroll at 375 px, light and dark via CSS variables (`prefers-color-scheme` plus a toggle that cycles system / light / dark), visible focus rings.
+
+In the dot grid, fill is money and the mark is the ruling: a ring is a sale paid, a filled dot a sale refunded (so paid vs refunded never rests on colour alone), and a sampled sale is a square whose ring and inner mark show the court's ruling (liable square, or an ink "window" for as promised; dashed while in court, in the liable colour once the jurors voted that way). The refund story starts when the grid is on screen: the squares reveal their rulings one by one, then the refund radiates from them to every dot while a counter adds up wallets and USDC. Under `prefers-reduced-motion` it jumps to the end. Only the squares and the case chips are Tab stops.

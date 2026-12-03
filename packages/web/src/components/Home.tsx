@@ -1,24 +1,44 @@
 "use client";
 import Link from "next/link";
-import { totals, isRuled, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
+import { epochKey, loadEpoch, totals, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { SITE, arbiscanEvents, epochHref, sellerHref } from "@/lib/config";
-import { formatUsdc, harmRate, percentText } from "@/lib/stats";
-import { Badge, ErrorBox, Eyebrow, Skeleton, SourceLink, Stat, useAsync } from "./ui";
+import { badgeOf, cardText, epochPhase, hasCourt, originText, type Origin, type Phase } from "@/lib/epochText";
+import { formatUsdc, percentText } from "@/lib/stats";
+import { DotGrid } from "./DotGrid";
+import { Badge, DotSkeleton, ErrorBox, Eyebrow, Skeleton, SourceLink, Stat, useAsync } from "./ui";
+
+const originOf = (e: EpochSummary): Origin => (e.claimant ? "claim" : e.audited ? "audit" : e.wordSet ? "none" : "pending");
+const phaseOf = (e: EpochSummary): Phase => epochPhase(e, originOf(e));
+
+type Item = { v: VaultSummary; e: EpochSummary; phase: Phase };
+
+/** The epoch the hero shows: ruled with refunds, most sales (the smoke test only if nothing else qualifies). */
+function featured(t: Totals): Item | null {
+  const all: Item[] = [];
+  for (const v of t.vaults) for (const e of v.epochs) if (e.sales > 0) all.push({ v, e, phase: phaseOf(e) });
+  const refunded = all.filter((x) => x.phase === "refunded" || x.phase === "distributing").sort((a, b) => b.e.sales - a.e.sales);
+  return refunded.find((x) => x.v.key !== "smoke") ?? refunded[0] ?? null;
+}
 
 export function Home() {
   const t = useAsync(() => totals(), []);
   const names = useAsync(() => namesByVault(SITE.sellers), []);
+  const top = t.data?.topRefundVault ? arbiscanEvents(t.data.topRefundVault) : null;
   return (
     <div>
-      <section className="max-w-3xl">
-        <Eyebrow>Bellwether · live on Arbitrum Sepolia</Eyebrow>
-        <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-5xl sm:leading-[1.1]">
-          Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court found bad, including the ones who never complained.
-        </h1>
+      <section className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr),minmax(0,1fr)] lg:items-center">
+        <div>
+          <Eyebrow>Bellwether · live on Arbitrum Sepolia</Eyebrow>
+          <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-4xl lg:text-[2.4rem] lg:leading-[1.15]">
+            Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court found bad,{" "}
+            <span className="text-refund-ink">including the ones who never complained.</span>
+          </h1>
+        </div>
+        {t.status !== "error" && <HeroFigure t={t.data} />}
       </section>
 
-      <section aria-labelledby="ctr-h" className="mt-10">
+      <section aria-labelledby="ctr-h" className="mt-12">
         <h2 id="ctr-h" className="sr-only">
           Live counters
         </h2>
@@ -27,10 +47,10 @@ export function Home() {
         ) : (
           <>
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4">
-              <Counter label="Sales covered by a ruling" value={t.data?.salesCovered} sub="in epochs the court has ruled" />
+              <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained` : undefined} href={top} tone="refund" />
+              <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} txs` : undefined} href={top} tone="refund" />
               <Counter label="Cases ruled" value={t.data?.casesRuled} sub="Kleros court 8, real jurors" />
-              <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `in ${t.data.refundTxs} transactions` : undefined} />
-              <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub="pushed to buyers from the holdback" />
+              <Counter label="Sales covered by a ruling" value={t.data?.salesCovered} sub="in epochs the court has ruled" />
             </div>
             <p className="mt-3 text-xs text-muted">
               Summed from the vaults&rsquo; event logs:{" "}
@@ -73,7 +93,7 @@ export function Home() {
         <h2 id="cls-h" className="font-serif text-2xl">
           Classes
         </h2>
-        <p className="mt-1 text-sm text-muted">Each card is one epoch of one seller&rsquo;s vault, newest first.</p>
+        <p className="mt-1 text-sm text-muted">Each card is one epoch of one seller&rsquo;s vault: refunded classes first, then the ones in court.</p>
         {t.status === "loading" ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
@@ -90,76 +110,167 @@ export function Home() {
   );
 }
 
-function Counter({ label, value, sub }: { label: string; value: number | string | undefined; sub?: string }) {
-  return <Stat label={label} value={value === undefined ? <Skeleton className="h-8 w-20" /> : value} sub={sub} />;
+function Counter({ label, value, sub, href, tone }: { label: string; value: number | string | undefined; sub?: string; href?: string | null; tone?: "refund" }) {
+  return <Stat label={label} value={value === undefined ? <Skeleton className="h-8 w-20" /> : value} sub={sub} href={value === undefined ? null : href} tone={tone} />;
 }
 
-function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
-  const items: { v: VaultSummary; e: EpochSummary }[] = [];
-  for (const v of t.vaults) for (const e of v.epochs) if (e.sales > 0) items.push({ v, e });
-  items.sort((a, b) => (b.e.openedAt || 0) - (a.e.openedAt || 0));
-  if (!items.length) return <p className="mt-4 text-muted">No sales yet.</p>;
+/** The mechanism in one picture: the featured epoch's real dot grid, compact, with live numbers. */
+function HeroFigure({ t }: { t: Totals | undefined }) {
+  const f = t ? featured(t) : null;
+  const ep = useAsync(() => (f ? loadEpoch(f.v.address, f.e.n) : Promise.resolve(null)), [f?.v.address ?? "", f?.e.n ?? -1]);
+  if (t && !f) return null;
+  const r = f && t ? t.byEpoch.get(epochKey(f.v.address, f.e.n)) : undefined;
+  const wallets = r?.wallets.size ?? 0;
+  const never = f?.e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== f.e.claimant!.toLowerCase()).length : wallets;
   return (
-    <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {items.map(({ v, e }) => {
-        const ens = names.get(v.address.toLowerCase());
-        const ruled = isRuled(e.status) && e.decided > 0;
-        const h = ruled ? harmRate(e.liable, e.decided) : null;
-        const origin = e.claimant ? "buyer claim" : e.audited ? "random audit" : e.wordSet ? "no court" : null;
-        return (
-          <li key={`${v.address}-${e.n}`} className="flex flex-col rounded-lg border border-line bg-surface p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs uppercase tracking-[0.12em] text-muted">
-                  {v.key === "smoke" ? "smoke test" : `vault ${v.key ?? "?"}`} · epoch {e.n}
-                </p>
-                <h3 className="mt-1 truncate font-serif text-xl">{v.sellerName}</h3>
-                {ens && (
-                  <Link href={sellerHref(ens)} className="link text-sm text-muted">
-                    {ens}
-                  </Link>
-                )}
-              </div>
-              <StatusBadge e={e} />
-            </div>
-            <dl className="tnum mt-4 grid grid-cols-3 gap-2 text-sm">
-              <div>
-                <dt className="text-xs text-muted">sales</dt>
-                <dd className="font-serif text-2xl">{e.sales}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">sampled</dt>
-                <dd className="font-serif text-2xl">{e.court.primary || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">liable</dt>
-                <dd className={`font-serif text-2xl ${h && h.liable > 0 ? "text-liable-ink" : ""}`}>{h ? `${h.liable}/${h.decided}` : "—"}</dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-sm text-muted">
-              {ruled && e.liable > 0
-                ? `Every buyer refunded ${percentText(e.liable, e.decided)}.`
-                : ruled
-                  ? "All sampled sales as promised: no refunds."
-                  : e.status === "InCourt"
-                    ? "In court now."
-                    : e.status === "Open"
-                      ? "Open: taking sales."
-                      : "Holdback: waiting for a claim or the audit lottery."}
-              {origin ? ` Origin: ${origin}.` : ""}
-            </p>
-            <Link href={epochHref(v.address, e.n)} className="mt-auto pt-4 text-sm font-medium underline underline-offset-4">
-              Open the epoch<span className="sr-only">: {v.sellerName}, vault {v.key}, epoch {e.n}</span>
+    <figure className="rounded-lg border border-line bg-surface p-4">
+      {ep.status === "ok" && ep.data ? <DotGrid sales={ep.data.sales} refunds={ep.data.refunds} sample={ep.data.sample} kleros={ep.data.kleros} compact /> : <DotSkeleton count={150} compact />}
+      <figcaption className="mt-3 text-sm leading-relaxed">
+        {f ? (
+          <>
+            <span className="font-medium">
+              {f.v.sellerName}, epoch {f.e.n}.
+            </span>{" "}
+            Kleros judged the {f.e.decided} square{f.e.decided === 1 ? "" : "s"}; {f.e.liable} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
+            {f.phase === "refunded" ? (
+              <>
+                All {wallets} buyers got {percentText(f.e.liable, f.e.decided)} back; <span className="text-refund-ink">{never} never complained.</span>
+              </>
+            ) : (
+              <>Every buyer is being refunded {percentText(f.e.liable, f.e.decided)}.</>
+            )}{" "}
+            <Link href={epochHref(f.v.address, f.e.n)} className="link whitespace-nowrap font-medium">
+              Open the epoch →
             </Link>
-          </li>
-        );
-      })}
-    </ul>
+          </>
+        ) : (
+          <Skeleton className="h-4 w-3/4" />
+        )}
+      </figcaption>
+    </figure>
   );
 }
 
-function StatusBadge({ e }: { e: EpochSummary }) {
-  if (e.status === "InCourt") return <Badge tone="pending">In court</Badge>;
-  if (isRuled(e.status) && e.decided > 0) return e.liable > 0 ? <Badge tone="refund">Refunded</Badge> : <Badge tone="neutral">Ruled</Badge>;
-  return <Badge tone="pending">{e.status}</Badge>;
+function rank(x: Item): number {
+  if (x.phase === "refunded" || x.phase === "distributing") return 0;
+  if (x.phase === "in-court" || x.phase === "claimed" || x.phase === "audited") return 1;
+  if (x.phase === "clean") return 2;
+  return 3;
+}
+
+function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
+  const items: Item[] = [];
+  const smoke: Item[] = [];
+  for (const v of t.vaults)
+    for (const e of v.epochs) if (e.sales > 0) (v.key === "smoke" ? smoke : items).push({ v, e, phase: phaseOf(e) });
+  items.sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? b.e.sales - a.e.sales : (b.e.openedAt || 0) - (a.e.openedAt || 0)));
+  if (!items.length && !smoke.length) return <p className="mt-4 text-muted">No sales yet.</p>;
+  return (
+    <>
+      <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {items.map((x, i) => (
+          <Card key={`${x.v.address}-${x.e.n}`} x={x} t={t} ens={names.get(x.v.address.toLowerCase())} lead={i === 0 && rank(x) === 0} />
+        ))}
+      </ul>
+      {smoke.length > 0 && (
+        <p className="mt-4 text-sm text-muted">
+          {smoke.map((x, i) => {
+            const r = t.byEpoch.get(epochKey(x.v.address, x.e.n));
+            const text =
+              x.phase === "refunded" || x.phase === "distributing"
+                ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${x.e.liable}/${x.e.decided} not as promised, every buyer refunded ${percentText(x.e.liable, x.e.decided)}${r ? ` (${formatUsdc(r.total)} USDC)` : ""}`
+                : `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${cardText(x.phase, { liable: x.e.liable, decided: x.e.decided, sales: x.e.sales, sampled: x.e.court.primary, refundedSales: x.e.distributeCursor }).replace(/\.$/, "").toLowerCase()}`;
+            return (
+              <span key={x.e.n}>
+                {i > 0 && " · "}
+                Smoke test, epoch {x.e.n}: {text} ·{" "}
+                <Link href={epochHref(x.v.address, x.e.n)} className="link">
+                  open<span className="sr-only"> the smoke test, epoch {x.e.n}</span>
+                </Link>
+              </span>
+            );
+          })}
+        </p>
+      )}
+    </>
+  );
+}
+
+function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined; lead: boolean }) {
+  const { v, e, phase } = x;
+  const final = phase === "refunded" || phase === "distributing" || phase === "clean";
+  const r = t.byEpoch.get(epochKey(v.address, e.n));
+  const wallets = r?.wallets.size ?? 0;
+  const never = e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== e.claimant!.toLowerCase()).length : wallets;
+  const votes = t.votes.get(epochKey(v.address, e.n));
+  const badge = badgeOf(phase);
+  const origin = hasCourt(phase) && phase !== "claimed" && phase !== "audited" ? originText(originOf(e)) : null;
+  const text = cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor });
+  return (
+    <li className={`relative flex flex-col rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40 ${lead ? "md:col-span-2" : ""}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs uppercase tracking-[0.12em] text-muted">
+            vault {v.key ?? "?"} · epoch {e.n}
+          </p>
+          <h3 className="mt-1 truncate font-serif text-xl">{v.sellerName}</h3>
+          {ens && (
+            <Link href={sellerHref(ens)} className="link relative z-10 text-sm text-muted">
+              {ens}
+            </Link>
+          )}
+        </div>
+        <Badge tone={badge.tone}>{badge.text}</Badge>
+      </div>
+      {lead ? (
+        <div className="mt-4">
+          <p className="tnum font-serif text-3xl text-refund-ink">
+            {percentText(e.liable, e.decided)} back to {phase === "refunded" ? `all ${wallets} buyers` : "every buyer"}
+          </p>
+          <p className="tnum mt-1 text-sm">
+            {phase === "refunded" ? `${never} never complained · ` : `${e.distributeCursor} of ${e.sales} sales paid so far · `}
+            {e.liable} of {e.decided} judged not as promised · {e.sales} sales
+          </p>
+        </div>
+      ) : (
+        <dl className="tnum mt-4 grid grid-cols-3 gap-2 text-sm">
+          <div>
+            <dt className="text-xs text-muted">sales</dt>
+            <dd className="font-serif text-2xl">{e.sales}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">sampled</dt>
+            <dd className="font-serif text-2xl">{e.court.primary || "—"}</dd>
+          </div>
+          {final ? (
+            <div>
+              <dt className="text-xs text-muted">liable</dt>
+              <dd className={`font-serif text-2xl ${e.liable > 0 ? "text-liable-ink" : ""}`}>
+                {e.liable}/{e.decided}
+              </dd>
+            </div>
+          ) : votes ? (
+            <div>
+              <dt className="text-xs text-muted">votes in</dt>
+              <dd className="font-serif text-2xl">
+                {votes.voted}/{votes.of}
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt className="text-xs text-muted">liable</dt>
+              <dd className="font-serif text-2xl">—</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      <p className="mt-3 text-sm">
+        {text}
+        {origin ? ` Sent to court by ${origin}.` : ""}
+      </p>
+      <Link href={epochHref(v.address, e.n)} className="mt-auto pt-4 text-sm font-medium underline underline-offset-4 after:absolute after:inset-0 after:rounded-lg after:content-['']">
+        Open the epoch<span className="sr-only">: {v.sellerName}, vault {v.key}, epoch {e.n}</span>
+      </Link>
+    </li>
+  );
 }

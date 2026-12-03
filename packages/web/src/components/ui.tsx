@@ -60,6 +60,50 @@ export function LoadingBlock({ label = "Reading the chain" }: { label?: string }
   );
 }
 
+/** Placeholder dot grid: gray "paid" rings in the grid's own template, so the first frame already looks like the epoch. */
+export function DotSkeleton({ count = 120, compact = false }: { count?: number; compact?: boolean }) {
+  return (
+    <ul
+      aria-hidden
+      className={`grid list-none p-0 ${compact ? "gap-1" : "gap-1.5"}`}
+      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${compact ? 10 : 18}px, 1fr))` }}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className={`dot-wrap ${compact ? "p-[1px]" : "p-[2px]"} opacity-60`}>
+          <span className="dot" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The epoch page while it loads, laid out like the real page (header, grid card, two aside cards). */
+export function EpochSkeleton({ label }: { label: string }) {
+  return (
+    <div>
+      <p role="status" aria-live="polite" className="flex min-w-0 items-center gap-2 text-xs text-muted">
+        <span className="skeleton inline-block h-2 w-2 shrink-0 rounded-full !bg-muted" aria-hidden />
+        <span className="truncate">{label}…</span>
+      </p>
+      <div className="mt-4 max-w-3xl space-y-3" aria-hidden>
+        <Skeleton className="h-3 w-48" />
+        <Skeleton className="h-9 w-2/3" />
+        <Skeleton className="h-5 w-1/2" />
+      </div>
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr),22rem]" aria-hidden>
+        <div className="rounded-lg border border-line bg-surface p-4">
+          <Skeleton className="mb-4 h-6 w-3/4" />
+          <DotSkeleton />
+        </div>
+        <div className="space-y-6">
+          <Skeleton className="h-56 w-full rounded-lg" />
+          <Skeleton className="h-44 w-full rounded-lg" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ErrorBox({ error, onRetry, what = "the chain" }: { error: unknown; onRetry?: () => void; what?: string }) {
   const msg = error instanceof Error ? error.message.split("\n")[0] : String(error);
   return (
@@ -123,11 +167,11 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{children}</p>;
 }
 
-export function Stat({ label, value, sub, href }: { label: string; value: ReactNode; sub?: ReactNode; href?: string | null }) {
+export function Stat({ label, value, sub, href, tone }: { label: string; value: ReactNode; sub?: ReactNode; href?: string | null; tone?: "refund" }) {
   return (
     <div className="min-w-0 border-t border-line pt-3">
       <p className="text-xs uppercase tracking-[0.12em] text-muted">{label}</p>
-      <p className="tnum mt-1 font-serif text-3xl leading-tight">{href ? <SourceLink href={href}>{value}</SourceLink> : value}</p>
+      <p className={`tnum mt-1 font-serif text-3xl leading-tight ${tone === "refund" ? "text-refund-ink" : ""}`}>{href ? <SourceLink href={href}>{value}</SourceLink> : value}</p>
       {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
     </div>
   );

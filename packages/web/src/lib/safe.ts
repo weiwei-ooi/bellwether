@@ -14,7 +14,7 @@ export const SOURCE_HOSTS = [
 /** Hosts a seller's citation may point to (shown as "cited source"). */
 export const CITATION_HOSTS = ["github.com"] as const;
 
-/** Returns a normalized https/http URL string, or null. Rejects javascript:, data:, credentials, odd ports. */
+/** Returns a normalized https URL string, or null. Rejects http:, javascript:, data:, credentials, odd ports. */
 export function safeHttpUrl(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length > 2048) return null;
   let u: URL;
@@ -23,9 +23,9 @@ export function safeHttpUrl(raw: unknown): string | null {
   } catch {
     return null;
   }
-  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (u.protocol !== "https:") return null;
   if (u.username || u.password) return null;
-  if (u.port && u.port !== "443" && u.port !== "80") return null;
+  if (u.port && u.port !== "443") return null;
   return u.toString();
 }
 
@@ -63,3 +63,41 @@ export function clip(s: unknown, max = 8000): string {
 
 export const shortAddr = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
 export const shortHash = (h: string) => (h.length > 14 ? `${h.slice(0, 8)}…${h.slice(-6)}` : h);
+
+/** "Kleros case #231" only for a real Kleros court UI case URL; otherwise null (show the URL as host + path). */
+export function klerosCaseLabel(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || u.hostname !== "v2-testnet.kleros.builders" || u.search) return null;
+    const m = /^#\/cases\/(\d+)(?:\/overview)?\/?$/.exec(u.hash);
+    return m && (u.pathname === "/" || u.pathname === "") ? `Kleros case #${m[1]}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "tx 0x65a9e6…af4d66" only for an Arbiscan (Sepolia) transaction URL; otherwise null. */
+export function arbiscanTxLabel(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || u.hostname !== "sepolia.arbiscan.io" || u.search || u.hash) return null;
+    const m = /^\/tx\/(0x[0-9a-fA-F]{64})\/?$/.exec(u.pathname);
+    return m ? `tx ${shortHash(m[1])}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Plain host + path of a URL, for a link that is not one of the recognised shapes. */
+export const hostPath = (url: string) => url.replace(/^https?:\/\//, "");
+
+/** Loopback hosts (a seller's local demo endpoint). */
+export function isLocalUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const h = new URL(raw).hostname;
+    return h === "127.0.0.1" || h === "localhost" || h === "[::1]" || h === "0.0.0.0";
+  } catch {
+    return false;
+  }
+}

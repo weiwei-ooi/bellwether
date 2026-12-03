@@ -14,11 +14,12 @@ import {
 } from "viem";
 import { arbitrumSepolia } from "viem/chains";
 import { disputeKitAbi, evidenceAbi, klerosCoreAbi, vaultAbi } from "./abi";
-import { cached, pool } from "./cache";
+import { cached, isArr, isBig, isNum, isObj, pool } from "./cache";
 import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, knownVault } from "./config";
 import { mapSlots, type DisputeRuling, type RawSlot, type SampledSale } from "./sample";
 import { parseCaseFile, parseEvidence, type CaseFile } from "./caseFile";
 import { clip } from "./safe";
+import { isPaidRefund } from "./epochText";
 
 // ---------------------------------------------------------------- client
 
@@ -66,7 +67,7 @@ export async function latestBlock(): Promise<bigint> {
 export async function deployBlockOf(vault: Address): Promise<bigint> {
   const k = knownVault(vault);
   if (k) return BigInt(k.deployBlock);
-  return cached(`deploy:${vault.toLowerCase()}`, { ttlMs: IMMUTABLE_TTL }, async () => {
+  return cached(`deploy:${vault.toLowerCase()}`, { ttlMs: IMMUTABLE_TTL, validate: isBig }, async () => {
     const c = arbClient();
     let hi = await latestBlock();
     const code = await c.getCode({ address: vault, blockNumber: hi });
@@ -93,7 +94,7 @@ export type VLog = {
 /** Every event a vault ever emitted, decoded, oldest first. */
 export async function vaultLogs(vault: Address): Promise<VLog[]> {
   const key = `vlogs:${vault.toLowerCase()}`;
-  return cached(key, { ttlMs: LOG_TTL }, async () => {
+  return cached(key, { ttlMs: LOG_TTL, validate: (v) => isArr(v) && v.every((l) => isObj(l) && typeof l.eventName === "string" && isObj(l.args) && isBig(l.blockNumber)) }, async () => {
     const c = arbClient();
     const [from, to] = await Promise.all([deployBlockOf(vault), latestBlock()]);
     const raw = await getLogsChunked((a, b) => c.getLogs({ address: vault, fromBlock: a, toBlock: b }), from, to);
@@ -115,7 +116,7 @@ export async function blockTimes(blocks: bigint[]): Promise<Map<string, number>>
   const out = new Map<string, number>();
   await pool(
     uniq.map((b) => async () => {
-      const t = await cached(`btime:${b}`, { ttlMs: IMMUTABLE_TTL }, async () => Number((await arbClient().getBlock({ blockNumber: BigInt(b) })).timestamp));
+      const t = await cached(`btime:${b}`, { ttlMs: IMMUTABLE_TTL, validate: isNum }, async () => Number((await arbClient().getBlock({ blockNumber: BigInt(b) })).timestamp));
       out.set(b, t);
     }),
     4,
@@ -145,7 +146,7 @@ export type VaultInfo = {
 };
 
 export async function vaultInfo(vault: Address): Promise<VaultInfo> {
-  return cached(`vinfo:${vault.toLowerCase()}`, { ttlMs: TTL }, async () => {
+  return cached(`vinfo:${vault.toLowerCase()}`, { ttlMs: TTL, validate: (v) => isObj(v) && typeof v.sellerName === "string" && isNum(v.currentEpoch) && isBig(v.price) }, async () => {
     const c = arbClient();
     const r = (functionName: any) => c.readContract({ address: vault, abi: vaultAbi, functionName } as any) as Promise<any>;
     const [sellerName, k, spares, price, auditBps, currentEpoch, holdback, epochDuration, disclosureWindow, seller, signer] = await Promise.all([
@@ -188,6 +189,8 @@ export type EpochState = {
   sampledAt: number;
   revenue: bigint;
   paidOut: bigint;
+  /** distribute() cursor: sales refunded so far (one Refund event each). */
+  distributeCursor: number;
   liable: number;
   decided: number;
   audited: boolean;
@@ -202,7 +205,7 @@ export type EpochState = {
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 export async function epochState(vault: Address, n: number): Promise<EpochState> {
-  return cached(`ep:${vault.toLowerCase()}:${n}`, { ttlMs: TTL }, async () => {
+  return cached(`ep:${vault.toLowerCase()}:${n}`, { ttlMs: TTL, validate: (v) => isObj(v) && typeof v.status === "string" && isNum(v.sales) && isNum(v.distributeCursor) && isArr(v.slots) && isObj(v.court) && isBig(v.revenue) }, async () => {
     const c = arbClient();
     const id = BigInt(n);
     const [ep, sales, court, slots] = await Promise.all([
@@ -222,6 +225,7 @@ export async function epochState(vault: Address, n: number): Promise<EpochState>
       sampledAt: Number(e.sampledAt),
       revenue: e.revenue as bigint,
       paidOut: e.paidOut as bigint,
+      distributeCursor: Number(e.distributeCursor ?? 0),
       liable: Number(e.liable),
       decided: Number(e.decided),
       audited: Boolean(e.audited),
@@ -280,7 +284,16 @@ export async function listVaults(): Promise<VaultSummary[]> {
 
 export type SaleRow = { index: number; buyer: Address; amount: bigint; nonce: Hex; txHash: Hex | null; block: bigint | null };
 export type RefundRow = { index: number; buyer: Address; amount: bigint; pushed: boolean; txHash: Hex; block: bigint };
-export type KlerosStatus = { period: number; ruled: boolean; currentRuling: number; tied: boolean; courtId: number; lastPeriodChange: number };
+export type KlerosStatus = {
+  period: number;
+  ruled: boolean;
+  currentRuling: number;
+  tied: boolean;
+  courtId: number;
+  lastPeriodChange: number;
+  /** End of the appeal window (unix s), read from KlerosCore.appealPeriod while the period is Appeal. */
+  appealEnd: number | null;
+};
 export type TxRef = { hash: Hex; block: bigint; label?: string };
 export type TimelineStep = {
   key: string;
@@ -289,13 +302,18 @@ export type TimelineStep = {
   detail: string;
   time: number | null;
   txs: TxRef[];
+  /** Block whose time is the step's time, when it is not the first tx's (VRF: the fulfilment). */
+  atBlock?: bigint;
 };
 
 export type EpochData = {
   info: VaultInfo;
   state: EpochState;
   sales: SaleRow[];
+  /** Paid refunds only (amount > 0), by sale index. distribute() also emits zero Refunds; those are not here. */
   refunds: Map<number, RefundRow>;
+  /** Sales distribute() has gone through so far (every Refund event, zero or not). */
+  refundedSales: number;
   sample: SampledSale[];
   kleros: Map<string, KlerosStatus>;
   origin: "claim" | "audit" | "none" | "pending";
@@ -312,7 +330,7 @@ export async function disputeRulings(vault: Address, ids: string[]): Promise<Map
   const c = arbClient();
   const res = await Promise.all(
     ids.map((id) =>
-      cached(`vdisp:${vault.toLowerCase()}:${id}`, { ttlMs: TTL }, async () => {
+      cached(`vdisp:${vault.toLowerCase()}:${id}`, { ttlMs: TTL, validate: (v) => isObj(v) && typeof v.ruled === "boolean" && isNum(v.ruling) }, async () => {
         const d = (await c.readContract({ address: vault, abi: vaultAbi, functionName: "disputes", args: [BigInt(id)] })) as readonly any[];
         return { ruled: Boolean(d[3]), ruling: Number(d[4]) } satisfies DisputeRuling;
       }),
@@ -325,12 +343,22 @@ export async function klerosStatus(ids: string[]): Promise<Map<string, KlerosSta
   const c = arbClient();
   const res = await Promise.all(
     ids.map((id) =>
-      cached(`kl:${id}`, { ttlMs: TTL }, async () => {
+      cached(`kl:${id}`, { ttlMs: TTL, validate: (v) => isObj(v) && isNum(v.period) && isNum(v.currentRuling) && typeof v.ruled === "boolean" }, async () => {
         const [d, r] = await Promise.all([
           c.readContract({ address: KLEROS_CORE, abi: klerosCoreAbi, functionName: "disputes", args: [BigInt(id)] }),
           c.readContract({ address: KLEROS_CORE, abi: klerosCoreAbi, functionName: "currentRuling", args: [BigInt(id)] }),
         ]);
+        let appealEnd: number | null = null;
+        if (Number(d[2]) === 3 && !d[3]) {
+          try {
+            const ap = await c.readContract({ address: KLEROS_CORE, abi: klerosCoreAbi, functionName: "appealPeriod", args: [BigInt(id)] });
+            appealEnd = Number(ap[1]) || null;
+          } catch {
+            appealEnd = null;
+          }
+        }
         return {
+          appealEnd,
           courtId: Number(d[0]),
           period: Number(d[2]),
           ruled: Boolean(d[3]),
@@ -377,8 +405,11 @@ export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   }
 
   const refunds = new Map<number, RefundRow>();
-  for (const l of ofEpoch(logs, n, "Refund"))
-    refunds.set(Number(l.args.index), { index: Number(l.args.index), buyer: l.args.buyer, amount: l.args.amount, pushed: Boolean(l.args.pushed), txHash: l.txHash, block: l.blockNumber });
+  const allRefundLogs = ofEpoch(logs, n, "Refund");
+  for (const l of allRefundLogs) {
+    const row = { index: Number(l.args.index), buyer: l.args.buyer as Address, amount: l.args.amount as bigint, pushed: Boolean(l.args.pushed), txHash: l.txHash, block: l.blockNumber };
+    if (isPaidRefund(row)) refunds.set(row.index, row);
+  }
 
   const filedLogs = ofEpoch(logs, n, "DisputeFiled");
   const fileTxs = new Map<string, TxRef>(filedLogs.map((l) => [String(l.args.disputeId), ref(l)]));
@@ -393,15 +424,17 @@ export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   const distributed = ofEpoch(logs, n, "Distributed");
   const refundLogs = ofEpoch(logs, n, "Refund");
 
-  const timeline = buildTimeline({ state, logs, n, ids, sample, claim, auditedLog, refundLogs, info });
-  const times = await blockTimes(timeline.flatMap((s) => s.txs.slice(0, 1).map((t) => t.block)));
-  for (const s of timeline) if (s.time === null && s.txs[0]) s.time = times.get(s.txs[0].block.toString()) ?? null;
+  const timeline = buildTimeline({ state, logs, n, ids, sample, claim, auditedLog, refundLogs, info, kleros });
+  const timeBlock = (s: TimelineStep) => s.atBlock ?? s.txs[0]?.block;
+  const times = await blockTimes(timeline.flatMap((s) => (s.time === null && timeBlock(s) !== undefined ? [timeBlock(s)!] : [])));
+  for (const s of timeline) if (s.time === null && timeBlock(s) !== undefined) s.time = times.get(timeBlock(s)!.toString()) ?? null;
 
   return {
     info,
     state,
     sales,
     refunds,
+    refundedSales: Math.max(state.distributeCursor, allRefundLogs.length),
     sample,
     kleros,
     origin,
@@ -425,6 +458,7 @@ function buildTimeline(x: {
   auditedLog: VLog | undefined;
   refundLogs: VLog[];
   info: VaultInfo;
+  kleros: Map<string, KlerosStatus>;
 }): TimelineStep[] {
   const { state, logs, n } = x;
   const ev = (name: string) => ofEpoch(logs, n, name);
@@ -436,19 +470,33 @@ function buildTimeline(x: {
   push("sales", "Sales", sales.length > 0, `${state.sales} sale${state.sales === 1 ? "" : "s"} paid into the vault (x402)`, sales.length ? [ref(sales[0], "first sale"), ...(sales.length > 1 ? [ref(sales[sales.length - 1], "last sale")] : [])] : [], state.openedAt || null);
   const closed = ev("EpochClosed")[0];
   push("close", "Close", !!closed, closed ? "epoch closed; holdback starts" : "epoch still open", closed ? [ref(closed)] : [], state.closedAt || null);
-  if (x.claim) push("origin", "Claim", true, "a buyer opened a claim and posted the court fees", [ref(x.claim)]);
-  else if (state.audited) push("origin", "Audit", true, "the VRF word selected this epoch for audit", x.auditedLog ? [ref(x.auditedLog)] : ev("RandomnessFulfilled").map((l) => ref(l)));
-  else if (state.wordSet) steps.push({ key: "origin", label: "No claim, no audit", state: "skipped", detail: "nobody claimed and the audit lottery passed: no court", time: null, txs: [] });
-  else push("origin", "Claim or audit", false, "open until the holdback ends", []);
   const req = ev("RandomnessRequested");
   const ful = ev("RandomnessFulfilled");
-  push("vrf", "VRF", ful.length > 0, ful.length ? "Chainlink VRF returned the random word" : req.length ? "randomness requested" : "waiting for randomness", [...req.map((l) => ref(l, "request")), ...ful.map((l) => ref(l, "fulfil"))]);
+  // The VRF step's time is when the word arrived (the fulfilment), not when it was requested.
+  const vrf = () => {
+    push("vrf", "VRF", ful.length > 0, ful.length ? "Chainlink VRF returned the random word" : req.length ? "randomness requested" : "waiting for randomness", [...req.map((l) => ref(l, "request")), ...ful.map((l) => ref(l, "fulfil"))]);
+    if (ful.length) steps[steps.length - 1].atBlock = ful[ful.length - 1].blockNumber;
+  };
+  // A claim comes before the VRF request; an audit (or no court) is decided by the word, so it comes after.
+  if (x.claim) {
+    push("origin", "Claim", true, "a buyer opened a claim and posted the court fees", [ref(x.claim)]);
+    vrf();
+  } else if (state.audited) {
+    vrf();
+    push("origin", "Audit", true, "the VRF word selected this epoch for audit", x.auditedLog ? [ref(x.auditedLog)] : ful.map((l) => ref(l)));
+  } else if (state.wordSet) {
+    vrf();
+    steps.push({ key: "origin", label: "No claim, no audit", state: "skipped", detail: "nobody claimed and the audit lottery passed: no court", time: null, txs: [] });
+  } else {
+    push("origin", "Claim or audit", false, "open until the holdback ends", []);
+    vrf();
+  }
   const drawn = ev("SampleDrawn")[0];
   const goesToCourt = !!x.claim || state.audited;
   const skipCourt = state.wordSet && !goesToCourt;
   const courtStep = (key: string, label: string, done: boolean, detail: string, txs: TxRef[], time: number | null = null) =>
     skipCourt ? steps.push({ key, label, state: "skipped", detail: "no court for this epoch", time: null, txs: [] }) : push(key, label, done, detail, txs, time);
-  courtStep("sample", "Sample", !!drawn, drawn ? `${state.court.primary} sales drawn for court, ${state.court.m - state.court.primary} spare${state.court.m - state.court.primary === 1 ? "" : "s"}` : "not drawn yet", drawn ? [ref(drawn)] : [], state.sampledAt || null);
+  courtStep("sample", "Sample", !!drawn, drawn ? `${state.court.primary} sale${state.court.primary === 1 ? "" : "s"} drawn for court, ${state.court.m - state.court.primary} spare${state.court.m - state.court.primary === 1 ? "" : "s"}` : "not drawn yet", drawn ? [ref(drawn)] : [], state.sampledAt || null);
   const disc = ev("Disclosed");
   courtStep("disclosure", "Disclosure", disc.length > 0, disc.length ? `the seller disclosed ${disc.length} signed response${disc.length === 1 ? "" : "s"}` : "waiting for the seller's disclosures", uniqTx(disc));
   const filed = ev("DisputeFiled");
@@ -460,17 +508,43 @@ function buildTimeline(x: {
     "ruled",
     "Ruled",
     !!fin,
-    fin ? `court-measured harm rate ${state.liable}/${state.decided}` : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : "jurors are deciding",
+    fin ? `court-measured harm rate ${state.liable}/${state.decided}` : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : courtProgress(x.ids, x.kleros),
     [...uniqTx(rulingLogs, () => "ruling"), ...(fin ? [ref(fin, "finalize")] : [])],
   );
   const dist = ev("Distributed")[0];
-  courtStep("distributed", "Distributed", !!dist, dist ? (state.liable > 0 ? `${x.refundLogs.length} buyers refunded` : "nothing to refund (0 liable)") : "after the ruling", dist ? uniqTx([...x.refundLogs, dist], (_l, i) => (i === 0 ? "refunds" : "")) : []);
+  const paid = x.refundLogs.filter((l) => (l.args.amount as bigint) > 0n);
+  const wallets = new Set(paid.map((l) => String(l.args.buyer).toLowerCase())).size;
+  courtStep(
+    "distributed",
+    "Distributed",
+    !!dist,
+    dist
+      ? state.liable > 0
+        ? `${paid.length} sale${paid.length === 1 ? "" : "s"} refunded, to ${wallets} wallet${wallets === 1 ? "" : "s"}`
+        : "nothing to refund (0 liable)"
+      : x.refundLogs.length
+        ? `refunds being paid: ${x.refundLogs.length} of ${state.sales} sales so far`
+        : "after the ruling",
+    x.refundLogs.length || dist ? uniqTx([...x.refundLogs, ...(dist ? [dist] : [])], (_l, i) => (i === 0 ? "refunds" : "")) : [],
+  );
+  if (dist) steps[steps.length - 1].atBlock = dist.blockNumber;
   const rel = ev("Released")[0];
   push("released", "Released", !!rel, rel ? "the seller's remainder was released" : "after the holdback (and the court, if any)", rel ? [ref(rel)] : []);
   // The first pending step is "now".
   const firstPending = steps.find((s) => s.state === "pending");
   if (firstPending && state.status !== "Settled") firstPending.state = "now";
   return steps;
+}
+
+/** In court, before any Ruling event: what KlerosCore says (votes in, appeal window). Never a planted label. */
+function courtProgress(ids: string[], kleros: Map<string, KlerosStatus>): string {
+  const ks = ids.map((id) => kleros.get(id)).filter((k): k is KlerosStatus => !!k);
+  if (!ks.length) return "jurors are deciding";
+  const voted = ks.filter((k) => k.period >= 3 || k.ruled).length;
+  const ends = ks.map((k) => k.appealEnd).filter((t): t is number => !!t);
+  if (!voted) return `jurors are deciding (Kleros: ${["evidence", "commit", "vote", "appeal", "execution"][Math.min(...ks.map((k) => k.period))] ?? "in progress"} period)`;
+  const close = ends.length ? `; appeal window closes ${new Date(Math.max(...ends) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC` : "";
+  return `jurors voted on ${voted} of ${ks.length}${close}`;
 }
 
 // ---------------------------------------------------------------- jurors and case files
@@ -481,7 +555,7 @@ export async function justifications(ids: string[], fromBlock: bigint): Promise<
   const out = new Map<string, Justification[]>(ids.map((i) => [i, []]));
   if (!ids.length) return out;
   const key = `vote:${[...ids].sort().join(",")}`;
-  const list = await cached(key, { ttlMs: LOG_TTL }, async () => {
+  const list = await cached(key, { ttlMs: LOG_TTL, validate: (v) => isArr(v) && v.every(isObj) }, async () => {
     const c = arbClient();
     const to = await latestBlock();
     const raw = await getLogsChunked(
@@ -512,7 +586,7 @@ export async function caseFiles(disputes: { id: string; responseCid: string | nu
   if (!disputes.length) return out;
   const ids = disputes.map((d) => d.id);
   const key = `evid:${[...ids].sort().join(",")}`;
-  const list = await cached(key, { ttlMs: LOG_TTL }, async () => {
+  const list = await cached(key, { ttlMs: LOG_TTL, validate: (v) => isArr(v) && v.every(isObj) }, async () => {
     const c = arbClient();
     const to = await latestBlock();
     const raw = await getLogsChunked(
@@ -544,18 +618,29 @@ export async function caseFiles(disputes: { id: string; responseCid: string | nu
 
 // ---------------------------------------------------------------- buyer lookup
 
-export type BuyerRefund = { vault: Address; sellerName: string; epoch: number; index: number; amount: bigint; pushed: boolean; txHash: Hex };
+export type BuyerRefund = { vault: Address; vaultKey: string | null; sellerName: string; epoch: number; index: number; amount: bigint; pushed: boolean; txHash: Hex };
 export type BuyerReport = { refunds: BuyerRefund[]; purchases: { vault: Address; epoch: number; index: number; amount: bigint; txHash: Hex }[]; claims: { vault: Address; epoch: number; txHash: Hex }[] };
 
+/** Every paid refund, purchase and claim of `addr` across the known vaults. Zero Refund events (distribute() emits
+ *  one per sale even when nothing is owed) are not refunds and are left out. */
 export async function buyerReport(addr: Address): Promise<BuyerReport> {
+  const vaults = await Promise.all(SITE.vaults.map(async (v) => ({ v, info: await vaultInfo(v.address), logs: await vaultLogs(v.address) })));
+  return buyerReportFrom(
+    addr,
+    vaults.map(({ v, info, logs }) => ({ address: v.address, key: v.key, sellerName: info.sellerName, logs })),
+  );
+}
+
+/** Pure part of buyerReport (tested). */
+export function buyerReportFrom(addr: string, vaults: { address: Address; key: string | null; sellerName: string; logs: VLog[] }[]): BuyerReport {
   const a = addr.toLowerCase();
   const report: BuyerReport = { refunds: [], purchases: [], claims: [] };
-  const vaults = await Promise.all(SITE.vaults.map(async (v) => ({ v, info: await vaultInfo(v.address), logs: await vaultLogs(v.address) })));
-  for (const { v, info, logs } of vaults) {
-    for (const l of logs) {
-      if (l.eventName === "Refund" && String(l.args.buyer).toLowerCase() === a)
-        report.refunds.push({ vault: v.address, sellerName: info.sellerName, epoch: Number(l.args.epoch), index: Number(l.args.index), amount: l.args.amount, pushed: Boolean(l.args.pushed), txHash: l.txHash });
-      else if (l.eventName === "Sale" && String(l.args.from).toLowerCase() === a)
+  for (const v of vaults) {
+    for (const l of v.logs) {
+      if (l.eventName === "Refund" && String(l.args.buyer).toLowerCase() === a) {
+        if (!isPaidRefund({ amount: l.args.amount as bigint })) continue;
+        report.refunds.push({ vault: v.address, vaultKey: v.key, sellerName: v.sellerName, epoch: Number(l.args.epoch), index: Number(l.args.index), amount: l.args.amount, pushed: Boolean(l.args.pushed), txHash: l.txHash });
+      } else if (l.eventName === "Sale" && String(l.args.from).toLowerCase() === a)
         report.purchases.push({ vault: v.address, epoch: Number(l.args.epoch), index: Number(l.args.index), amount: l.args.value, txHash: l.txHash });
       else if (l.eventName === "ClaimOpened" && String(l.args.claimant).toLowerCase() === a) report.claims.push({ vault: v.address, epoch: Number(l.args.epoch), txHash: l.txHash });
     }
@@ -565,14 +650,25 @@ export async function buyerReport(addr: Address): Promise<BuyerReport> {
 
 // ---------------------------------------------------------------- home counters
 
+export type EpochRefunds = { wallets: Set<string>; total: bigint; sales: number };
 export type Totals = {
   salesCovered: number;
   casesRuled: number;
   walletsRefunded: number;
+  /** Refunded wallets that never opened a claim in any vault. */
+  neverComplained: number;
   refunded: bigint;
   refundTxs: number;
+  /** The vault that holds most of the refunds (the counters link to its events). */
+  topRefundVault: Address | null;
+  /** Paid refunds per epoch, key `${vault lowercase}:${n}`. */
+  byEpoch: Map<string, EpochRefunds>;
+  /** For epochs in court: how many of their disputes have votes in (KlerosCore period Appeal or later). */
+  votes: Map<string, { voted: number; of: number }>;
   vaults: VaultSummary[];
 };
+
+export const epochKey = (vault: string, n: number) => `${vault.toLowerCase()}:${n}`;
 
 export async function totals(): Promise<Totals> {
   const vaults = await listVaults();
@@ -581,17 +677,72 @@ export async function totals(): Promise<Totals> {
     casesRuled = 0,
     refunded = 0n;
   const wallets = new Set<string>();
+  const claimants = new Set<string>();
   const txs = new Set<string>();
+  const byEpoch = new Map<string, EpochRefunds>();
+  const perVault = new Map<Address, bigint>();
   vaults.forEach((v, i) => {
-    for (const e of v.epochs) if (isRuled(e.status) && e.decided > 0) salesCovered += e.sales;
+    for (const e of v.epochs) {
+      if (isRuled(e.status) && e.decided > 0) salesCovered += e.sales;
+      if (e.claimant) claimants.add(e.claimant.toLowerCase());
+    }
     for (const l of logs[i]) {
       if (l.eventName === "Ruling" && (Number(l.args._ruling) === 1 || Number(l.args._ruling) === 2)) casesRuled++;
-      if (l.eventName === "Refund" && (l.args.amount as bigint) > 0n) {
-        refunded += l.args.amount as bigint;
-        wallets.add(String(l.args.buyer).toLowerCase());
+      if (l.eventName === "Refund" && isPaidRefund({ amount: l.args.amount as bigint })) {
+        const amt = l.args.amount as bigint;
+        const buyer = String(l.args.buyer).toLowerCase();
+        refunded += amt;
+        wallets.add(buyer);
         txs.add(l.txHash);
+        perVault.set(v.address, (perVault.get(v.address) ?? 0n) + amt);
+        const k = epochKey(v.address, Number(l.args.epoch));
+        const cur = byEpoch.get(k) ?? { wallets: new Set<string>(), total: 0n, sales: 0 };
+        cur.wallets.add(buyer);
+        cur.total += amt;
+        cur.sales++;
+        byEpoch.set(k, cur);
       }
     }
   });
-  return { salesCovered, casesRuled, walletsRefunded: wallets.size, refunded, refundTxs: txs.size, vaults };
+  const neverComplained = [...wallets].filter((w) => !claimants.has(w)).length;
+  const topRefundVault = [...perVault.entries()].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))[0]?.[0] ?? null;
+
+  // Votes in for epochs in court (public KlerosCore state; never a planted label).
+  const votes = new Map<string, { voted: number; of: number }>();
+  await Promise.all(
+    vaults.flatMap((v) =>
+      v.epochs
+        .filter((e) => e.status === "InCourt")
+        .map(async (e) => {
+          const ids = e.slots.filter((s) => s.filed).map((s) => s.disputeId.toString());
+          try {
+            const ks = await klerosStatus(ids);
+            const counting = mapSlots(e.slots, e.court, await disputeRulings(v.address, ids)).filter((s) => s.counts && s.disputeId);
+            const voted = counting.filter((s) => {
+              const k = ks.get(s.disputeId!);
+              return k && (k.ruled || k.period >= 3);
+            }).length;
+            votes.set(epochKey(v.address, e.n), { voted, of: counting.length });
+          } catch {
+            /* the card falls back to "In court now" */
+          }
+        }),
+    ),
+  );
+  return { salesCovered, casesRuled, walletsRefunded: wallets.size, neverComplained, refunded, refundTxs: txs.size, topRefundVault, byEpoch, votes, vaults };
+}
+
+/** Two buyers for the /me "Try" buttons, picked from the chain at runtime: in the epoch with the most refunded
+ *  wallets, the first refunded wallet that is not the claimant, and the claimant (if any). */
+export async function demoBuyers(): Promise<{ quiet: Address | null; claimant: Address | null }> {
+  const t = await totals();
+  let best: { key: string; size: number } | null = null;
+  for (const [k, r] of t.byEpoch) if (!best || r.wallets.size > best.size) best = { key: k, size: r.wallets.size };
+  if (!best) return { quiet: null, claimant: null };
+  const [vault, n] = best.key.split(":");
+  const v = t.vaults.find((x) => x.address.toLowerCase() === vault);
+  const e = v?.epochs.find((x) => x.n === Number(n));
+  const claimant = e?.claimant ? getAddress(e.claimant) : null;
+  const quiet = [...t.byEpoch.get(best.key)!.wallets].find((w) => w !== claimant?.toLowerCase());
+  return { quiet: quiet ? getAddress(quiet) : null, claimant };
 }

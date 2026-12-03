@@ -4,18 +4,19 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
-import { EpochNotFound, caseFiles, justifications, loadEpoch, isRuled, statusText, type EpochData } from "@/lib/chain";
+import { EpochNotFound, caseFiles, justifications, loadEpoch, type EpochData } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { labelsFor } from "@/lib/groundTruth";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor } from "@/lib/stats";
+import { badgeOf, epochPhase, headline as headlineOf, isFinal } from "@/lib/epochText";
 import { SITE, arbiscanAddress, arbiscanEvents, epochHref, knownVault, sellerHref } from "@/lib/config";
 import { DotGrid } from "./DotGrid";
 import { HarmGauge } from "./Gauge";
 import { SalePanel } from "./SalePanel";
 import { RulingBadge } from "./RulingBadge";
 import { Timeline } from "./Timeline";
-import { AddrLink, Badge, CaseLink, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLink, ago, useAsync } from "./ui";
+import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
   if (!isAddress(vault) || !Number.isInteger(n) || n < 0) {
@@ -27,7 +28,7 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
 function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
   const ep = useAsync(() => loadEpoch(vault, n), [vault, n]);
   const names = useAsync(() => namesByVault(SITE.sellers), []);
-  if (ep.status === "loading") return <LoadingBlock label={`Reading epoch ${n} of ${knownVault(vault)?.sellerName ?? "the vault"} from Arbitrum Sepolia`} />;
+  if (ep.status === "loading") return <EpochSkeleton label={`Reading epoch ${n} of ${knownVault(vault)?.sellerName ?? "the vault"} from Arbitrum Sepolia`} />;
   if (ep.status === "error") {
     if (ep.error instanceof EpochNotFound)
       return (
@@ -51,6 +52,7 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
 function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | null; onRefresh: () => void }) {
   const { state, info, sample } = d;
   const vault = info.address;
+  const known = knownVault(vault);
   const [sel, setSel] = useState<number | null>(null);
   const filed = useMemo(() => sample.filter((s) => s.disputeId), [sample]);
   const ids = filed.map((s) => s.disputeId!) as string[];
@@ -59,88 +61,153 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const gt = useAsync(() => labelsFor(vault, state.n, state.status, sample), [vault, state.n, state.status, ids.join(",")]);
   const labels = gt.data ?? new Map();
 
-  const ruled = isRuled(state.status) && state.decided > 0;
-  const h = ruled ? harmRate(state.liable, state.decided) : null;
+  const phase = epochPhase(state, d.origin);
+  const final = isFinal(phase) && state.decided > 0;
+  const h = final ? harmRate(state.liable, state.decided) : null;
   const counting = sample.filter((s) => s.counts);
   const ruledSoFar = counting.filter((s) => s.state === "liable" || s.state === "as-promised").length;
+  // Public KlerosCore state for cases still in court: votes in (Appeal or later) and the appeal window.
+  const inCourt = counting.filter((s) => s.state === "in-court" && s.disputeId);
+  const votedIn = inCourt.filter((s) => {
+    const k = d.kleros.get(s.disputeId!);
+    return k && k.period >= 3;
+  }).length;
+  const appealEnds = inCourt.map((s) => d.kleros.get(s.disputeId!)?.appealEnd).filter((t): t is number => !!t);
+  const appealEnd = appealEnds.length ? Math.max(...appealEnds) : null;
   const price = d.sales[0]?.amount ?? info.price;
-  const perBuyer = ruled ? refundFor(price, state.liable, state.decided) : 0n;
+  const perBuyer = final ? refundFor(price, state.liable, state.decided) : 0n;
   const refundedTotal = [...d.refunds.values()].reduce((a, r) => a + r.amount, 0n);
-  const refundWallets = new Set([...d.refunds.values()].filter((r) => r.amount > 0n).map((r) => r.buyer.toLowerCase()));
+  const refundWallets = new Set([...d.refunds.values()].map((r) => r.buyer.toLowerCase()));
   const neverComplained = state.claimant ? [...refundWallets].filter((w) => w !== state.claimant!.toLowerCase()).length : refundWallets.size;
   const agreeable = filed.filter((s) => labels.has(s.disputeId!) && (s.ruling === 1 || s.ruling === 2));
   const agreed = agreeable.filter((s) => agreesWithLabel(s.ruling, labels.get(s.disputeId!)!)).length;
   const selSlot = sel !== null ? sample[sel] : null;
+  const pct = percentText(state.liable, state.decided);
+  const badge = badgeOf(phase);
+  const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
 
-  const headline = (() => {
-    if (state.status === "Open") return `Open: ${state.sales} sale${state.sales === 1 ? "" : "s"} so far.`;
-    if (ruled && state.liable > 0) return `Every buyer was refunded ${percentText(state.liable, state.decided)} of what they paid.`;
-    if (ruled) return "The court found every sampled sale as promised. No refunds.";
-    if (state.status === "InCourt") return `In court: ${counting.length} of ${state.sales} sales are before Kleros jurors.`;
-    if (state.status === "Closed") return d.origin === "claim" ? "Claimed: the sample is being drawn for court." : "Closed: in holdback, open to a claim and the audit lottery.";
-    if (state.status === "Settled") return "Settled without court: the seller was paid after the holdback.";
-    return `Epoch ${state.n}`;
-  })();
+  const headline = headlineOf(phase, { liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales });
+  const punch: React.ReactNode =
+    phase === "refunded"
+      ? d.origin === "audit"
+        ? `${refundWallets.size} buyers never complained; a random audit sent it to court.`
+        : `${neverComplained} of ${refundWallets.size} never complained. Kleros judged ${state.decided}.`
+      : phase === "distributing"
+        ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
+        : phase === "in-court" && ruledSoFar + votedIn > 0
+          ? `Kleros has ruled on ${ruledSoFar} of ${counting.length}${votedIn ? `; jurors have voted on ${votedIn} more` : ""}${appealEnd ? `; the appeal window closes ${fmtTime(appealEnd)}` : ""}.`
+          : null;
+  const punchTone = phase === "refunded" || phase === "distributing" ? "text-refund-ink" : "text-ink";
 
   return (
     <div>
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
+      <nav aria-label="Breadcrumb" className="text-xs text-muted">
         <Link href="/" className="link">
           Classes
         </Link>{" "}
-        / {ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : info.sellerName} / epoch {state.n}
+        / {ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? info.sellerName : "unlisted contract"} / epoch {state.n}
       </nav>
 
-      <header className="mt-4 max-w-3xl">
+      {!known && (
+        <div role="note" className="mt-4 max-w-3xl rounded-md border border-liable/50 bg-liable-soft p-3 text-sm">
+          <p className="font-semibold text-liable-ink">Not a Bellwether vault this site knows.</p>
+          <p className="mt-1">
+            <span className="font-mono">{vault}</span> is not one of the vaults deployed by Bellwether (packages/ops/deployments). Everything below is whatever
+            that contract returns, including its name (&ldquo;{info.sellerName}&rdquo;) and any dispute ids.
+          </p>
+        </div>
+      )}
+
+      <header className="mt-3 max-w-3xl">
         <Eyebrow>
-          {info.sellerName} · {info.key ? `vault ${info.key}` : "vault"} · epoch {state.n}
+          {known ? `${info.sellerName} · vault ${info.key}` : "Unlisted contract"} · epoch {state.n}
         </Eyebrow>
         <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
-        <p className="tnum mt-3 text-muted">
-          <SourceLink href={arbiscanEvents(vault)}>{state.sales} sales</SourceLink> at {formatUsdc(price)} USDC ·{" "}
-          {counting.length > 0 ? `${counting.length} sampled for Kleros court 8` : `k = ${info.k}`}
-          {ruled ? ` · ${state.liable} ruled not as promised` : ruledSoFar ? ` · ${ruledSoFar} of ${counting.length} ruled so far` : ""} ·{" "}
-          {d.origin === "claim" ? (
-            <>
-              origin: <span className="text-ink">buyer claim</span>
-              {d.claimTx && (
-                <>
-                  {" "}
-                  (<TxLink hash={d.claimTx.hash} className="!font-sans">claim tx</TxLink>)
-                </>
-              )}
-            </>
-          ) : d.origin === "audit" ? (
-            <>
-              origin: <span className="text-ink">random audit</span> ({(info.auditBps / 100).toFixed(0)}% audit rate)
-            </>
-          ) : d.origin === "none" ? (
-            "no claim, not audited"
-          ) : (
-            "origin: pending"
+        {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
+        <dl className="tnum mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div>
+            <dt className="text-xs text-muted">Sales</dt>
+            <dd>
+              <SourceLink href={arbiscanEvents(vault)}>
+                {state.sales} × {formatUsdc(price)} USDC
+              </SourceLink>
+            </dd>
+          </div>
+          {counting.length > 0 && (
+            <div>
+              <dt className="text-xs text-muted">Judged by Kleros</dt>
+              <dd>
+                {counting.length} of {state.sales}
+              </dd>
+            </div>
           )}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <Badge tone={state.status === "InCourt" ? "pending" : "neutral"}>status: {statusText(state.status)}</Badge>
-          <span className="text-muted">
-            Vault <AddrLink address={vault} /> · read {ago(d.readAt)}{" "}
-            <button type="button" onClick={onRefresh} className="link ml-1 underline">
-              refresh
-            </button>
-          </span>
-        </div>
+          {final && (
+            <div>
+              <dt className="text-xs text-muted">Not as promised</dt>
+              <dd className={state.liable > 0 ? "font-semibold text-liable-ink" : ""}>{state.liable}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-xs text-muted">Sent to court by</dt>
+            <dd>
+              {d.origin === "claim" ? (
+                d.claimTx ? (
+                  <TxLink hash={d.claimTx.hash} className="!font-sans">
+                    buyer claim
+                  </TxLink>
+                ) : (
+                  "buyer claim"
+                )
+              ) : d.origin === "audit" ? (
+                `random audit (${(info.auditBps / 100).toFixed(0)}%)`
+              ) : d.origin === "none" ? (
+                <span className="text-muted">nobody: no claim, not audited</span>
+              ) : (
+                <span className="text-muted">nobody yet</span>
+              )}
+            </dd>
+          </div>
+          <div className="flex flex-col justify-end gap-1 text-xs">
+            <dt className="sr-only">Status</dt>
+            <dd className="flex flex-wrap items-center gap-2">
+              <Badge tone={badge.tone}>{badge.text}</Badge>
+              <span className="text-muted">
+                Vault <AddrLink address={vault} /> · read {ago(d.readAt)}{" "}
+                <button type="button" onClick={onRefresh} className="link ml-1 underline">
+                  refresh
+                </button>
+              </span>
+            </dd>
+          </div>
+        </dl>
       </header>
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr),22rem]">
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr),22rem]">
         <section aria-labelledby="grid-h" className="min-w-0 rounded-lg border border-line bg-surface p-4">
-          <h2 id="grid-h" className="text-sm font-semibold">
-            Every sale in the epoch
-          </h2>
-          <p className="mb-4 text-sm text-muted">One dot per sale. The court sees only the squares; the refund reaches every dot.</p>
           {d.sales.length ? (
-            <DotGrid sales={d.sales} refunds={d.refunds} sample={sample} onSelect={setSel} selectedSlot={sel} />
+            <DotGrid
+              sales={d.sales}
+              refunds={d.refunds}
+              sample={sample}
+              kleros={d.kleros}
+              onSelect={setSel}
+              selectedSlot={sel}
+              header={
+                <>
+                  <h2 id="grid-h" className="text-balance font-serif text-xl">
+                    {counting.length ? "The court sees only the squares. The refund reaches every dot." : "Every sale in the epoch."}
+                  </h2>
+                  <p className="text-sm text-muted">Every sale in the epoch · one dot per sale</p>
+                </>
+              }
+            />
           ) : (
-            <p className="text-muted">No sales yet.</p>
+            <>
+              <h2 id="grid-h" className="font-serif text-xl">
+                Every sale in the epoch.
+              </h2>
+              <p className="mt-2 text-muted">No sales yet.</p>
+            </>
           )}
         </section>
 
@@ -151,25 +218,31 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
             </h2>
             {h ? (
               <>
-                <p className="tnum mt-2 font-serif text-4xl">
+                <p className="tnum mt-1 font-serif text-6xl leading-none">
                   {d.finalizeTx ? <TxLink hash={d.finalizeTx.hash} className="!font-serif">{h.rateText}</TxLink> : h.rateText}
                 </p>
-                <p className="tnum text-sm text-muted">
+                <p className="mt-2 text-sm">{state.liable > 0 ? `= ${pct} back to every buyer` : "= nothing back: every judged sale as promised"}</p>
+                <p className="tnum mt-1 text-sm text-muted">
                   {h.liable} of {h.decided} ruled not as promised · 95% interval {h.ciText.replace("-", "–")} (Wilson)
                 </p>
-                <div className="mt-3">
-                  <HarmGauge h={h} />
+                <div className="mt-2">
+                  <HarmGauge h={h} caption={`Shaded: the range the true rate plausibly lies in, given only ${h.decided} case${h.decided === 1 ? "" : "s"}.`} />
                 </div>
-                <p className="mt-1 text-xs text-muted">Shaded: the range the true rate plausibly lies in, given only {h.decided} case{h.decided === 1 ? "" : "s"}.</p>
               </>
             ) : (
               <>
-                <p className="mt-2 font-serif text-4xl text-muted">{counting.length ? "Pending" : "—"}</p>
-                <p className="tnum text-sm text-muted">
-                  {counting.length ? `${ruledSoFar} of ${counting.length} cases ruled so far; the rate is set when all are in` : "no sample drawn yet"}
+                <p className="mt-1 font-serif text-6xl leading-none text-muted">{counting.length ? "Pending" : "—"}</p>
+                <p className="tnum mt-2 text-sm text-muted">
+                  {phase === "released" || phase === "no-court"
+                    ? "No court for this epoch, so no harm rate."
+                    : counting.length
+                      ? votedIn > 0
+                        ? `Votes in on ${ruledSoFar + votedIn} of ${counting.length}${ruledSoFar ? ` (${ruledSoFar} ruled)` : ""} · appeal window open; the rate is final when Kleros executes the rulings.`
+                        : `${ruledSoFar} of ${counting.length} cases ruled so far; the rate is set when all are in.`
+                      : "No sample drawn yet."}
                 </p>
                 <div className="mt-3">
-                  <HarmGauge h={null} pending="No harm rate yet: the court has not ruled." />
+                  <HarmGauge h={null} />
                 </div>
               </>
             )}
@@ -179,18 +252,40 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
             <h2 id="rf-h" className="text-sm font-semibold">
               Refund
             </h2>
-            {ruled && state.liable > 0 ? (
+            {phase === "refunded" || phase === "distributing" ? (
               <>
-                <p className="mt-2 font-serif text-2xl leading-snug">
-                  Every buyer refunded <span className="text-refund-ink">{percentText(state.liable, state.decided)}</span> of what they paid
+                <p className="tnum mt-1 font-serif text-5xl leading-none text-refund-ink">
+                  {formatUsdc(perBuyer)}
+                  <span className="ml-1 font-sans text-base text-muted">USDC back per {formatUsdc(price)} sale</span>
                 </p>
-                <p className="tnum mt-2 text-sm">
-                  {formatUsdc(perBuyer)} USDC back on {formatUsdc(price)} paid, to {refundWallets.size} wallet{refundWallets.size === 1 ? "" : "s"}; total{" "}
-                  <SourceLink href={arbiscanEvents(vault)}>{formatUsdc(refundedTotal)} USDC</SourceLink>.
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  {neverComplained} of them never complained{state.claimant ? <>; one buyer (<AddrLink address={state.claimant} />) opened the claim.</> : "; the audit lottery sent this epoch to court."}
-                </p>
+                {phase === "refunded" ? (
+                  <>
+                    <p className="tnum mt-3 text-sm">
+                      {pct} of what each buyer paid, to {refundWallets.size} wallet{refundWallets.size === 1 ? "" : "s"}; total{" "}
+                      <SourceLink href={arbiscanEvents(vault)}>{formatUsdc(refundedTotal)} USDC</SourceLink>.
+                    </p>
+                    <p className="mt-2 text-sm text-ink">
+                      {d.origin === "audit" ? (
+                        "None of them complained: the audit lottery sent this epoch to court."
+                      ) : (
+                        <>
+                          {neverComplained} of them never complained
+                          {state.claimant ? (
+                            <>
+                              ; one buyer (<AddrLink address={state.claimant} />) opened the claim.
+                            </>
+                          ) : (
+                            "."
+                          )}
+                        </>
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <p className="tnum mt-3 text-sm">
+                    Being paid now: {d.refundedSales} of {state.sales} sales so far ({formatUsdc(refundedTotal)} USDC). Every buyer gets {pct} of what they paid.
+                  </p>
+                )}
                 {d.distributeTxs.length > 0 && (
                   <p className="mt-2 text-xs leading-6 text-muted">
                     Paid in{" "}
@@ -203,11 +298,41 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   </p>
                 )}
               </>
-            ) : ruled ? (
-              <p className="mt-2 text-sm">0 liable: nothing to refund. The seller keeps the epoch&rsquo;s revenue ({formatUsdc(state.revenue)} USDC).</p>
+            ) : phase === "clean" ? (
+              <p className="mt-2 text-sm">
+                0 liable: nothing to refund. The seller {state.released ? "was paid" : "gets"} the epoch&rsquo;s revenue ({formatUsdc(state.revenue)} USDC)
+                {releasedTx ? (
+                  <>
+                    {" "}
+                    (<TxLink hash={releasedTx.hash} className="!font-sans">released</TxLink>)
+                  </>
+                ) : null}
+                .
+              </p>
+            ) : phase === "released" ? (
+              <p className="mt-2 text-sm">
+                No court: the seller was paid {formatUsdc(state.revenue)} USDC after the holdback
+                {releasedTx ? (
+                  <>
+                    {" "}
+                    (<TxLink hash={releasedTx.hash} className="!font-sans">Released tx</TxLink>)
+                  </>
+                ) : null}
+                .
+              </p>
+            ) : phase === "no-court" ? (
+              <p className="mt-2 text-sm">
+                No claim and not audited: {formatUsdc(state.revenue)} USDC goes to the seller once the holdback ends
+                {state.holdbackEnd ? ` (${fmtTime(state.holdbackEnd)})` : ""}.
+              </p>
+            ) : phase === "open" ? (
+              <p className="mt-2 text-sm text-muted">
+                Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. If a court later finds a share r of a sample not as
+                promised, every buyer gets r of what they paid back.
+              </p>
             ) : (
               <p className="mt-2 text-sm text-muted">
-                {formatUsdc(state.revenue)} USDC is held in the vault until the court rules. If it finds a share r of the sample not as promised, every buyer gets r of what they paid back.
+                {formatUsdc(state.revenue)} USDC is held in the vault {phase === "holdback" ? "through the holdback, and until the court rules if a buyer claims or the audit picks it" : "until the court rules"}. If it finds a share r of the sample not as promised, every buyer gets r of what they paid back.
               </p>
             )}
           </section>
@@ -252,10 +377,10 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       {slotText(s, state.court.primary)}
                       {lab ? ` · planted label: ${lab}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : ""}
                     </p>
-                    <RulingBadge s={s} />
+                    <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                   </div>
                   {s.state !== "unused-spare" && (
-                    <button type="button" onClick={() => setSel(s.slot)} className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
+                    <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
                       Open
                     </button>
                   )}
@@ -287,14 +412,14 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       </td>
                       <td className="px-3 py-2">{s.disputeId ? <CaseLink id={s.disputeId}>#{s.disputeId}</CaseLink> : <span className="text-muted">—</span>}</td>
                       <td className="px-3 py-2">
-                        <RulingBadge s={s} />
+                        <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                       </td>
                       {labels.size > 0 && (
                         <td className="px-3 py-2">{lab ? `${lab}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : <span className="text-muted">—</span>}</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         {s.state !== "unused-spare" && (
-                          <button type="button" onClick={() => setSel(s.slot)} className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
+                          <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
                             Open
                           </button>
                         )}
@@ -313,7 +438,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <h2 id="tl-h" className="font-serif text-2xl">
           Timeline
         </h2>
-        <Timeline steps={d.timeline} />
+        <Timeline steps={d.timeline} refunds={phase === "refunded"} />
       </section>
 
       <p className="mt-10 text-sm text-muted">

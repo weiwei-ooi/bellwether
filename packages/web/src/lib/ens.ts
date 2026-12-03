@@ -19,7 +19,7 @@ import {
 import { normalize } from "viem/ens";
 import { sepolia } from "viem/chains";
 import { registryReadAbi, resolverReadAbi, universalResolverAbi } from "./abi";
-import { cached } from "./cache";
+import { cached, isObj } from "./cache";
 import { ARB_SEPOLIA_COIN_TYPE, ENS_ETH_REGISTRY, ENS_PARENT, ENS_UNIVERSAL_RESOLVER, SEPOLIA_RPCS } from "./config";
 import { clip } from "./safe";
 
@@ -115,7 +115,19 @@ export async function readSeller(name: string): Promise<EnsRecord> {
   const label = sellerLabel(name);
   if (!label) throw new Error(`${name} is not a direct subname of ${ENS_PARENT}`);
   const n = normalize(name);
-  return cached(`ens:${n}`, { ttlMs: 30_000 }, async () => {
+  return cached(
+    `ens:${n}`,
+    {
+      ttlMs: 30_000,
+      validate: (v) =>
+        isObj(v) &&
+        isObj(v.texts) &&
+        Object.values(v.texts).every((t) => t === null || typeof t === "string") &&
+        (v.payee === null || (typeof v.payee === "string" && /^0x[0-9a-fA-F]{40}$/.test(v.payee))) &&
+        typeof v.trusted === "boolean" &&
+        typeof v.readAt === "number",
+    },
+    async () => {
     const resolvers = new Set<string>();
     const keys = [...BELLWETHER_KEYS, ...SELLER_KEYS];
     const texts = await Promise.all(
@@ -147,7 +159,8 @@ export async function readSeller(name: string): Promise<EnsRecord> {
       trusted: resolvers.size === 1 && !!registeredResolver && used!.toLowerCase() === registeredResolver.toLowerCase(),
       readAt: Date.now(),
     };
-  });
+  },
+  );
 }
 
 /** vault address (lowercase) -> ENS seller name, for every known seller name whose address record points at it. */

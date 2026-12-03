@@ -5,7 +5,10 @@
 type Entry = { t: number; v: unknown };
 const mem = new Map<string, Entry>();
 const inflight = new Map<string, Promise<unknown>>();
-const PREFIX = "bw1:";
+// Bumped when a cached shape changes, so entries written by an older build are never read back.
+const PREFIX = "bw2:";
+/** How far in the future a stored timestamp may be (clock skew) before the entry is rejected. */
+const SKEW_MS = 60_000;
 
 function replacer(_k: string, v: unknown) {
   return typeof v === "bigint" ? { $big: v.toString() } : v;
@@ -16,11 +19,25 @@ function reviver(_k: string, v: unknown) {
   return v;
 }
 
+/** A stored entry is used only if it is {t, v} with a numeric timestamp not in the future (another page on the
+ *  same origin, an older build or a wrong clock can leave anything in localStorage). */
+export function isEntry(e: unknown, now: number): e is Entry {
+  if (!e || typeof e !== "object" || Array.isArray(e)) return false;
+  const t = (e as { t?: unknown }).t;
+  return typeof t === "number" && Number.isFinite(t) && t <= now + SKEW_MS && "v" in (e as object);
+}
+
 function readStore(key: string): Entry | null {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
     const s = window.localStorage.getItem(PREFIX + key);
-    return s ? (JSON.parse(s, reviver) as Entry) : null;
+    if (!s) return null;
+    const e = JSON.parse(s, reviver) as unknown;
+    if (!isEntry(e, Date.now())) {
+      window.localStorage.removeItem(PREFIX + key);
+      return null;
+    }
+    return e;
   } catch {
     return null;
   }
@@ -43,7 +60,18 @@ function writeStore(key: string, e: Entry) {
   }
 }
 
-export type CacheOpts = { ttlMs: number; persist?: boolean };
+export type CacheOpts = {
+  ttlMs: number;
+  persist?: boolean;
+  /** Shape check for a value read back from localStorage; on false the entry is dropped and refetched. */
+  validate?: (v: unknown) => boolean;
+};
+
+/** Shape checks for cached values. */
+export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+export const isArr = (v: unknown): v is unknown[] => Array.isArray(v);
+export const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+export const isBig = (v: unknown): v is bigint => typeof v === "bigint";
 
 /** Returns the cached value for `key` if younger than ttl, else runs `fn` (once, even if called concurrently). */
 export async function cached<T>(key: string, opts: CacheOpts, fn: () => Promise<T>): Promise<T> {
@@ -53,8 +81,21 @@ export async function cached<T>(key: string, opts: CacheOpts, fn: () => Promise<
   if (opts.persist !== false) {
     const s = readStore(key);
     if (s && now - s.t < opts.ttlMs) {
-      mem.set(key, s);
-      return s.v as T;
+      let ok = true;
+      try {
+        ok = opts.validate ? opts.validate(s.v) : true;
+      } catch {
+        ok = false;
+      }
+      if (ok) {
+        mem.set(key, s);
+        return s.v as T;
+      }
+      try {
+        window.localStorage.removeItem(PREFIX + key);
+      } catch {
+        /* ignore */
+      }
     }
   }
   const running = inflight.get(key);

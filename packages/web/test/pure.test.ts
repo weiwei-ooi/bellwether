@@ -147,7 +147,8 @@ describe("guard decision (mirrors packages/ens/src/guard.ts)", () => {
 });
 
 describe("URL sanitizer", () => {
-  it("only http(s), no credentials or odd ports", () => {
+  it("only https, no credentials or odd ports", () => {
+    expect(safeHttpUrl("http://sepolia.arbiscan.io/")).toBeNull();
     expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
     expect(safeHttpUrl("data:text/html,hi")).toBeNull();
     expect(safeHttpUrl("https://user:pw@sepolia.arbiscan.io/")).toBeNull();

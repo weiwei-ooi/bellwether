@@ -1,0 +1,196 @@
+// Pure: what an epoch's state means in words. One place decides the phase (open, holdback, audited, in court,
+// ruled and paying out, refunded, released without court...) so the epoch headline, the home card and the
+// refund box never disagree with each other or with the vault's state machine (docs/spec/vault-v0.md):
+//   Open -> Closed -> (claim | audit) -> InCourt -> Ruled (finalize) -> distribute batches -> Settled
+//   Open -> Closed -> (word set, no claim, not audited) -> release() -> Settled with decided = 0
+import { percentText } from "./stats";
+
+export type StatusName = "None" | "Open" | "Closed" | "InCourt" | "Ruled" | "Settled";
+export type Origin = "claim" | "audit" | "none" | "pending";
+
+export type Phase =
+  | "not-opened"
+  | "open"
+  /** Closed, word not set: a buyer can still claim, the audit lottery has not run. */
+  | "holdback"
+  /** Closed with a claim: the sample is being drawn / disclosed / filed. */
+  | "claimed"
+  /** Closed, the VRF word picked it for audit: the sample is being disclosed / filed. */
+  | "audited"
+  /** Closed, word set, no claim, not audited: no court; the seller is paid after the holdback. */
+  | "no-court"
+  | "in-court"
+  /** Ruled with liable > 0 but distribute() has not finished (status Ruled). */
+  | "distributing"
+  /** Settled after distribute() with liable > 0. */
+  | "refunded"
+  /** Ruled or Settled with 0 liable. */
+  | "clean"
+  /** Settled with decided = 0: release() paid the seller, no court. */
+  | "released";
+
+export type EpochFacts = { status: StatusName; liable: number; decided: number; sales: number; released?: boolean };
+
+export function epochPhase(s: EpochFacts, origin: Origin): Phase {
+  switch (s.status) {
+    case "None":
+      return "not-opened";
+    case "Open":
+      return "open";
+    case "Closed":
+      return origin === "claim" ? "claimed" : origin === "audit" ? "audited" : origin === "none" ? "no-court" : "holdback";
+    case "InCourt":
+      return "in-court";
+    case "Ruled":
+      if (s.decided === 0) return "in-court"; // not reachable: finalize sets decided >= 1
+      return s.liable > 0 ? "distributing" : "clean";
+    case "Settled":
+      if (s.decided === 0) return "released";
+      return s.liable > 0 ? "refunded" : "clean";
+  }
+}
+
+/** Court went (or goes) to a ruling for this phase. */
+export const hasCourt = (p: Phase) => p === "claimed" || p === "audited" || p === "in-court" || p === "distributing" || p === "refunded" || p === "clean";
+/** Liable/decided are final (the harm rate can be shown). */
+export const isFinal = (p: Phase) => p === "distributing" || p === "refunded" || p === "clean";
+
+export type TextCtx = {
+  liable: number;
+  decided: number;
+  sales: number;
+  /** Sampled sales before the court (counting slots). */
+  sampled: number;
+  /** Refund events so far (one per sale, distribute() cursor). */
+  refundedSales: number;
+};
+
+/** The epoch page's h1. */
+export function headline(p: Phase, c: TextCtx): string {
+  const pct = percentText(c.liable, c.decided);
+  switch (p) {
+    case "not-opened":
+      return "This epoch has not been opened.";
+    case "open":
+      return `Open: ${c.sales} sale${c.sales === 1 ? "" : "s"} so far.`;
+    case "holdback":
+      return "Closed: in holdback, open to a claim and the audit lottery.";
+    case "claimed":
+      return "Claimed: the sample is being drawn for court.";
+    case "audited":
+      return "Audited: the sample goes to court.";
+    case "no-court":
+      return "No claim, not audited: the seller is paid after the holdback.";
+    case "in-court":
+      return `In court: ${c.sampled} of ${c.sales} sales are before Kleros jurors.`;
+    case "distributing":
+      return `Ruled: every buyer will be refunded ${pct} of what they paid.`;
+    case "refunded":
+      return `Every buyer was refunded ${pct} of what they paid.`;
+    case "clean":
+      return "The court found every sampled sale as promised. No refunds.";
+    case "released":
+      return "Settled without court: the seller was paid after the holdback.";
+  }
+}
+
+/** One sentence for a home card. */
+export function cardText(p: Phase, c: TextCtx): string {
+  const pct = percentText(c.liable, c.decided);
+  switch (p) {
+    case "not-opened":
+      return "Not opened.";
+    case "open":
+      return "Open: taking sales.";
+    case "holdback":
+      return "Holdback: open to a claim and the audit lottery.";
+    case "claimed":
+      return "Claimed by a buyer: the sample goes to court.";
+    case "audited":
+      return "Picked by the audit lottery: the sample goes to court.";
+    case "no-court":
+      return "No claim, not audited: the seller is paid after the holdback.";
+    case "in-court":
+      return "In court now.";
+    case "distributing":
+      return `Ruled: every buyer will be refunded ${pct} (${c.refundedSales} of ${c.sales} sales so far).`;
+    case "refunded":
+      return `Every buyer refunded ${pct}.`;
+    case "clean":
+      return "All sampled sales as promised: no refunds.";
+    case "released":
+      return "No court: the seller was paid after the holdback.";
+  }
+}
+
+/** Who sent the epoch to court, for a phase that has a court. */
+export function originText(o: Origin): string | null {
+  return o === "claim" ? "a buyer claim" : o === "audit" ? "the audit lottery" : null;
+}
+
+/** Status badge text and tone. */
+export function badgeOf(p: Phase): { text: string; tone: "refund" | "neutral" | "pending" | "liable" } {
+  switch (p) {
+    case "refunded":
+      return { text: "Refunded", tone: "refund" };
+    case "distributing":
+      return { text: "Ruled, paying out", tone: "refund" };
+    case "clean":
+      return { text: "Ruled", tone: "neutral" };
+    case "in-court":
+      return { text: "In court", tone: "pending" };
+    case "claimed":
+      return { text: "Claimed", tone: "pending" };
+    case "audited":
+      return { text: "Audited", tone: "pending" };
+    case "released":
+      return { text: "Settled", tone: "neutral" };
+    case "no-court":
+      return { text: "No court", tone: "pending" };
+    case "holdback":
+      return { text: "Holdback", tone: "pending" };
+    case "open":
+      return { text: "Open", tone: "pending" };
+    default:
+      return { text: "Not opened", tone: "pending" };
+  }
+}
+
+/** Only real refunds: distribute() emits Refund(…, 0, false) for every sale when nothing is owed. */
+export const isPaidRefund = (r: { amount: bigint }) => r.amount > 0n;
+/** A paid refund whose push failed (credited to `owed`, to claim). Zero refunds are never "owed". */
+export const isOwedRefund = (r: { amount: bigint; pushed: boolean }) => r.amount > 0n && !r.pushed;
+
+/** Kleros periods: Evidence 0, Commit 1, Vote 2, Appeal 3, Execution 4. */
+export type KlerosLike = { period: number; ruled: boolean; currentRuling: number; tied: boolean };
+
+/** The jurors' current ruling, only once it means something: votes are in (Appeal or later) and not a tie.
+ *  0 ("refuse") is only reported for a dispute that is ruled. Returns null for "no votes yet". */
+export function votedRuling(k: KlerosLike | undefined): 0 | 1 | 2 | null {
+  if (!k) return null;
+  if (k.ruled) return k.currentRuling === 1 ? 1 : k.currentRuling === 2 ? 2 : 0;
+  if (k.period < 3 || k.tied) return null;
+  return k.currentRuling === 1 ? 1 : k.currentRuling === 2 ? 2 : null;
+}
+
+/** "+15m", "+2h 9m", "+3d 4h" between two unix times. */
+export function durationText(fromSec: number, toSec: number): string {
+  const s = Math.max(0, Math.round(toSec - fromSec));
+  if (s < 60) return `+${s}s`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `+${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `+${h}h${m % 60 ? ` ${m % 60}m` : ""}`;
+  const d = Math.floor(h / 24);
+  return `+${d}d${h % 24 ? ` ${h % 24}h` : ""}`;
+}
+
+/** Plain-words duration ("2 h 9 min") for the timeline summary line. */
+export function spanText(fromSec: number, toSec: number): string {
+  const m = Math.max(0, Math.round((toSec - fromSec) / 60));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h${m % 60 ? ` ${m % 60} min` : ""}`;
+  const d = Math.floor(h / 24);
+  return `${d} day${d === 1 ? "" : "s"}${h % 24 ? ` ${h % 24} h` : ""}`;
+}

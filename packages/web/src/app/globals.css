@@ -3,8 +3,9 @@
 @tailwind utilities;
 
 /* Tokens as RGB triplets so Tailwind can apply alpha. Marks: refund #008a70 / liable #c0291b (light) and
-   #2bb39a / #e8604e (dark), validated for CVD separation and 3:1 against the surface. Text uses the *-ink
-   variants, which meet AA 4.5:1 on bg and surface. */
+   #2bb39a / #e8604e (dark), validated for CVD separation and 3:1 against the surface. --dot (an unrefunded sale,
+   drawn as a ring) is 3.1:1 (light) / 3.75:1 (dark) on the surface; a refunded sale is filled, so paid vs refunded
+   never rests on colour alone. Text uses the *-ink variants, which meet AA 4.5:1 on bg and surface. */
 :root {
   --bg: 247 246 242;
   --surface: 255 255 255;
@@ -12,7 +13,7 @@
   --ink: 26 26 24;
   --muted: 87 85 79;
   --line: 218 214 205;
-  --dot: 190 186 176;
+  --dot: 150 146 138;
   --refund: 0 138 112;
   --refund-ink: 0 104 84;
   --refund-soft: 222 241 236;
@@ -31,7 +32,7 @@
     --ink: 236 235 230;
     --muted: 172 169 160;
     --line: 60 59 55;
-    --dot: 92 90 84;
+    --dot: 120 118 110;
     --refund: 43 179 154;
     --refund-ink: 95 208 184;
     --refund-soft: 20 52 45;
@@ -49,7 +50,7 @@
   --ink: 236 235 230;
   --muted: 172 169 160;
   --line: 60 59 55;
-  --dot: 92 90 84;
+  --dot: 120 118 110;
   --refund: 43 179 154;
   --refund-ink: 95 208 184;
   --refund-soft: 20 52 45;
@@ -90,28 +91,59 @@ a.link:hover {
   text-decoration-color: currentColor;
 }
 
-/* Dot grid: one dot per sale. The refund wave turns dots to the refund color with a staggered delay. */
+/* Dot grid: one dot per sale. Fill is money (a ring = paid, filled = refunded); the mark on a sampled square is
+   the court's ruling. The refund wave fills dots with a per-dot delay (--d); ruling marks appear at once. */
 .dot {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1;
   border-radius: 9999px;
-  background: rgb(var(--dot));
-  transition: background-color 420ms ease, transform 420ms ease;
-  transition-delay: var(--d, 0ms);
+  border: 2px solid rgb(var(--dot));
+  background: transparent;
+  transition:
+    background-color 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+    border-color 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+    transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+    box-shadow 250ms ease;
 }
 .dot-wrap[data-refunded="true"] .dot {
   background: rgb(var(--refund));
+  border-color: rgb(var(--refund));
 }
+.dot-wrap[data-instant] .dot,
+.dot-wrap[data-instant] .dot::after {
+  transition: none !important;
+  animation: none !important;
+}
+/* Sampled: a square with an ink ring (drawn, not yet shown judged). */
 .dot-wrap[data-sampled="true"] .dot {
-  border-radius: 2px;
+  border-radius: 3px;
   box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 3.5px rgb(var(--ink));
 }
-.dot-wrap[data-ruling="liable"] .dot {
-  background: rgb(var(--liable));
+/* Judged not as promised: a liable ring and a liable square inside. */
+.dot-wrap[data-revealed="true"][data-ruling="liable"] .dot {
+  box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 4px rgb(var(--liable));
 }
-.dot-wrap[data-ruling="as-promised"] .dot {
+.dot-wrap[data-revealed="true"][data-ruling="liable"] .dot::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 1px;
+  background: rgb(var(--liable));
+  animation: mark-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Judged as promised: an ink ring and a small window ("checked, fine"). */
+.dot-wrap[data-revealed="true"][data-ruling="as-promised"] .dot {
+  box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 4px rgb(var(--ink));
+}
+.dot-wrap[data-revealed="true"][data-ruling="as-promised"] .dot::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 1px;
   background: rgb(var(--surface));
+  animation: mark-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .dot-wrap[data-ruling="pending"] .dot {
   /* Still before the jurors: a dashed outline instead of the solid ring, so it never reads as "as promised". */
@@ -120,19 +152,30 @@ a.link:hover {
   outline: 1.5px dashed rgb(var(--ink));
   outline-offset: 1.5px;
 }
+/* In court with the votes in (KlerosCore currentRuling, appeal window open): the dashed outline takes the colour. */
+.dot-wrap[data-ruling="pending"][data-voted="liable"] .dot {
+  outline: 2px dashed rgb(var(--liable));
+}
 .dot-wrap[data-ruling="refused"] .dot {
   background: repeating-linear-gradient(45deg, rgb(var(--muted)) 0 2px, rgb(var(--surface)) 2px 4px);
 }
-.dot-wrap[data-refunded="true"][data-ruling="as-promised"] .dot,
-.dot-wrap[data-refunded="true"][data-ruling="liable"] .dot {
-  /* A sampled sale is refunded too; its ruling stays visible as the inner fill, the refund as the ring. */
-  box-shadow: 0 0 0 2px rgb(var(--surface)), 0 0 0 3.5px rgb(var(--refund));
+.dot-wrap[data-highlight="true"] .dot {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 5px;
 }
 .dot-wrap[data-wave="armed"] .dot {
   transform: scale(0.82);
 }
 .dot-wrap:hover .dot {
   transform: scale(1.15);
+}
+@keyframes mark-in {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 @keyframes shimmer {
@@ -154,6 +197,7 @@ a.link:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .dot,
+  .dot::after,
   .skeleton {
     transition: none !important;
     animation: none !important;
