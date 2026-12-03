@@ -6,7 +6,7 @@ solc_version = "0.8.30"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
-via_ir = false
+via_ir = true  # BellwetherVault is 27.6 KB without IR (EIP-170 limit 24 KB); 22.8 KB with IR
 offline = true
 fs_permissions = [{ access = "read", path = "./" }]
 remappings = [
@@ -24,3 +24,7 @@ depth = 64
 [rpc_endpoints]
 arbitrumSepolia = "https://sepolia-rollup.arbitrum.io/rpc"
 sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
+
+[lint]
+# Spec-mandated names (immutable config fields, COORDINATOR) and style-only notes.
+exclude_lints = ["mixed-case-variable", "screaming-snake-case-immutable", "mixed-case-function", "asm-keccak256", "named-struct-fields"]

@@ -1,0 +1,6 @@
+# fork rehearsal artifacts (real-network deployments/state ARE committed)
+deployments/fork.json
+state/fork-*.json
+state/*.tmp
+state/showcase-fork.md
+node_modules

@@ -6,6 +6,8 @@
   "license": "MIT",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "test:contracts": "cd packages/contracts && forge test"
+    "test:contracts": "cd packages/contracts && forge test",
+    "check:template": "pnpm --filter @bellwether/template check",
+    "typecheck": "pnpm -r --filter ./packages/showcase --filter ./packages/template typecheck"
   }
 }

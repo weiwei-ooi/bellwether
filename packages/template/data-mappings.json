@@ -1,0 +1,41 @@
+[
+  {
+    "type": "abi/call",
+    "abi": "function getCaseData(uint256 disputeId) view returns ((string sellerName, string vault, string seller, string signer, string buyer, string amount, string nonce, string epoch, string samplePosition, string responseRoot, string responseHash, string responseURI, string agreementURI, string disclosed) data)",
+    "address": "{{arbitrableAddress}}",
+    "functionName": "getCaseData",
+    "args": ["{{disputeID}}"],
+    "seek": [
+      "sellerName",
+      "vault",
+      "seller",
+      "signer",
+      "buyer",
+      "amount",
+      "nonce",
+      "epoch",
+      "samplePosition",
+      "responseRoot",
+      "responseHash",
+      "responseURI",
+      "agreementURI",
+      "disclosed"
+    ],
+    "populate": [
+      "sellerName",
+      "vault",
+      "seller",
+      "signer",
+      "buyer",
+      "amount",
+      "nonce",
+      "epoch",
+      "samplePosition",
+      "responseRoot",
+      "responseHash",
+      "responseURI",
+      "agreementURI",
+      "disclosed"
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "name": "@bellwether/showcase",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build-pool": "tsx scripts/build-pool.ts",
+    "gen": "tsx scripts/gen-answers.ts",
+    "judge": "tsx scripts/judge-answers.ts",
+    "upload-docs": "tsx scripts/upload-docs.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "viem": "^2.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

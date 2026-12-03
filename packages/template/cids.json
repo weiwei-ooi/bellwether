@@ -1,0 +1,22 @@
+{
+  "uploadedAt": "2026-12-03T18:26:18.089Z",
+  "gateway": "https://cdn.kleros.link",
+  "policy": {
+    "file": "packages/template/policy.md",
+    "uri": "/ipfs/QmfTWt521dWy4EeiKHh1iTwNWCZEgfTfUfVrJmffKMNGAV",
+    "cid": "QmfTWt521dWy4EeiKHh1iTwNWCZEgfTfUfVrJmffKMNGAV",
+    "bytes": 1666,
+    "sha256": "953f18e03031cbeb56797de3cc1ecf9e0c79c557c2744c3d282632c0fb10d1c2",
+    "keccak256": "0x6a0f70e167bccd57982bad4a6bffecb991ef202d37ceca7697b7959ea54e306e",
+    "roundTripVerified": true
+  },
+  "agreement": {
+    "file": "packages/template/agreement.md",
+    "uri": "/ipfs/QmVtpzj9btGm1W511Li3c3zsziQpRMfu7uX9u3StWYdaDC",
+    "cid": "QmVtpzj9btGm1W511Li3c3zsziQpRMfu7uX9u3StWYdaDC",
+    "bytes": 1038,
+    "sha256": "b48b65d967fca631c27d7e8293f684bf6c1a92ae67e699b486f93296d3c04ad6",
+    "keccak256": "0x4752f5693d072fc84e852ad1ab5a362bb1fb8775f94acc13a6257b512f49d739",
+    "roundTripVerified": true
+  }
+}

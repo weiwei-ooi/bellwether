@@ -1,0 +1,22 @@
+{
+  "name": "@bellwether/template",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "tsx check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "mustache": "^4.2.0",
+    "viem": "^2.24.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/mustache": "^4.2.5",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

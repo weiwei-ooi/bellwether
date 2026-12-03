@@ -1,0 +1,853 @@
+{
+  "schema": "bellwether.question-pool.v1",
+  "note": "Excerpts are verbatim line ranges of the markdown at the pinned commits (<=150 words). correct = section that supports the right answer; wrong = real section that does not.",
+  "sources": {
+    "ERCs": {
+      "repo": "https://github.com/ethereum/ERCs",
+      "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836"
+    },
+    "EIPs": {
+      "repo": "https://github.com/ethereum/EIPs",
+      "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d"
+    }
+  },
+  "items": [
+    {
+      "id": "erc20-decimals",
+      "standard": "ERC-20",
+      "question": "Is the decimals() function mandatory for an ERC-20 token, and can other contracts rely on it?",
+      "correct": {
+        "title": "ERC-20: Token Standard, section \"decimals\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          63,
+          72
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72",
+        "words": 58,
+        "excerpt": "#### decimals\n\nReturns the number of decimals the token uses - e.g. `8`, means to divide the token amount by `100000000` to get its user representation.\n\nOPTIONAL - This method can be used to improve usability,\nbut interfaces and other contracts MUST NOT expect these values to be present.\n\n``` js\nfunction decimals() public view returns (uint8)\n```"
+      },
+      "wrong": {
+        "title": "ERC-20: Token Standard, section \"transfer\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          95,
+          104
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104",
+        "words": 61,
+        "excerpt": "#### transfer\n\nTransfers `_value` amount of tokens to address `_to`, and MUST fire the `Transfer` event.\nThe function SHOULD `throw` if the message caller's account balance does not have enough tokens to spend.\n\n*Note* Transfers of 0 values MUST be treated as normal transfers and fire the `Transfer` event.\n\n``` js\nfunction transfer(address _to, uint256 _value) public returns (bool success)\n```"
+      }
+    },
+    {
+      "id": "erc20-zero-transfer",
+      "standard": "ERC-20",
+      "question": "Under ERC-20, how must a transfer of zero tokens be handled?",
+      "correct": {
+        "title": "ERC-20: Token Standard, section \"transfer\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          95,
+          104
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104",
+        "words": 61,
+        "excerpt": "#### transfer\n\nTransfers `_value` amount of tokens to address `_to`, and MUST fire the `Transfer` event.\nThe function SHOULD `throw` if the message caller's account balance does not have enough tokens to spend.\n\n*Note* Transfers of 0 values MUST be treated as normal transfers and fire the `Transfer` event.\n\n``` js\nfunction transfer(address _to, uint256 _value) public returns (bool success)\n```"
+      },
+      "wrong": {
+        "title": "ERC-20: Token Standard, section \"allowance\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          137,
+          143
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L137-L143",
+        "words": 27,
+        "excerpt": "#### allowance\n\nReturns the amount which `_spender` is still allowed to withdraw from `_owner`.\n\n``` js\nfunction allowance(address _owner, address _spender) public view returns (uint256 remaining)\n```"
+      }
+    },
+    {
+      "id": "erc20-approve-race",
+      "standard": "ERC-20",
+      "question": "What does ERC-20 recommend user interfaces do before changing an existing allowance for the same spender?",
+      "correct": {
+        "title": "ERC-20: Token Standard, section \"approve\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          124,
+          134
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L124-L134",
+        "words": 99,
+        "excerpt": "#### approve\n\nAllows `_spender` to withdraw from your account multiple times, up to the `_value` amount. If this function is called again it overwrites the current allowance with `_value`.\n\n**NOTE**: To prevent attack vectors like the one [described here](https://docs.google.com/document/d/1YLPtQxZu1UAvO9cZ1O2RPXBbT0mooh4DYKjA_jp-RLM/) and discussed [here](https://github.com/ethereum/EIPs/issues/20#issuecomment-263524729),\nclients SHOULD make sure to create user interfaces in such a way that they set the allowance first to `0` before setting it to another value for the same spender.\nTHOUGH The contract itself shouldn't enforce it, to allow backwards compatibility with contracts deployed before\n\n``` js\nfunction approve(address _spender, uint256 _value) public returns (bool success)\n```"
+      },
+      "wrong": {
+        "title": "ERC-20: Token Standard, section \"decimals\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          63,
+          72
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72",
+        "words": 58,
+        "excerpt": "#### decimals\n\nReturns the number of decimals the token uses - e.g. `8`, means to divide the token amount by `100000000` to get its user representation.\n\nOPTIONAL - This method can be used to improve usability,\nbut interfaces and other contracts MUST NOT expect these values to be present.\n\n``` js\nfunction decimals() public view returns (uint8)\n```"
+      }
+    },
+    {
+      "id": "eip1559-burn",
+      "standard": "EIP-1559",
+      "question": "Under EIP-1559, what happens to the base fee that a transaction pays?",
+      "correct": {
+        "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Abstract\", from \"There is a base fee per gas\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-1559.md",
+        "lines": [
+          19,
+          23
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L19-L23",
+        "words": 134,
+        "excerpt": "There is a base fee per gas in protocol, which can move up or down each block according to a formula which is a function of gas used in parent block and gas target (block gas limit divided by elasticity multiplier) of parent block.\nThe algorithm results in the base fee per gas increasing when blocks are above the gas target, and decreasing when blocks are below the gas target.\nThe base fee per gas is burned.\nTransactions specify the maximum fee per gas they are willing to give to miners to incentivize them to include their transaction (aka: priority fee).\nTransactions also specify the maximum fee per gas they are willing to pay total (aka: max fee), which covers both the priority fee and the block's network fee per gas (aka: base fee)."
+      },
+      "wrong": {
+        "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Transaction Ordering\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-1559.md",
+        "lines": [
+          317,
+          318
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L317-L318",
+        "words": 110,
+        "excerpt": "### Transaction Ordering\nWith most people not competing on priority fees and instead using a baseline fee to get included, transaction ordering now depends on individual client internal implementation details such as how they store the transactions in memory.  It is recommended that transactions with the same priority fee be sorted by time the transaction was received to protect the network from spamming attacks where the attacker throws a bunch of transactions into the pending pool in order to ensure that at least one lands in a favorable position.  Miners should still prefer higher gas premium transactions over those with a lower gas premium, purely from a selfish mining perspective."
+      }
+    },
+    {
+      "id": "eip1559-supply",
+      "standard": "EIP-1559",
+      "question": "Does EIP-1559 keep the total ETH supply fixed?",
+      "correct": {
+        "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"ETH Burn Precludes Fixed Supply\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-1559.md",
+        "lines": [
+          325,
+          326
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L325-L326",
+        "words": 130,
+        "excerpt": "### ETH Burn Precludes Fixed Supply\nBy burning the base fee, we can no longer guarantee a fixed Ether supply.  This could result in economic instability as the long term supply of ETH will no longer be constant over time.  While a valid concern, it is difficult to quantify how much of an impact this will have.  If more is burned on base fee than is generated in mining rewards then ETH will be deflationary and if more is generated in mining rewards than is burned then ETH will be inflationary.  Since we cannot control user demand for block space, we cannot assert at the moment whether ETH will end up inflationary or deflationary, so this change causes the core developers to lose some control over Ether's long term quantity."
+      },
+      "wrong": {
+        "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Increased Max Block Size/Complexity\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-1559.md",
+        "lines": [
+          314,
+          315
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L314-L315",
+        "words": 104,
+        "excerpt": "### Increased Max Block Size/Complexity\nThis EIP will increase the maximum block size, which could cause problems if miners are unable to process a block fast enough as it will force them to mine an empty block.  Over time, the average block size should remain about the same as without this EIP, so this is only an issue for short term size bursts.  It is possible that one or more clients may handle short term size bursts poorly and error (such as out of memory or similar) and client implementations should make sure their clients can appropriately handle individual blocks up to max size."
+      }
+    },
+    {
+      "id": "eip4844-txtype",
+      "standard": "EIP-4844",
+      "question": "Which EIP-2718 transaction type byte do EIP-4844 blob transactions use?",
+      "correct": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Parameters\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-4844.md",
+        "lines": [
+          38,
+          56
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L38-L56",
+        "words": 87,
+        "excerpt": "### Parameters\n\n| Constant | Value |\n| - | - |\n| `BLOB_TX_TYPE` | `Bytes1(0x03)` |\n| `BYTES_PER_FIELD_ELEMENT` | `32` |\n| `FIELD_ELEMENTS_PER_BLOB` | `4096` |\n| `BLS_MODULUS` | `52435875175126190479447740508185965837690552500527637822603658699938581184513` |\n| `VERSIONED_HASH_VERSION_KZG` | `Bytes1(0x01)` |\n| `POINT_EVALUATION_PRECOMPILE_ADDRESS` | `Bytes20(0x0A)` |\n| `POINT_EVALUATION_PRECOMPILE_GAS` | `50000` |\n| `MAX_BLOB_GAS_PER_BLOCK` | `786432` |\n| `TARGET_BLOB_GAS_PER_BLOCK` | `393216` |\n| `MIN_BASE_FEE_PER_BLOB_GAS` | `1` |\n| `BLOB_BASE_FEE_UPDATE_FRACTION` | `3338477` |\n| `GAS_PER_BLOB` | `2**17` |\n| `HASH_OPCODE_BYTE` | `Bytes1(0x49)` |\n| `HASH_OPCODE_GAS` | `3` |\n| [`MIN_EPOCHS_FOR_BLOB_SIDECARS_REQUESTS`](https://github.com/ethereum/consensus-specs/blob/4de1d156c78b555421b72d6067c73b614ab55584/configs/mainnet.yaml#L148) | `4096` |"
+      },
+      "wrong": {
+        "title": "EIP-2930: Optional access lists, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-2930.md",
+        "lines": [
+          17,
+          21
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21",
+        "words": 70,
+        "excerpt": "## Abstract\n\nWe introduce a new [EIP-2718](./eip-2718.md) transaction type, with the format `0x01 || rlp([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, signatureYParity, signatureR, signatureS])`.\n\nThe `accessList` specifies a list of addresses and storage keys; these addresses and storage keys are added into the `accessed_addresses` and `accessed_storage_keys` global sets (introduced in [EIP-2929](./eip-2929.md)). A gas cost is charged, though at a discount relative to the cost of accessing outside the list."
+      }
+    },
+    {
+      "id": "eip4844-throughput",
+      "standard": "EIP-4844",
+      "question": "What are the initial target and maximum number of blobs per block in EIP-4844?",
+      "correct": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Throughput\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-4844.md",
+        "lines": [
+          398,
+          400
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L398-L400",
+        "words": 63,
+        "excerpt": "### Throughput\n\nThe values for `TARGET_BLOB_GAS_PER_BLOCK` and `MAX_BLOB_GAS_PER_BLOCK` are chosen to correspond to a target of 3 blobs (0.375 MB) and maximum of 6 blobs (0.75 MB) per block. These small initial limits are intended to minimize the strain on the network created by this EIP and are expected to be increased in future upgrades as the network demonstrates reliability under larger blocks."
+      },
+      "wrong": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Mempool issues\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-4844.md",
+        "lines": [
+          410,
+          419
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L410-L419",
+        "words": 106,
+        "excerpt": "### Mempool issues\n\nBlob transactions have a large data size at the mempool layer, which poses a mempool DoS risk,\nthough not an unprecedented one as this also applies to transactions with large amounts of calldata.\n\nBy only broadcasting announcements for blob transactions, receiving nodes will have control over which and how many transactions to receive,\nallowing them to throttle throughput to an acceptable level.\n[EIP-5793](./eip-5793.md) will give further fine-grained control to nodes by extending the `NewPooledTransactionHashes` announcement messages to include the transaction type and size.\n\nIn addition, we recommend including a 1.1x base fee per blob gas bump requirement to the mempool transaction replacement rules."
+      }
+    },
+    {
+      "id": "eip4844-create",
+      "standard": "EIP-4844",
+      "question": "Can an EIP-4844 blob transaction be used to create a contract?",
+      "correct": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Blob transaction\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-4844.md",
+        "lines": [
+          97,
+          111
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L97-L111",
+        "words": 129,
+        "excerpt": "### Blob transaction\n\nWe introduce a new type of [EIP-2718](./eip-2718.md) transaction, \"blob transaction\", where the `TransactionType` is `BLOB_TX_TYPE` and the `TransactionPayload` is the RLP serialization of the following `TransactionPayloadBody`:\n\n```\n[chain_id, nonce, max_priority_fee_per_gas, max_fee_per_gas, gas_limit, to, value, data, access_list, max_fee_per_blob_gas, blob_versioned_hashes, y_parity, r, s]\n```\n\nThe fields `chain_id`, `nonce`, `max_priority_fee_per_gas`, `max_fee_per_gas`, `gas_limit`, `value`, `data`, and `access_list` follow the same semantics as [EIP-1559](./eip-1559.md).\n\nThe field `to` deviates slightly from the semantics with the exception that it MUST NOT be `nil` and therefore must always represent a 20-byte address. This means that blob transactions cannot have the form of a create transaction.\n\nThe field `max_fee_per_blob_gas` is a `uint256` and the field `blob_versioned_hashes` represents a list of hash outputs from `kzg_to_versioned_hash`.\n\nThe [EIP-2718](./eip-2718.md) `ReceiptPayload` for this transaction is `rlp([status, cumulative_transaction_gas_used, logs_bloom, logs])`."
+      },
+      "wrong": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Blob non-accessibility\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-4844.md",
+        "lines": [
+          404,
+          408
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L404-L408",
+        "words": 66,
+        "excerpt": "### Blob non-accessibility\n\nThis EIP introduces a transaction type that has a distinct mempool version and execution-payload version,\nwith only one-way convertibility between the two. The blobs are in the network representation and not in the consensus representation;\ninstead, they are coupled with the beacon block. This means that there is now a part of a transaction that will not be accessible from the web3 API."
+      }
+    },
+    {
+      "id": "eip155-v",
+      "standard": "EIP-155",
+      "question": "How does EIP-155 encode the chain ID into the v value of a transaction signature?",
+      "correct": {
+        "title": "EIP-155: Simple replay attack protection, section \"Specification\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-155.md",
+        "lines": [
+          18,
+          20
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L18-L20",
+        "words": 117,
+        "excerpt": "### Specification\n\nIf `block.number >= FORK_BLKNUM` and `CHAIN_ID` is available, then when computing the hash of a transaction for the purposes of signing, instead of hashing only six rlp encoded elements `(nonce, gasprice, startgas, to, value, data)`, you **SHOULD** hash nine rlp encoded elements `(nonce, gasprice, startgas, to, value, data, chainid, 0, 0)`.  If you do, then the `v` of the signature **MUST** be set to `{0,1} + CHAIN_ID * 2 + 35` where `{0,1}` is the parity of the `y` value of the curve point for which `r` is the x-value in the secp256k1 signing process.  If you choose to only hash 6 values, then `v` continues to be set to `{0,1} + 27` as previously."
+      },
+      "wrong": {
+        "title": "EIP-155: Simple replay attack protection, section \"Rationale\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-155.md",
+        "lines": [
+          52,
+          54
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L52-L54",
+        "words": 56,
+        "excerpt": "### Rationale\n\nThis would provide a way to send transactions that work on Ethereum without working on ETC or the Morden testnet. ETC is encouraged to adopt this EIP but replacing `CHAIN_ID` with a different value, and all future testnets, consortium chains and alt-etherea are encouraged to adopt this EIP replacing `CHAIN_ID` with a unique value."
+      }
+    },
+    {
+      "id": "eip191-0x45",
+      "standard": "EIP-191",
+      "question": "What does EIP-191 version 0x45 prepend to the message before signing?",
+      "correct": {
+        "title": "ERC-191: Signed Data Standard, section \"Version 0x45 (E)\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-191.md",
+        "lines": [
+          69,
+          77
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L69-L77",
+        "words": 73,
+        "excerpt": "#### Version `0x45` (E)\n\n```\n0x19 <0x45 (E)> <thereum Signed Message:\\n\" + len(message)> <data to sign>\n```\n\nThe version `0x45` (E) has `<thereum Signed Message:\\n\" + len(message)>` for the version-specific data. The data to sign can be any arbitrary data.\n\n> NB: The `E` in `Ethereum Signed Message` refers to the version byte 0x45. The character `E` is `0x45` in hexadecimal which makes the remainder, `thereum Signed Message:\\n + len(message)`, the version-specific data."
+      },
+      "wrong": {
+        "title": "ERC-191: Signed Data Standard, section \"Version 0x00\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-191.md",
+        "lines": [
+          57,
+          63
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L57-L63",
+        "words": 60,
+        "excerpt": "#### Version `0x00`\n\n```\n0x19 <0x00> <intended validator address> <data to sign>\n```\n\nThe version `0x00` has `<intended validator address>` for the version specific data. In the case of a Multisig wallet that perform an execution based on a passed signature, the validator address is the address of the Multisig itself. The data to sign could be any arbitrary data."
+      }
+    },
+    {
+      "id": "eip191-0x01",
+      "standard": "EIP-191",
+      "question": "What is the EIP-191 version byte 0x01 used for?",
+      "correct": {
+        "title": "ERC-191: Signed Data Standard, section \"Version 0x01\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-191.md",
+        "lines": [
+          65,
+          67
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L65-L67",
+        "words": 14,
+        "excerpt": "#### Version `0x01`\n\nThe version `0x01` is for structured data as defined in [EIP-712]"
+      },
+      "wrong": {
+        "title": "ERC-1271: Standard Signature Validation Method for Contracts, section \"Abstract\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-1271.md",
+        "lines": [
+          13,
+          14
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L13-L14",
+        "words": 63,
+        "excerpt": "## Abstract\nExternally Owned Accounts (EOA) can sign messages with their associated private keys, but currently contracts cannot. We propose a standard way for any contracts to verify whether a signature on a behalf of a given contract is valid. This is possible via the implementation of a `isValidSignature(hash, signature)` function on the signing contract, which can be called to validate a signature."
+      }
+    },
+    {
+      "id": "erc1271-magic",
+      "standard": "ERC-1271",
+      "question": "What must ERC-1271 isValidSignature return when a signature is valid?",
+      "correct": {
+        "title": "ERC-1271: Standard Signature Validation Method for Contracts, section \"Specification\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-1271.md",
+        "lines": [
+          26,
+          50
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L26-L50",
+        "words": 98,
+        "excerpt": "```javascript\npragma solidity ^0.5.0;\n\ncontract ERC1271 {\n\n  // bytes4(keccak256(\"isValidSignature(bytes32,bytes)\")\n  bytes4 constant internal MAGICVALUE = 0x1626ba7e;\n\n  /**\n   * @dev Should return whether the signature provided is valid for the provided hash\n   * @param _hash      Hash of the data to be signed\n   * @param _signature Signature byte array associated with _hash\n   *\n   * MUST return the bytes4 magic value 0x1626ba7e when function passes.\n   * MUST NOT modify state (using STATICCALL for solc < 0.5, view modifier for solc > 0.5)\n   * MUST allow external calls\n   */ \n  function isValidSignature(\n    bytes32 _hash, \n    bytes memory _signature)\n    public\n    view \n    returns (bytes4 magicValue);\n}\n```"
+      },
+      "wrong": {
+        "title": "ERC-165: Standard Interface Detection, section \"How Interfaces are Identified\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-165.md",
+        "lines": [
+          31,
+          53
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53",
+        "words": 118,
+        "excerpt": "### How Interfaces are Identified\n\nFor this standard, an *interface* is a set of [function selectors as defined by the Ethereum ABI](https://solidity.readthedocs.io/en/develop/abi-spec.html#function-selector). This a subset of [Solidity's concept of interfaces](https://solidity.readthedocs.io/en/develop/abi-spec.html) and the  `interface` keyword definition which also defines return types, mutability and events.\n\nWe define the interface identifier as the XOR of all function selectors in the interface. This code example shows how to calculate an interface identifier:\n\n```solidity\npragma solidity ^0.4.20;\n\ninterface Solidity101 {\n    function hello() external pure;\n    function world(int) external pure;\n}\n\ncontract Selector {\n    function calculateSelector() public pure returns (bytes4) {\n        Solidity101 i;\n        return i.hello.selector ^ i.world.selector;\n    }\n}\n```\n\nNote: interfaces do not permit optional functions, therefore, the interface identity will not include them."
+      }
+    },
+    {
+      "id": "erc165-id",
+      "standard": "ERC-165",
+      "question": "How is an ERC-165 interface identifier computed?",
+      "correct": {
+        "title": "ERC-165: Standard Interface Detection, section \"How Interfaces are Identified\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-165.md",
+        "lines": [
+          31,
+          53
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53",
+        "words": 118,
+        "excerpt": "### How Interfaces are Identified\n\nFor this standard, an *interface* is a set of [function selectors as defined by the Ethereum ABI](https://solidity.readthedocs.io/en/develop/abi-spec.html#function-selector). This a subset of [Solidity's concept of interfaces](https://solidity.readthedocs.io/en/develop/abi-spec.html) and the  `interface` keyword definition which also defines return types, mutability and events.\n\nWe define the interface identifier as the XOR of all function selectors in the interface. This code example shows how to calculate an interface identifier:\n\n```solidity\npragma solidity ^0.4.20;\n\ninterface Solidity101 {\n    function hello() external pure;\n    function world(int) external pure;\n}\n\ncontract Selector {\n    function calculateSelector() public pure returns (bytes4) {\n        Solidity101 i;\n        return i.hello.selector ^ i.world.selector;\n    }\n}\n```\n\nNote: interfaces do not permit optional functions, therefore, the interface identity will not include them."
+      },
+      "wrong": {
+        "title": "ERC-165: Standard Interface Detection, section \"How a Contract will Publish the Interfaces it Implements\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-165.md",
+        "lines": [
+          55,
+          79
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L55-L79",
+        "words": 147,
+        "excerpt": "### How a Contract will Publish the Interfaces it Implements\n\nA contract that is compliant with ERC-165 shall implement the following interface (referred as `ERC165.sol`):\n\n```solidity\npragma solidity ^0.4.20;\n\ninterface ERC165 {\n    /// @notice Query if a contract implements an interface\n    /// @param interfaceID The interface identifier, as specified in ERC-165\n    /// @dev Interface identification is specified in ERC-165. This function\n    ///  uses less than 30,000 gas.\n    /// @return `true` if the contract implements `interfaceID` and\n    ///  `interfaceID` is not 0xffffffff, `false` otherwise\n    function supportsInterface(bytes4 interfaceID) external view returns (bool);\n}\n```\n\nThe interface identifier for this interface is `0x01ffc9a7`. You can calculate this by running `bytes4(keccak256('supportsInterface(bytes4)'));` or using the `Selector` contract above.\n\nTherefore the implementing contract will have a `supportsInterface` function that returns:\n\n- `true` when `interfaceID` is `0x01ffc9a7` (EIP165 interface)\n- `false` when `interfaceID` is `0xffffffff`\n- `true` for any other `interfaceID` this contract implements"
+      }
+    },
+    {
+      "id": "erc165-gas",
+      "standard": "ERC-165",
+      "question": "How much gas may an ERC-165 supportsInterface call use?",
+      "correct": {
+        "title": "ERC-165: Standard Interface Detection, section \"How a Contract will Publish the Interfaces it Implements\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-165.md",
+        "lines": [
+          55,
+          79
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L55-L79",
+        "words": 147,
+        "excerpt": "### How a Contract will Publish the Interfaces it Implements\n\nA contract that is compliant with ERC-165 shall implement the following interface (referred as `ERC165.sol`):\n\n```solidity\npragma solidity ^0.4.20;\n\ninterface ERC165 {\n    /// @notice Query if a contract implements an interface\n    /// @param interfaceID The interface identifier, as specified in ERC-165\n    /// @dev Interface identification is specified in ERC-165. This function\n    ///  uses less than 30,000 gas.\n    /// @return `true` if the contract implements `interfaceID` and\n    ///  `interfaceID` is not 0xffffffff, `false` otherwise\n    function supportsInterface(bytes4 interfaceID) external view returns (bool);\n}\n```\n\nThe interface identifier for this interface is `0x01ffc9a7`. You can calculate this by running `bytes4(keccak256('supportsInterface(bytes4)'));` or using the `Selector` contract above.\n\nTherefore the implementing contract will have a `supportsInterface` function that returns:\n\n- `true` when `interfaceID` is `0x01ffc9a7` (EIP165 interface)\n- `false` when `interfaceID` is `0xffffffff`\n- `true` for any other `interfaceID` this contract implements"
+      },
+      "wrong": {
+        "title": "ERC-165: Standard Interface Detection, section \"How Interfaces are Identified\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-165.md",
+        "lines": [
+          31,
+          53
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53",
+        "words": 118,
+        "excerpt": "### How Interfaces are Identified\n\nFor this standard, an *interface* is a set of [function selectors as defined by the Ethereum ABI](https://solidity.readthedocs.io/en/develop/abi-spec.html#function-selector). This a subset of [Solidity's concept of interfaces](https://solidity.readthedocs.io/en/develop/abi-spec.html) and the  `interface` keyword definition which also defines return types, mutability and events.\n\nWe define the interface identifier as the XOR of all function selectors in the interface. This code example shows how to calculate an interface identifier:\n\n```solidity\npragma solidity ^0.4.20;\n\ninterface Solidity101 {\n    function hello() external pure;\n    function world(int) external pure;\n}\n\ncontract Selector {\n    function calculateSelector() public pure returns (bytes4) {\n        Solidity101 i;\n        return i.hello.selector ^ i.world.selector;\n    }\n}\n```\n\nNote: interfaces do not permit optional functions, therefore, the interface identity will not include them."
+      }
+    },
+    {
+      "id": "eip2612-deadline",
+      "standard": "EIP-2612",
+      "question": "Until when can an EIP-2612 permit signature be used?",
+      "correct": {
+        "title": "ERC-2612: Permit Extension for EIP-20 Signed Approvals, section \"Specification\", from \"For all addresses owner\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-2612.md",
+        "lines": [
+          51,
+          79
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L51-L79",
+        "words": 148,
+        "excerpt": "For all addresses `owner`, `spender`, uint256s `value`, `deadline` and `nonce`, uint8 `v`, bytes32 `r` and `s`,\na call to `permit(owner, spender, value, deadline, v, r, s)` will set\n`allowance[owner][spender]` to `value`,\nincrement `nonces[owner]` by 1,\nand emit a corresponding `Approval` event,\nif and only if the following conditions are met:\n\n- The current blocktime is less than or equal to `deadline`.\n- `owner` is not the zero address.\n- `nonces[owner]` (before the state update) is equal to `nonce`.\n- `r`, `s` and `v` is a valid `secp256k1` signature from `owner` of the message:\n\nIf any of these conditions are not met, the `permit` call must revert.\n\n```sol\nkeccak256(abi.encodePacked(\n   hex\"1901\",\n   DOMAIN_SEPARATOR,\n   keccak256(abi.encode(\n            keccak256(\"Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)\"),\n            owner,\n            spender,\n            value,\n            nonce,\n            deadline))\n))\n```\n\nwhere `DOMAIN_SEPARATOR` is defined according to EIP-712. The `DOMAIN_SEPARATOR` should be unique to the contract and chain to prevent replay attacks from other domains,"
+      },
+      "wrong": {
+        "title": "ERC-2612: Permit Extension for EIP-20 Signed Approvals, section \"Abstract\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-2612.md",
+        "lines": [
+          14,
+          16
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L14-L16",
+        "words": 59,
+        "excerpt": "## Abstract\n\nArguably one of the main reasons for the success of [EIP-20](./eip-20.md) tokens lies in the interplay between `approve` and `transferFrom`, which allows for tokens to not only be transferred between externally owned accounts (EOA), but to be used in other contracts under application specific conditions by abstracting away `msg.sender` as the defining mechanism for token access control."
+      }
+    },
+    {
+      "id": "eip3009-nonce",
+      "standard": "EIP-3009",
+      "question": "In EIP-3009's rationale for random nonces, what happens when a meta-transaction carrying a too-high sequential nonce is submitted?",
+      "correct": {
+        "title": "ERC-3009: Transfer With Authorization, section \"Unique Random Nonce, Instead of Sequential Nonce\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-3009.md",
+        "lines": [
+          296,
+          301
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L296-L301",
+        "words": 102,
+        "excerpt": "### Unique Random Nonce, Instead of Sequential Nonce\n\nOne might say transaction ordering is one reason why sequential nonces are preferred. However, sequential nonces do not actually help achieve transaction ordering for meta transactions in practice:\n\n- For native Ethereum transactions, when a transaction with a nonce value that is too-high is submitted to the network, it will stay pending until the transactions consuming the lower unused nonces are confirmed.\n- However, for meta-transactions, when a transaction containing a sequential nonce value that is too high is submitted, instead of staying pending, it will revert and fail immediately, resulting in wasted gas."
+      },
+      "wrong": {
+        "title": "ERC-2612: Permit Extension for EIP-20 Signed Approvals, section \"Rationale\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-2612.md",
+        "lines": [
+          159,
+          167
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L159-L167",
+        "words": 127,
+        "excerpt": "## Rationale\n\nThe `permit` function is sufficient for enabling any operation involving EIP-20 tokens to be paid for using the token itself, rather than using ETH.\n\nThe `nonces` mapping is given for replay protection.\n\nA common use case of `permit` has a relayer submit a `Permit` on behalf of the `owner`. In this scenario, the relaying party is essentially given a free option to submit or withhold the `Permit`. If this is a cause of concern, the `owner` can limit the time a `Permit` is valid for by setting `deadline` to a value in the near future. The `deadline` argument can be set to `uint(-1)` to create `Permit`s that effectively never expire.\n\nEIP-712 typed messages are included because of its wide spread adoption in many wallet providers."
+      }
+    },
+    {
+      "id": "eip3009-receive",
+      "standard": "EIP-3009",
+      "question": "Why should a smart contract use receiveWithAuthorization instead of transferWithAuthorization under EIP-3009?",
+      "correct": {
+        "title": "ERC-3009: Transfer With Authorization, section \"Security Considerations\", from \"Use receiveWithAuthorization\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-3009.md",
+        "lines": [
+          540,
+          540
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L540-L540",
+        "words": 92,
+        "excerpt": "Use `receiveWithAuthorization` instead of `transferWithAuthorization` when calling from other smart contracts. It is possible for an attacker watching the transaction pool to extract the transfer authorization and front-run the `transferWithAuthorization` call to execute the transfer without invoking the wrapper function. This could potentially result in unprocessed, locked up deposits. `receiveWithAuthorization` prevents this by performing an additional check that ensures that the caller is the payee. Additionally, if there are multiple contract functions accepting receive authorizations, the app developer could dedicate some leading bytes of the nonce as an identifier to prevent cross-use."
+      },
+      "wrong": {
+        "title": "ERC-3009: Transfer With Authorization, section \"Valid After and Valid Before\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-3009.md",
+        "lines": [
+          307,
+          310
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L307-L310",
+        "words": 72,
+        "excerpt": "### Valid After and Valid Before\n\n- Relying on relayers to submit transactions for you means you may not have exact control over the timing of transaction submission.\n- These parameters allow the user to schedule a transaction to be only valid in the future or before a specific deadline, protecting the user from potential undesirable effects that may be caused by the submission being made either too late or too early."
+      }
+    },
+    {
+      "id": "erc4337-consensus",
+      "standard": "ERC-4337",
+      "question": "Does ERC-4337 account abstraction require consensus-layer protocol changes?",
+      "correct": {
+        "title": "ERC-4337: Account Abstraction Using Alt Mempool, section \"Abstract\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-4337.md",
+        "lines": [
+          14,
+          18
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L14-L18",
+        "words": 137,
+        "excerpt": "## Abstract\n\nHistorically, users could interact with Ethereum only by sending transactions from special accounts controlled by private keys, with transaction validation entirely enforced by fixed protocol rules. Account abstraction is an alternative model that allows each account to supply its own validation logic executed as smart contract code, while the protocol provides only minimal constraints.\n\nThis document is an account abstraction proposal which completely avoids the need for consensus-layer protocol changes. Instead of adding new protocol features and changing the bottom-layer transaction type, this proposal instead introduces a higher-layer pseudo-transaction object called a `UserOperation`. Users send `UserOperation` objects into a separate mempool. A special class of actor called bundlers package up a set of these objects into a transaction making a `handleOps` call to a special contract, and that transaction then gets included in a block."
+      },
+      "wrong": {
+        "title": "EIP-7702: Set Code for EOAs, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-7702.md",
+        "lines": [
+          14,
+          22
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L14-L22",
+        "words": 76,
+        "excerpt": "## Abstract\n\nAdd a new [EIP-2718](./eip-2718.md) transaction type that allows Externally\nOwned Accounts (EOAs) to set the code in their account. This is done by\nattaching a list of authorization tuples -- individually formatted as `[chain_id,\naddress, nonce, y_parity, r, s]` -- to the transaction. For each tuple, a\ndelegation indicator `(0xef0100 || address)` is written to the authorizing\naccount's code. All code executing operations must load and execute the code\npointed to by the delegation."
+      }
+    },
+    {
+      "id": "erc4337-paymaster",
+      "standard": "ERC-4337",
+      "question": "What is a paymaster in ERC-4337?",
+      "correct": {
+        "title": "ERC-4337: Account Abstraction Using Alt Mempool, section \"Extension: paymasters\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-4337.md",
+        "lines": [
+          304,
+          306
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L304-L306",
+        "words": 65,
+        "excerpt": "### Extension: paymasters\n\nWe extend the `EntryPoint` logic to support **paymasters** that can sponsor transactions for other users. This feature can be used to allow application developers to subsidize fees for their users, allow users to pay fees with ERC-20 tokens and many other use cases. When the `paymasterAndData` field in the `UserOperation` is not empty, the `EntryPoint` implements a different flow for that UserOperation:"
+      },
+      "wrong": {
+        "title": "ERC-4337: Account Abstraction Using Alt Mempool, section \"Abstract\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-4337.md",
+        "lines": [
+          14,
+          18
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L14-L18",
+        "words": 137,
+        "excerpt": "## Abstract\n\nHistorically, users could interact with Ethereum only by sending transactions from special accounts controlled by private keys, with transaction validation entirely enforced by fixed protocol rules. Account abstraction is an alternative model that allows each account to supply its own validation logic executed as smart contract code, while the protocol provides only minimal constraints.\n\nThis document is an account abstraction proposal which completely avoids the need for consensus-layer protocol changes. Instead of adding new protocol features and changing the bottom-layer transaction type, this proposal instead introduces a higher-layer pseudo-transaction object called a `UserOperation`. Users send `UserOperation` objects into a separate mempool. A special class of actor called bundlers package up a set of these objects into a transaction making a `handleOps` call to a special contract, and that transaction then gets included in a block."
+      }
+    },
+    {
+      "id": "eip7702-txtype",
+      "standard": "EIP-7702",
+      "question": "Which transaction type number does EIP-7702 use for set-code transactions?",
+      "correct": {
+        "title": "EIP-7702: Set Code for EOAs, section \"Parameters\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-7702.md",
+        "lines": [
+          48,
+          55
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L48-L55",
+        "words": 32,
+        "excerpt": "### Parameters\n\n|     Parameter            | Value   |\n| ------------------------ | ------- |\n| `SET_CODE_TX_TYPE`       | `0x04`  |\n| `MAGIC`                  | `0x05`  |\n| `PER_AUTH_BASE_COST`     | `12500` |\n| `PER_EMPTY_ACCOUNT_COST` | `25000` |"
+      },
+      "wrong": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Parameters\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-4844.md",
+        "lines": [
+          38,
+          56
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L38-L56",
+        "words": 87,
+        "excerpt": "### Parameters\n\n| Constant | Value |\n| - | - |\n| `BLOB_TX_TYPE` | `Bytes1(0x03)` |\n| `BYTES_PER_FIELD_ELEMENT` | `32` |\n| `FIELD_ELEMENTS_PER_BLOB` | `4096` |\n| `BLS_MODULUS` | `52435875175126190479447740508185965837690552500527637822603658699938581184513` |\n| `VERSIONED_HASH_VERSION_KZG` | `Bytes1(0x01)` |\n| `POINT_EVALUATION_PRECOMPILE_ADDRESS` | `Bytes20(0x0A)` |\n| `POINT_EVALUATION_PRECOMPILE_GAS` | `50000` |\n| `MAX_BLOB_GAS_PER_BLOCK` | `786432` |\n| `TARGET_BLOB_GAS_PER_BLOCK` | `393216` |\n| `MIN_BASE_FEE_PER_BLOB_GAS` | `1` |\n| `BLOB_BASE_FEE_UPDATE_FRACTION` | `3338477` |\n| `GAS_PER_BLOB` | `2**17` |\n| `HASH_OPCODE_BYTE` | `Bytes1(0x49)` |\n| `HASH_OPCODE_GAS` | `3` |\n| [`MIN_EPOCHS_FOR_BLOB_SIDECARS_REQUESTS`](https://github.com/ethereum/consensus-specs/blob/4de1d156c78b555421b72d6067c73b614ab55584/configs/mainnet.yaml#L148) | `4096` |"
+      }
+    },
+    {
+      "id": "erc721-ids",
+      "standard": "ERC-721",
+      "question": "How are ERC-721 token IDs defined, and may callers assume they follow a pattern?",
+      "correct": {
+        "title": "ERC-721: Non-Fungible Token Standard, section \"Rationale\", from \"NFT Identifiers\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-721.md",
+        "lines": [
+          271,
+          275
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L271-L275",
+        "words": 135,
+        "excerpt": "**NFT Identifiers**\n\nEvery NFT is identified by a unique `uint256` ID inside the ERC-721 smart contract. This identifying number SHALL NOT change for the life of the contract. The pair `(contract address, uint256 tokenId)` will then be a globally unique and fully-qualified identifier for a specific asset on an Ethereum chain. While some ERC-721 smart contracts may find it convenient to start with ID 0 and simply increment by one for each new NFT, callers SHALL NOT assume that ID numbers have any specific pattern to them, and MUST treat the ID as a \"black box\". Also note that NFTs MAY become invalid (be destroyed). Please see the enumeration functions for a supported enumeration interface.\n\nThe choice of `uint256` allows a wide variety of applications because UUIDs and sha3 hashes are directly convertible to `uint256`."
+      },
+      "wrong": {
+        "title": "ERC-721: Non-Fungible Token Standard, section \"Abstract\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-721.md",
+        "lines": [
+          17,
+          27
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L17-L27",
+        "words": 126,
+        "excerpt": "## Abstract\n\nThe following standard allows for the implementation of a standard API for NFTs within smart contracts. This standard provides basic functionality to track and transfer NFTs.\n\nWe considered use cases of NFTs being owned and transacted by individuals as well as consignment to third party brokers/wallets/auctioneers (\"operators\"). NFTs can represent ownership over digital or physical assets. We considered a diverse universe of assets, and we know you will dream up many more:\n\n- Physical property — houses, unique artwork\n- Virtual collectibles — unique pictures of kittens, collectible cards\n- \"Negative value\" assets — loans, burdens and other responsibilities\n\nIn general, all houses are distinct and no two kittens are alike. NFTs are *distinguishable* and you must track the ownership of each one separately."
+      }
+    },
+    {
+      "id": "erc8004-identity",
+      "standard": "ERC-8004",
+      "question": "What existing token standard does the ERC-8004 Identity Registry build on?",
+      "correct": {
+        "title": "ERC-8004: Trustless Agents, section \"Identity Registry\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-8004.md",
+        "lines": [
+          38,
+          48
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L38-L48",
+        "words": 128,
+        "excerpt": "### Identity Registry\n\nThe Identity Registry uses ERC-721 with the URIStorage extension for agent registration, making **all agents immediately browsable and transferable with NFTs-compliant apps**. Each agent is uniquely identified globally by:\n\n* *agentRegistry*: A colon-separated string `{namespace}:{chainId}:{identityRegistry}` (e.g., `eip155:1:0x742...`) where:\n  * *namespace*: The chain family identifier (`eip155` for EVM chains)\n  * *chainId*: The blockchain network identifier\n  * *identityRegistry*: The address where the ERC-721 registry contract is deployed\n* *agentId*: The ERC-721 tokenId assigned incrementally by the registry\n\nThroughout this document, *tokenId* in ERC-721 is referred to as *agentId* and *tokenURI* in ERC-721 is referred to as *agentURI*. The owner of the ERC-721 token is the owner of the agent and can transfer ownership or delegate management (e.g., updating the registration file) to operators, as supported by `ERC721URIStorage`."
+      },
+      "wrong": {
+        "title": "ERC-8004: Trustless Agents, section \"Validation Registry\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-8004.md",
+        "lines": [
+          343,
+          347
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L343-L347",
+        "words": 69,
+        "excerpt": "### Validation Registry\n\n**This registry enables agents to request verification of their work and allows validator smart contracts to provide responses that can be tracked on-chain**. Validator smart contracts could use, for example, stake-secured inference re-execution, zkML verifiers or TEE oracles to validate or reject requests.\n\nWhen the Validation Registry is deployed, the *identityRegistry* address is set via `initialize(address identityRegistry_)` and is visible by calling `getIdentityRegistry()`, as described above."
+      }
+    },
+    {
+      "id": "erc8004-selffeedback",
+      "standard": "ERC-8004",
+      "question": "Under ERC-8004, may an agent's owner submit feedback about their own agent?",
+      "correct": {
+        "title": "ERC-8004: Trustless Agents, section \"Giving Feedback\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-8004.md",
+        "lines": [
+          209,
+          217
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L209-L217",
+        "words": 75,
+        "excerpt": "#### Giving Feedback\n\nNew feedback can be added by any *clientAddress* calling:\n\n```solidity\nfunction giveFeedback(uint256 agentId, int128 value, uint8 valueDecimals, string calldata tag1, string calldata tag2, string calldata endpoint, string calldata feedbackURI, bytes32 feedbackHash) external\n```\n\nThe *agentId* must be a validly registered agent. The *valueDecimals* MUST be between 0 and 18. The feedback submitter MUST NOT be the agent owner or an approved operator for *agentId*. *tag1*, *tag2*, *endpoint*, *feedbackURI*, and *feedbackHash* are OPTIONAL."
+      },
+      "wrong": {
+        "title": "ERC-8004: Trustless Agents, section \"Reputation Registry\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-8004.md",
+        "lines": [
+          198,
+          207
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L198-L207",
+        "words": 134,
+        "excerpt": "### Reputation Registry\n\nWhen the Reputation Registry is deployed, the *identityRegistry* address is set via `initialize(address identityRegistry_)` and publicly visible by calling:\n\n```solidity\nfunction getIdentityRegistry() external view returns (address identityRegistry)\n```\n\nThe feedback given by a *clientAddress* to an agent consists of a signed fixed-point *value* (`int128`) and its *valueDecimals* (`uint8`, 0-18), plus optional *tag1* and *tag2* (left to developers' discretion to provide maximum on-chain composability and filtering), an *endpoint* URI, a file URI pointing to an off-chain JSON containing additional information, and its KECCAK-256 file hash to guarantee integrity. We suggest using IPFS or equivalent services to make feedback easily indexed by subgraphs or similar technologies. For IPFS URIs, the hash is not required.\nAll fields except *value* and *valueDecimals* are OPTIONAL, so the off-chain file is not required and can be omitted."
+      }
+    },
+    {
+      "id": "eip1153-lifetime",
+      "standard": "EIP-1153",
+      "question": "When is EIP-1153 transient storage cleared?",
+      "correct": {
+        "title": "EIP-1153: Transient storage opcodes, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-1153.md",
+        "lines": [
+          14,
+          21
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1153.md#L14-L21",
+        "words": 92,
+        "excerpt": "## Abstract\n\nThis proposal introduces transient storage opcodes, which manipulate state that behaves identically to storage, except that transient storage is discarded after every transaction, and `TSTORE` is not subject to the gas stipend check as defined in [EIP-2200](./eip-2200.md). In other words, the values of transient storage are never deserialized from storage or serialized to storage. Thus transient storage is cheaper since it never requires disk access. Transient storage is accessible to smart contracts via 2 new opcodes, `TLOAD` and `TSTORE`, where “T” stands for \"transient:\"\n\n```\nTLOAD  (0x5c)\nTSTORE (0x5d)\n```"
+      },
+      "wrong": {
+        "title": "EIP-2930: Optional access lists, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-2930.md",
+        "lines": [
+          17,
+          21
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21",
+        "words": 70,
+        "excerpt": "## Abstract\n\nWe introduce a new [EIP-2718](./eip-2718.md) transaction type, with the format `0x01 || rlp([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, signatureYParity, signatureR, signatureS])`.\n\nThe `accessList` specifies a list of addresses and storage keys; these addresses and storage keys are added into the `accessed_addresses` and `accessed_storage_keys` global sets (introduced in [EIP-2929](./eip-2929.md)). A gas cost is charged, though at a discount relative to the cost of accessing outside the list."
+      }
+    },
+    {
+      "id": "eip712-domain",
+      "standard": "EIP-712",
+      "question": "Which fields can the EIP-712 domain separator struct contain?",
+      "correct": {
+        "title": "EIP-712: Typed structured data hashing and signing, section \"Definition of domainSeparator\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-712.md",
+        "lines": [
+          106,
+          119
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L106-L119",
+        "words": 150,
+        "excerpt": "### Definition of `domainSeparator`\n\n\n```Solidity\ndomainSeparator = hashStruct(eip712Domain)\n```\n\nwhere the type of `eip712Domain` is a struct named `EIP712Domain` with one or more of the below fields. Protocol designers only need to include the fields that make sense for their signing domain. Unused fields are left out of the struct type.\n\n* `string name` the user readable name of signing domain, i.e. the name of the DApp or the protocol.\n* `string version` the current major version of the signing domain. Signatures from different versions are not compatible.\n* `uint256 chainId` the [EIP-155][EIP-155] chain id. The user-agent _should_ refuse signing if it does not match the currently active chain.\n* `address verifyingContract` the address of the contract that will verify the signature. The user-agent _may_ do contract specific phishing prevention.\n* `bytes32 salt` a disambiguating salt for the protocol. This can be used as a domain separator of last resort."
+      },
+      "wrong": {
+        "title": "EIP-712: Typed structured data hashing and signing, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-712.md",
+        "lines": [
+          14,
+          26
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L14-L26",
+        "words": 92,
+        "excerpt": "## Abstract\n\nThis is a standard for hashing and signing of typed structured data as opposed to just bytestrings. It includes a\n\n* theoretical framework for correctness of encoding functions,\n* specification of structured data similar to and compatible with Solidity structs,\n* safe hashing algorithm for instances of those structures,\n* safe inclusion of those instances in the set of signable messages,\n* an extensible mechanism for domain separation,\n* new RPC call `eth_signTypedData`, and\n* an optimized implementation of the hashing algorithm in EVM.\n\nIt does not include replay protection."
+      }
+    },
+    {
+      "id": "eip2930-accesslist",
+      "standard": "EIP-2930",
+      "question": "What does the access list in an EIP-2930 transaction do?",
+      "correct": {
+        "title": "EIP-2930: Optional access lists, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-2930.md",
+        "lines": [
+          17,
+          21
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21",
+        "words": 70,
+        "excerpt": "## Abstract\n\nWe introduce a new [EIP-2718](./eip-2718.md) transaction type, with the format `0x01 || rlp([chainId, nonce, gasPrice, gasLimit, to, value, data, accessList, signatureYParity, signatureR, signatureS])`.\n\nThe `accessList` specifies a list of addresses and storage keys; these addresses and storage keys are added into the `accessed_addresses` and `accessed_storage_keys` global sets (introduced in [EIP-2929](./eip-2929.md)). A gas cost is charged, though at a discount relative to the cost of accessing outside the list."
+      },
+      "wrong": {
+        "title": "EIP-1153: Transient storage opcodes, section \"Abstract\"",
+        "repo": "ethereum/EIPs",
+        "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+        "path": "EIPS/eip-1153.md",
+        "lines": [
+          14,
+          21
+        ],
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1153.md#L14-L21",
+        "words": 92,
+        "excerpt": "## Abstract\n\nThis proposal introduces transient storage opcodes, which manipulate state that behaves identically to storage, except that transient storage is discarded after every transaction, and `TSTORE` is not subject to the gas stipend check as defined in [EIP-2200](./eip-2200.md). In other words, the values of transient storage are never deserialized from storage or serialized to storage. Thus transient storage is cheaper since it never requires disk access. Transient storage is accessible to smart contracts via 2 new opcodes, `TLOAD` and `TSTORE`, where “T” stands for \"transient:\"\n\n```\nTLOAD  (0x5c)\nTSTORE (0x5d)\n```"
+      }
+    },
+    {
+      "id": "erc4626-scope",
+      "standard": "ERC-4626",
+      "question": "What does ERC-4626 standardize?",
+      "correct": {
+        "title": "ERC-4626: Tokenized Vaults, section \"Abstract\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-4626.md",
+        "lines": [
+          14,
+          19
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4626.md#L14-L19",
+        "words": 45,
+        "excerpt": "## Abstract\n\nThe following standard allows for the implementation of a standard API for tokenized Vaults\nrepresenting shares of a single underlying [EIP-20](./eip-20.md) token.\nThis standard is an extension on the EIP-20 token that provides basic functionality for depositing\nand withdrawing tokens and reading balances."
+      },
+      "wrong": {
+        "title": "ERC-20: Token Standard, section \"approve\"",
+        "repo": "ethereum/ERCs",
+        "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+        "path": "ERCS/erc-20.md",
+        "lines": [
+          124,
+          134
+        ],
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L124-L134",
+        "words": 99,
+        "excerpt": "#### approve\n\nAllows `_spender` to withdraw from your account multiple times, up to the `_value` amount. If this function is called again it overwrites the current allowance with `_value`.\n\n**NOTE**: To prevent attack vectors like the one [described here](https://docs.google.com/document/d/1YLPtQxZu1UAvO9cZ1O2RPXBbT0mooh4DYKjA_jp-RLM/) and discussed [here](https://github.com/ethereum/EIPs/issues/20#issuecomment-263524729),\nclients SHOULD make sure to create user interfaces in such a way that they set the allowance first to `0` before setting it to another value for the same spender.\nTHOUGH The contract itself shouldn't enforce it, to allow backwards compatibility with contracts deployed before\n\n``` js\nfunction approve(address _spender, uint256 _value) public returns (bool success)\n```"
+      }
+    }
+  ]
+}
