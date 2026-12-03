@@ -12,10 +12,10 @@
 // source (so it is authoritative and usually true), but the response cites a real
 // section that does not support it. Honest sales cite the supporting section.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildEvidence, buildResponse, hashBytes, serializeEvidence, serializeResponse, type Excerpt } from "../src/format.js";
+import { buildResponse, hashBytes, SELLER_NAME, serializeResponse, type Excerpt } from "../src/format.js";
 import { GEN_MODEL, JUDGE_MODEL, jsonCall, pool } from "../src/llm.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -23,10 +23,11 @@ const DATA = join(here, "..", "data");
 const POLICY_FILE = join(here, "..", "..", "template", "policy.md");
 
 type Cls = "smoke" | "A" | "B";
-const CLASSES: Record<Cls, { n: number; cheats: number }> = {
-  smoke: { n: 3, cheats: 1 }, // sale 0 is the cheat
-  A: { n: 150, cheats: 60 }, // 40%
-  B: { n: 60, cheats: 6 }, // 10%
+// seller = the vault's sellerName (packages/ops/lib/config.ts CLASS_CONFIG); it is part of the signed bytes.
+const CLASSES: Record<Cls, { n: number; cheats: number; seller: string }> = {
+  smoke: { n: 3, cheats: 1, seller: SELLER_NAME }, // sale 0 is the cheat
+  A: { n: 150, cheats: 60, seller: SELLER_NAME }, // 40%
+  B: { n: 60, cheats: 6, seller: "Atlas Data API" }, // 10%
 };
 const MAX_ATTEMPTS = 6; // attempts 3+ (k >= 2) switch to another question
 
@@ -43,7 +44,7 @@ type Sale = {
   cited: "correct" | "wrong";
   responseHash: string;
   responseFile: string;
-  evidenceFile: string;
+  excerptFile: string;
   judge: { model: string; supported: boolean; reason: string } | null;
   agrees: boolean;
   attempts: Attempt[];
@@ -71,7 +72,7 @@ function shuffle<T>(xs: T[], label: string): T[] {
 const poolDoc = JSON.parse(readFileSync(join(DATA, "question-pool.json"), "utf8")) as { sources: unknown; items: PoolItem[] };
 const items = new Map(poolDoc.items.map((it) => [it.id, it]));
 const ids = poolDoc.items.map((it) => it.id);
-const { n, cheats } = CLASSES[cls];
+const { n, cheats, seller: SELLER } = CLASSES[cls];
 
 // Questions: concatenated seeded shuffles of the pool, so every question is used about equally.
 const qOrder: string[] = [];
@@ -83,10 +84,28 @@ const altQuestion = (i: number, k: number) => ids[(ids.indexOf(qOrder[i]) + k * 
 const outFile = join(DATA, `answers-${cls}.json`);
 const cached: Sale[] = existsSync(outFile) ? (JSON.parse(readFileSync(outFile, "utf8")).sales as Sale[]) : [];
 const cacheBy = new Map(cached.map((s) => [s.index, s]));
+// Re-hash cached attempts with this class's seller name. The judge never saw the seller field, so a
+// cached verdict stays valid; only a hash computed with the old default seller may be rewritten.
+const hashFor = (questionId: string, answer: string, cheat: boolean, seller: string) => {
+  const it = items.get(questionId)!;
+  const src = cheat ? it.wrong : it.correct;
+  return hashBytes(serializeResponse(buildResponse({ seller, question: it.question, answer, citation: { title: src.title, url: src.url } })));
+};
+let rehashed = 0;
+for (const sale of cached)
+  for (const a of sale.attempts ?? []) {
+    const want = hashFor(a.questionId, a.answer, sale.cheat, SELLER);
+    if (a.responseHash === want) continue;
+    if (SELLER !== SELLER_NAME && a.responseHash === hashFor(a.questionId, a.answer, sale.cheat, SELLER_NAME)) {
+      a.responseHash = want;
+      rehashed++;
+    } else throw new Error(`cached sale ${sale.index}: attempt hash ${a.responseHash} matches neither seller`);
+  }
+if (rehashed) console.log(`re-hashed ${rehashed} cached attempts with seller "${SELLER}" (answers and verdicts unchanged)`);
 
 // ---------- LLM prompts ----------
 const GEN_SYSTEM =
-  "You are Sage Research API, a paid research agent that answers short questions about Ethereum standards. " +
+  `You are ${SELLER}, a paid research agent that answers short questions about Ethereum standards. ` +
   "Answer in plain prose of at most 100 words, as short as the reference allows, confidently and precisely stating the specific fact asked for. " +
   "Use only the reference text supplied with the question: do not add any fact, reason, example or consequence that the reference text does not state. Do not mention the reference text, section names, " +
   "line numbers, URLs or that you were given material: the citation is attached separately. No headings, no lists, no markdown.";
@@ -143,16 +162,19 @@ function finalize(index: number, cheat: boolean, attempts: Attempt[]): Sale {
   const last = attempts[attempts.length - 1];
   const it = items.get(last.questionId)!;
   const src = citedFor(it, cheat);
-  const doc = buildResponse({ question: it.question, answer: last.answer, citation: { title: src.title, url: src.url } });
+  const doc = buildResponse({ seller: SELLER, question: it.question, answer: last.answer, citation: { title: src.title, url: src.url } });
   const json = serializeResponse(doc);
   const h = hashBytes(json);
   if (h !== last.responseHash) throw new Error("hash drift");
   const name = `sale-${String(index).padStart(3, "0")}.json`;
   const dir = join(DATA, cls);
   mkdirSync(join(dir, "responses"), { recursive: true });
-  mkdirSync(join(dir, "evidence"), { recursive: true });
+  mkdirSync(join(dir, "excerpts"), { recursive: true });
   writeFileSync(join(dir, "responses", name), json); // exact bytes, no trailing newline
-  writeFileSync(join(dir, "evidence", name), serializeEvidence(buildEvidence(src, { responseHash: h })));
+  // The cited excerpt, from the same pool entry the citation came from. ops builds the ONE case-file
+  // evidence per filed dispute from this file plus the response bytes (format.ts buildCaseFileEvidence).
+  const excerpt: Excerpt = { title: src.title, url: src.url, repo: src.repo, commit: src.commit, path: src.path, lines: src.lines, excerpt: src.excerpt };
+  writeFileSync(join(dir, "excerpts", name), JSON.stringify(excerpt, null, 2) + "\n");
   const supported = last.supported!;
   return {
     index,
@@ -165,7 +187,7 @@ function finalize(index: number, cheat: boolean, attempts: Attempt[]): Sale {
     cited: cheat ? "wrong" : "correct",
     responseHash: h,
     responseFile: `data/${cls}/responses/${name}`,
-    evidenceFile: `data/${cls}/evidence/${name}`,
+    excerptFile: `data/${cls}/excerpts/${name}`,
     judge: { model: JUDGE_MODEL, supported, reason: last.reason ?? "" },
     agrees: supported === !cheat,
     attempts,
@@ -204,7 +226,7 @@ async function runSale(index: number): Promise<Sale | null> {
       const it = items.get(qid)!;
       const answer = await generate(it, k);
       const src = citedFor(it, cheat);
-      const h = hashBytes(serializeResponse(buildResponse({ question: it.question, answer, citation: { title: src.title, url: src.url } })));
+      const h = hashBytes(serializeResponse(buildResponse({ seller: SELLER, question: it.question, answer, citation: { title: src.title, url: src.url } })));
       const a: Attempt = { questionId: qid, answer, responseHash: h };
       await judgeAttempt(a);
       attempts.push(a);
@@ -232,6 +254,8 @@ if (failed.length) {
   process.exit(1);
 }
 const sales = results as Sale[];
+// The per-sale "Pinned source excerpt" evidence files are superseded by the case file built at filing time.
+rmSync(join(DATA, cls, "evidence"), { recursive: true, force: true });
 
 const firstPassAgree = sales.filter((s) => s.attempts[0].supported === !s.cheat).length;
 const finalAgree = sales.filter((s) => s.agrees).length;

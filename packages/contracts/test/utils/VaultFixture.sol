@@ -79,6 +79,7 @@ abstract contract VaultFixture is Test {
 
     function _deploy(BellwetherVault.Config memory c) internal returns (BellwetherVault v) {
         v = new BellwetherVault(c);
+        v.setTemplateId(0); // v0.1 F2: fileDisputes needs a template (0 is a valid registry id)
         delete leaves;
     }
 
@@ -134,10 +135,21 @@ abstract contract VaultFixture is Test {
         if (block.timestamp < t) vm.warp(t);
     }
 
-    function _closeAndFulfil(uint256 word) internal returns (uint256 e) {
-        e = vault.currentEpoch();
+    /// @dev The seller closes the current epoch. v0.1 F7: an early close needs at least k sales, so with
+    ///      fewer it first waits out epochDuration (anyone may close then; the seller still sends it).
+    function _sellerClose() internal {
+        uint256 e = vault.currentEpoch();
+        if (vault.salesCount(e) < vault.k()) {
+            uint256 t = uint256(vault.epochView(e).openedAt) + vault.epochDuration();
+            if (block.timestamp < t) vm.warp(t);
+        }
         vm.prank(seller);
         vault.closeEpoch();
+    }
+
+    function _closeAndFulfil(uint256 word) internal returns (uint256 e) {
+        e = vault.currentEpoch();
+        _sellerClose();
         _warpToVrf(e);
         uint256 req = vault.requestRandomness(e);
         assertTrue(vrf.fulfill(req, word), "fulfil callback failed");

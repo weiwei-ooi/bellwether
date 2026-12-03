@@ -11,10 +11,10 @@ pnpm keys [--network X]                      # create bellwether-keys.env once; 
 forge build && tsx scripts/deploy.ts --refresh-abi   # pin the vault ABI/bytecode the scripts use (abi/)
 tsx scripts/deploy.ts      --network X       # VRF subscription (vrfSubId is immutable) + 3 vaults
 tsx scripts/vrf.ts         --network X       # fund sub to 0.006 ETH, addConsumer x3
-tsx scripts/template.ts    --network X       # register template (policy URI filled), setTemplateId x3
+tsx scripts/template.ts    --network X       # register template (policyURI must equal cids.json), setTemplateId x3
 tsx scripts/fund-fees.ts   --network X       # fee pools (smoke, B), watchdog bond (A), facilitator + seller gas
 tsx scripts/run-class.ts   --network X --class smoke|A|B   # sales -> root -> pins -> close -> (claim) -> VRF
-                                             #   -> sample -> disclose -> fileDisputes -> evidence -> showcase table
+                                             #   -> sample -> disclose -> fileDisputes -> Case file evidence -> showcase table
 tsx scripts/check-case.ts  --network X --class C            # render the filed cases as the court UI does
 tsx scripts/watch.ts       --network X [--loop 300]         # executeRuling/passPeriod, replaceRefused, finalize,
                                                             #   distribute(50), release
@@ -30,3 +30,6 @@ claim, `holdbackEnd`; run-class waits for that (fork: advances time; real networ
 else exits and resumes). The audit-route vaults (smoke, B) use a 15-minute holdback for this reason.
 `commitResponses` takes the epoch id; `disclose` is sent by the seller account (seller- or signer-only).
 The showcase table goes to `docs/showcase.md` for the real network and `state/showcase-fork.md` for the fork.
+Evidence: every filed dispute (primary, or spare via `replaceRefused` in watch.ts) gets exactly ONE item, the
+self-contained "Case file: sale <i> of <n>" (`showcase/src/format.ts` `buildCaseFileEvidence`, built in `lib/flow.ts`
+from the hash-checked response bytes, its excerpt file and the vault's sale record), submitted right after filing.

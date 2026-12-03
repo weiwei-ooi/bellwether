@@ -1,0 +1,12 @@
+{
+  "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Abstract\", from \"There is a base fee per gas\"",
+  "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L19-L23",
+  "repo": "ethereum/EIPs",
+  "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+  "path": "EIPS/eip-1559.md",
+  "lines": [
+    19,
+    23
+  ],
+  "excerpt": "There is a base fee per gas in protocol, which can move up or down each block according to a formula which is a function of gas used in parent block and gas target (block gas limit divided by elasticity multiplier) of parent block.\nThe algorithm results in the base fee per gas increasing when blocks are above the gas target, and decreasing when blocks are below the gas target.\nThe base fee per gas is burned.\nTransactions specify the maximum fee per gas they are willing to give to miners to incentivize them to include their transaction (aka: priority fee).\nTransactions also specify the maximum fee per gas they are willing to pay total (aka: max fee), which covers both the priority fee and the block's network fee per gas (aka: base fee)."
+}

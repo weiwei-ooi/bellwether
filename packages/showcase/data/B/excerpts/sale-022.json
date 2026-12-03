@@ -1,0 +1,12 @@
+{
+  "title": "EIP-7702: Set Code for EOAs, section \"Parameters\"",
+  "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L48-L55",
+  "repo": "ethereum/EIPs",
+  "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+  "path": "EIPS/eip-7702.md",
+  "lines": [
+    48,
+    55
+  ],
+  "excerpt": "### Parameters\n\n|     Parameter            | Value   |\n| ------------------------ | ------- |\n| `SET_CODE_TX_TYPE`       | `0x04`  |\n| `MAGIC`                  | `0x05`  |\n| `PER_AUTH_BASE_COST`     | `12500` |\n| `PER_EMPTY_ACCOUNT_COST` | `25000` |"
+}

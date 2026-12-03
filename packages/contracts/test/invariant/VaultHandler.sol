@@ -93,6 +93,7 @@ contract VaultHandler is Test {
         c.spares = SPARES;
         vault = BellwetherVault(deployCode("BellwetherVault.sol:BellwetherVault", abi.encode(c)));
         usdc.setVault(vault);
+        vault.setTemplateId(0); // v0.1 F2
         for (uint256 i; i < NB; ++i) {
             usdc.mint(buyers[i], 1e12);
         }
@@ -238,8 +239,8 @@ contract VaultHandler is Test {
     function close(uint256 seed) external {
         uint256 e = vault.currentEpoch();
         uint256 n = vault.salesCount(e);
-        if (n > 0 && seed % 2 == 0) {
-            vm.prank(seller);
+        if (n >= K && seed % 2 == 0) {
+            vm.prank(seller); // v0.1 F7: an early close by the seller needs at least k sales
         } else {
             uint256 opened = _ep(e).openedAt;
             if (_now() < opened + EPOCH) vm.warp(opened + EPOCH);
@@ -310,8 +311,16 @@ contract VaultHandler is Test {
             vrf.fulfillRaw(address(vault), uint256(keccak256(abi.encode(seed))) | (1 << 255), w);
             if (_ep(e).wordSet) _bad("foreign fulfilment accepted");
         } else {
+            // v0.1 F8: an epoch that expired while waiting for its word ignores a late fulfilment
+            bool live = _ep(e).status == BellwetherVault.Status.Closed;
+            uint256 pendingBefore = vault.courtPending();
             if (!vrf.fulfill(rs[rs.length - 1], word)) _bad("fulfil callback reverted");
             BellwetherVault.Epoch memory ep = _ep(e);
+            if (!live) {
+                if (ep.wordSet || vault.courtPending() != pendingBefore) _bad("late word on expired epoch used");
+                hits["late word ignored"]++;
+                return;
+            }
             if (!ep.wordSet || ep.word != word) _bad("live fulfilment ignored");
             if (ep.audited) hits["audited"]++;
         }
@@ -326,7 +335,8 @@ contract VaultHandler is Test {
         BellwetherVault.Epoch memory ep = _ep(e);
         bool ok = ep.status == BellwetherVault.Status.Closed && vault.isBuyer(e, buyers[b]) && _now() < ep.holdbackEnd
             && ep.claimant == address(0) && !ep.wordSet;
-        uint256 bond = uint256(K) * arb.cost();
+        uint256 n = vault.salesCount(e);
+        uint256 bond = (n < K ? n : K) * arb.cost(); // v0.1 F4: min(k, n) disputes
         vm.deal(buyers[b], bond);
         vm.prank(buyers[b]);
         try vault.openClaim{value: bond}(e) {
@@ -508,6 +518,28 @@ contract VaultHandler is Test {
             hits["finalize"]++;
         } catch {
             if (ready) _bad("ready finalize reverted");
+        }
+    }
+
+    /// @dev v0.1 F8: the permissionless escape hatch, sometimes after a long warp so both timeouts occur.
+    function expire(uint256 seed, uint256 dt) external {
+        uint256 e = _pick(seed, _any);
+        if (e == type(uint256).max) return;
+        if (dt % 2 == 0) vm.warp(_now() + bound(dt, 0, 40 days));
+        BellwetherVault.Epoch memory ep = _ep(e);
+        bool live = ep.status == BellwetherVault.Status.Closed || ep.status == BellwetherVault.Status.InCourt;
+        bool ok = live
+            && ((ep.sampledAt != 0 && _now() >= uint256(ep.sampledAt) + 30 days)
+                || (!ep.wordSet && _now() >= uint256(ep.holdbackEnd) + 7 days));
+        try vault.expire(e) {
+            if (!ok) _bad("illegal expire accepted");
+            (uint256 l, uint256 d) = vault.harmRate(e);
+            if (l != 1 || d != 1) _bad("expire must be 1/1");
+            finalized[e] = true;
+            allRefused[e] = true; // fail-safe: the seller gets nothing (invariant 8)
+            hits["expire"]++;
+        } catch {
+            if (ok) _bad("legal expire reverted");
         }
     }
 

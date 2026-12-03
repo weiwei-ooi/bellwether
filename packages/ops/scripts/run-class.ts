@@ -9,7 +9,7 @@
 import { decodeEventLog, keccak256, parseAbiItem, toEventSelector, toHex, type Hex } from "viem";
 import { arg, classFromArgs, flag, loadDeployments, networkFromArgs, PRICE } from "../lib/config.js";
 import { asImpersonated, clients, installArbSysStub, coreAbi, disputeRequestAbi, fmtEth, increaseTime, send, sendBatch, sleep, usdcAbi, vaultAbi } from "../lib/chain.js";
-import { context, loadState, proofOf, responseBytes, saveState, signReceipt, submitEvidence, syncFiled, writeShowcase } from "../lib/flow.js";
+import { checkCaseFiles, context, loadState, proofOf, responseBytes, saveState, signReceipt, submitEvidence, syncFiled, writeShowcase } from "../lib/flow.js";
 import { account } from "../lib/keys.js";
 import { pin, pool } from "../lib/pin.js";
 import { verifyIpfs } from "../../showcase/src/ipfs.js";
@@ -49,6 +49,8 @@ console.log(`epoch ${s.epoch}: ${STATUS[(await epoch()).status]}`);
 
 // Every response file must hash to the recorded responseHash (fails fast before any money moves).
 ctx.sales.forEach((sale) => responseBytes(sale));
+// ...and every sale's "Case file" evidence must build (seller name, citation == pinned excerpt).
+checkCaseFiles(ctx);
 
 // ------------------------------------------------------------------ 1. fund buyers (USDC only, no ETH)
 const saleIdx = async (i: number) =>
@@ -300,6 +302,8 @@ done("disclose");
     const r = await send(net, deployer, { ...V, functionName: "fileDisputes", args: [BigInt(s.epoch)] }, "file", `fileDisputes ${cfg.name}`);
     s.steps.file = r.transactionHash;
     await syncFiled(net, s, ctx, r.transactionHash);
+    // The case file goes in right away: the juror may vote early in the evidence period.
+    for (const f of s.filed) await submitEvidence(net, s, f, ctx);
     // Checks: 5-arg DisputeRequest with externalID == disputeID and our templateId; exact cost paid.
     const topic0 = toEventSelector(parseAbiItem("event DisputeRequest(address indexed _arbitrator, uint256 indexed _arbitratorDisputeID, uint256 _externalDisputeID, uint256 _templateId, string _templateUri)"));
     const reqs = r.logs
@@ -328,6 +332,6 @@ done("file");
 
 // ------------------------------------------------------------------ 11. evidence
 for (const f of s.filed) await submitEvidence(net, s, f, ctx);
-console.log(`11. evidence submitted for ${s.filed.filter((f) => f.evidenceTx).length}/${s.filed.length} disputes`);
+console.log(`11. case file evidence submitted for ${s.filed.filter((f) => f.evidenceTx).length}/${s.filed.length} disputes`);
 console.log(`showcase table: ${writeShowcase(net)}`);
 done("evidence");

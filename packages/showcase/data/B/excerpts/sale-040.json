@@ -1,0 +1,12 @@
+{
+  "title": "ERC-191: Signed Data Standard, section \"Version 0x45 (E)\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L69-L77",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-191.md",
+  "lines": [
+    69,
+    77
+  ],
+  "excerpt": "#### Version `0x45` (E)\n\n```\n0x19 <0x45 (E)> <thereum Signed Message:\\n\" + len(message)> <data to sign>\n```\n\nThe version `0x45` (E) has `<thereum Signed Message:\\n\" + len(message)>` for the version-specific data. The data to sign can be any arbitrary data.\n\n> NB: The `E` in `Ethereum Signed Message` refers to the version byte 0x45. The character `E` is `0x45` in hexadecimal which makes the remainder, `thereum Signed Message:\\n + len(message)`, the version-specific data."
+}

@@ -21,7 +21,7 @@ contract BellwetherVaultInvariantTest is Test {
     function setUp() public {
         h = new VaultHandler();
         vault = h.vault();
-        bytes4[] memory sel = new bytes4[](29);
+        bytes4[] memory sel = new bytes4[](30);
         sel[0] = VaultHandler.buy.selector;
         sel[1] = VaultHandler.buy.selector; // weight sales x3
         sel[2] = VaultHandler.buy.selector;
@@ -48,6 +48,7 @@ contract BellwetherVaultInvariantTest is Test {
         for (uint256 i = 23; i < 29; ++i) {
             sel[i] = VaultHandler.advance.selector; // weight lifecycle progress x6
         }
+        sel[29] = VaultHandler.expire.selector; // v0.1 F8
         targetSelector(FuzzSelector({addr: address(h), selectors: sel}));
         targetContract(address(h));
     }
@@ -208,7 +209,8 @@ contract BellwetherVaultInvariantTest is Test {
         for (uint256 i; i < h.closedCount(); ++i) {
             BellwetherVault.Epoch memory ep = vault.epochView(h.closed(i));
             bool live = ep.status == BellwetherVault.Status.Closed || ep.status == BellwetherVault.Status.InCourt;
-            if (live && (ep.claimant != address(0) || ep.sampledAt != 0)) pending++;
+            // v0.1 F5: counted from the claim, or from the moment an audited word is known (epochView.audited is live)
+            if (live && (ep.claimant != address(0) || ep.audited)) pending++;
         }
         assertEq(vault.courtPending(), pending, "courtPending");
     }
@@ -234,6 +236,14 @@ contract BellwetherVaultInvariantTest is Test {
         assertGt(h.hits("claim"), 0, "claim");
         assertGt(h.hits("disclose"), 0, "disclose");
         assertGt(h.usdc().probes(), 0, "reentry probes");
+        // v0.1 F8: then let every epoch still in court or waiting for a word time out, and drive the rest
+        for (uint256 i; i < h.closedCount(); ++i) {
+            h.expire(i, 40 days);
+        }
+        assertGt(h.hits("expire"), 0, "expire");
+        for (uint256 i; i < 200; ++i) {
+            h.advance(i, uint256(keccak256(abi.encode("post", i))));
+        }
         invariant_handlerModelHolds();
         invariant_1_refundsBounded();
         invariant_2_solvencyAndSurplus();
@@ -263,6 +273,6 @@ contract BellwetherVaultInvariantTest is Test {
         console2.log("release after court", h.hits("release after court"), "no court", h.hits("release no court"));
         console2.log("owed credits", h.hits("owed credit"), "claimOwed", h.hits("claimOwed"));
         console2.log("stale fulfils", h.hits("stale fulfil"), "re-requests", h.hits("vrf re-request"));
-        console2.log("reentry probes", h.usdc().probes());
+        console2.log("reentry probes", h.usdc().probes(), "expired", h.hits("expire"));
     }
 }

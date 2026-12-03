@@ -1,0 +1,12 @@
+{
+  "title": "ERC-1271: Standard Signature Validation Method for Contracts, section \"Specification\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L26-L50",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-1271.md",
+  "lines": [
+    26,
+    50
+  ],
+  "excerpt": "```javascript\npragma solidity ^0.5.0;\n\ncontract ERC1271 {\n\n  // bytes4(keccak256(\"isValidSignature(bytes32,bytes)\")\n  bytes4 constant internal MAGICVALUE = 0x1626ba7e;\n\n  /**\n   * @dev Should return whether the signature provided is valid for the provided hash\n   * @param _hash      Hash of the data to be signed\n   * @param _signature Signature byte array associated with _hash\n   *\n   * MUST return the bytes4 magic value 0x1626ba7e when function passes.\n   * MUST NOT modify state (using STATICCALL for solc < 0.5, view modifier for solc > 0.5)\n   * MUST allow external calls\n   */ \n  function isValidSignature(\n    bytes32 _hash, \n    bytes memory _signature)\n    public\n    view \n    returns (bytes4 magicValue);\n}\n```"
+}

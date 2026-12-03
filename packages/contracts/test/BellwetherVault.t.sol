@@ -135,8 +135,7 @@ contract BellwetherVaultTest is VaultFixture {
 
         // close, VRF
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         assertEq(vault.currentEpoch(), 1);
         _warpToVrf(e);
         uint256 req = vault.requestRandomness(e);
@@ -151,7 +150,7 @@ contract BellwetherVaultTest is VaultFixture {
         assertTrue(ep.audited);
         assertEq(ep.responseRoot, root);
         assertTrue(vault.isAudited(e));
-        assertEq(vault.courtPending(), 0); // counted when the sample is drawn
+        assertEq(vault.courtPending(), 1); // v0.1 F5: counted as soon as the audited word is known
 
         // release is frozen
         vm.warp(block.timestamp + HOLDBACK);
@@ -306,8 +305,7 @@ contract BellwetherVaultTest is VaultFixture {
         _makeSales(6);
         _commit();
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         assertEq(vault.courtPending(), 0);
 
         // the claim comes before the word (F1: no claim once the sample is public)
@@ -352,8 +350,7 @@ contract BellwetherVaultTest is VaultFixture {
         vault = _deploy(c);
         _makeSales(3);
         uint256 e = vault.currentEpoch();
-        vm.prank(signer);
-        vault.closeEpoch();
+        _sellerClose();
 
         vm.expectRevert(BellwetherVault.WordNotSet.selector);
         vault.release(e);
@@ -407,8 +404,7 @@ contract BellwetherVaultTest is VaultFixture {
     function test_claimOnAuditedEpoch_countedOnce() public {
         _makeSales(5);
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.deal(buyers[0], 1 ether);
         vm.prank(buyers[0]);
         vault.openClaim{value: K * COST}(e); // bond funds the (later audited) epoch's disputes
@@ -499,8 +495,7 @@ contract BellwetherVaultTest is VaultFixture {
     function test_fulfilGasUnder100k() public {
         _makeSales(1);
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         _warpToVrf(e);
         uint256 req = vault.requestRandomness(e);
         uint256[] memory w = new uint256[](1);
@@ -638,8 +633,7 @@ contract BellwetherVaultTest is VaultFixture {
         vault.settleX402(buyers[0], PRICE, 0, vb, nonce, sig);
 
         // after close: same nonce is still rejected (USDC nonce + saleOf), new sales go to epoch 1
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.expectRevert(BellwetherVault.DuplicateSale.selector);
         vault.settleX402(buyers[0], PRICE, 0, vb, nonce, sig);
         _buy(0, keccak256("n2"));
@@ -703,8 +697,7 @@ contract BellwetherVaultTest is VaultFixture {
         vm.expectRevert(BellwetherVault.WrongStatus.selector);
         vault.requestRandomness(0); // still open
         _makeSales(2);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         _warpToVrf(0);
         uint256 r1 = vault.requestRandomness(0);
         vm.expectRevert(BellwetherVault.TooEarly.selector);
@@ -735,8 +728,7 @@ contract BellwetherVaultTest is VaultFixture {
         // unknown request id ignored, empty words ignored
         vrf.fulfillRaw(address(vault), 999, w);
         _makeSales(1);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         _warpToVrf(0);
         uint256 r = vault.requestRandomness(0);
         vrf.fulfillRaw(address(vault), r, new uint256[](0));
@@ -778,20 +770,22 @@ contract BellwetherVaultTest is VaultFixture {
         vm.prank(buyers[0]);
         vm.expectRevert(BellwetherVault.WrongStatus.selector);
         vault.openClaim{value: K * COST}(0);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.prank(relayer);
         vm.expectRevert(BellwetherVault.NotBuyer.selector);
         vault.openClaim{value: 0}(0);
         vm.prank(buyers[0]);
         vm.expectRevert(BellwetherVault.WrongBond.selector);
-        vault.openClaim{value: K * COST - 1}(0);
+        vault.openClaim{value: 4 * COST - 1}(0);
+        vm.prank(buyers[0]);
+        vm.expectRevert(BellwetherVault.WrongBond.selector);
+        vault.openClaim{value: K * COST}(0); // v0.1 F4: n = 4 < k, so k x cost is too much
         // claim before the word is known is allowed
         vm.prank(buyers[0]);
-        vault.openClaim{value: K * COST}(0);
+        vault.openClaim{value: 4 * COST}(0);
         vm.prank(buyers[1]);
         vm.expectRevert(BellwetherVault.AlreadyClaimed.selector);
-        vault.openClaim{value: K * COST}(0);
+        vault.openClaim{value: 4 * COST}(0);
         assertEq(vault.courtPending(), 1);
         // later word that is not audited keeps the claim; release stays frozen
         _warpToVrf(0);
@@ -807,8 +801,7 @@ contract BellwetherVaultTest is VaultFixture {
         vm.expectRevert(BellwetherVault.WrongStatus.selector);
         vault.drawSample(0);
         _makeSales(3);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.expectRevert(BellwetherVault.WordNotSet.selector);
         vault.drawSample(0);
         _warpToVrf(0);

@@ -166,6 +166,10 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     uint256 public constant MAX_SAMPLE = 32;
     /// @notice Upper bound on holdback, epochDuration and disclosureWindow (uint64 timestamp arithmetic).
     uint64 public constant MAX_PERIOD = 365 days;
+    /// @notice v0.1 F8 escape hatch: a drawn sample not finalized this long after sampledAt may be expired.
+    uint256 public constant COURT_TIMEOUT = 30 days;
+    /// @notice v0.1 F8 escape hatch: a Closed epoch with no word this long after holdbackEnd may be expired.
+    uint256 public constant VRF_TIMEOUT = 7 days;
     bytes32 public constant RECEIPT_TYPEHASH =
         keccak256("Receipt(address vault,address buyer,bytes32 nonce,bytes32 responseHash)");
 
@@ -196,6 +200,7 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
 
     uint256 public templateId;
     bool public templateLocked;
+    bool public templateSet; // v0.1 F2: no dispute may be filed before setTemplateId
 
     uint256 public currentEpoch;
     mapping(uint256 => Epoch) internal _epochs;
@@ -218,8 +223,8 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
 
     /// @notice ETH that pays arbitration fees (top-ups + claim bonds − fees paid).
     uint256 public feePool;
-    /// @notice Epochs frozen for court and not finalized yet: counted at openClaim (if not sampled yet)
-    ///         or at drawSample (if no claim). An audited epoch whose sample is not drawn yet is not counted.
+    /// @notice Epochs that need court and are not finalized/expired yet (v0.1 F5): counted at openClaim, or
+    ///         in the VRF callback when the word shows audited and there is no claim (no gap before drawSample).
     uint256 public courtPending;
 
     // =============================================================================================
@@ -248,6 +253,7 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     event FeesWithdrawn(address indexed to, uint256 amount);
     event OwedClaimed(address indexed buyer, uint256 amount);
     event Equivocation(uint256 indexed epoch, address indexed buyer, bytes32 nonce, bytes32 h1, bytes32 h2);
+    event Expired(uint256 indexed epoch);
 
     // =============================================================================================
     // Errors
@@ -290,6 +296,7 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     error Frozen();
     error CourtPending();
     error EthTransferFailed();
+    error TemplateNotSet();
 
     // =============================================================================================
     // Constructor
@@ -334,6 +341,7 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     function setTemplateId(uint256 _templateId) external onlyOwner {
         if (templateLocked) revert TemplateLocked();
         templateId = _templateId;
+        templateSet = true;
         emit TemplateIdSet(_templateId);
     }
 
@@ -343,7 +351,8 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
         emit FeesFunded(msg.sender, msg.value);
     }
 
-    /// @notice Owner may withdraw fee-pool ETH only while no epoch is frozen for court.
+    /// @notice Owner may withdraw fee-pool ETH only while no epoch needs court (claimed, or audited once the
+    ///         word is known) and is not yet finalized or expired.
     function withdrawFees(address payable to, uint256 amount) external onlyOwner nonReentrant {
         if (courtPending != 0) revert CourtPending();
         if (amount > feePool) revert InsufficientFees();
@@ -400,12 +409,13 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
         emit ResponsesCommitted(epochId, root);
     }
 
-    /// @notice Closes the current epoch and opens the next one.
+    /// @notice Closes the current epoch and opens the next one: by the seller or signer once it has at least
+    ///         k sales (v0.1 F7: no micro-epochs below the sample size), by anyone after epochDuration.
     function closeEpoch() external {
         uint256 e = currentEpoch;
         Epoch storage ep = _epochs[e];
         uint256 n = _sales[e].length;
-        bool byParty = (msg.sender == seller || msg.sender == signer) && n > 0;
+        bool byParty = (msg.sender == seller || msg.sender == signer) && n >= k;
         if (!byParty && block.timestamp < uint256(ep.openedAt) + epochDuration) revert TooEarly();
 
         ep.closedAt = uint64(block.timestamp);
@@ -467,15 +477,19 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
         if (ePlus1 == 0 || randomWords.length == 0) return;
         uint256 e = ePlus1 - 1;
         Epoch storage ep = _epochs[e];
-        if (ep.wordSet || ep.vrfRequestId != requestId) return;
+        // v0.1 F8: an epoch no longer Closed (expired or equivocation-ruled) ignores a late word.
+        if (ep.wordSet || ep.vrfRequestId != requestId || ep.status != Status.Closed) return;
 
-        // Kept minimal for the 100k callback gas limit: the word and a flag packed into an already
-        // non-zero slot. The audit outcome is a pure function of the word, evaluated lazily.
+        // Kept small for the 100k callback gas limit: the word, a flag packed into an already non-zero
+        // slot and, for an audited epoch without a claim, the court-pending count (v0.1 F5: withdrawFees
+        // is blocked from the moment the audit is known). `audited` itself is stored lazily (drawSample).
         uint256 word = randomWords[0];
         ep.word = word;
         ep.wordSet = true;
+        bool aud = (word % 10_000) < auditBps;
+        if (aud && ep.claimant == address(0)) courtPending++;
         emit RandomnessFulfilled(e, requestId, word);
-        emit Audited(e, (word % 10_000) < auditBps);
+        emit Audited(e, aud);
     }
 
     /// @notice The m = min(n, k + spares) distinct sale indices drawn from the epoch's word by a partial
@@ -530,7 +544,8 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     // Going to court
     // =============================================================================================
 
-    /// @notice A buyer of the epoch posts a bond of k × arbitrationCost and sends the epoch to court.
+    /// @notice A buyer of the epoch posts a bond of min(k, n) × arbitrationCost (one per primary dispute,
+    ///         v0.1 F4) and sends the epoch to court.
     function openClaim(uint256 epochId) external payable {
         Epoch storage ep = _epochs[epochId];
         if (ep.status != Status.Closed) revert WrongStatus();
@@ -538,10 +553,11 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
         if (block.timestamp >= ep.holdbackEnd) revert TooLate();
         if (ep.claimant != address(0)) revert AlreadyClaimed();
         if (ep.wordSet) revert TooLate(); // the sample is public once the word is known
-        if (msg.value != uint256(k) * arbitrator.arbitrationCost(arbitratorExtraData)) revert WrongBond();
+        uint256 n = _sales[epochId].length;
+        if (msg.value != (n < k ? n : k) * arbitrator.arbitrationCost(arbitratorExtraData)) revert WrongBond();
 
         ep.claimant = msg.sender;
-        if (ep.sampledAt == 0) courtPending++;
+        courtPending++; // the word is not set yet, so the callback will not count this epoch again
         feePool += msg.value;
         emit ClaimOpened(epochId, msg.sender, msg.value);
     }
@@ -558,8 +574,7 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
         uint256[] memory idx = sampleIndices(epochId);
         uint256 n = _sales[epochId].length;
         ep.sampledAt = uint64(block.timestamp);
-        if (audited_) ep.audited = true;
-        if (ep.claimant == address(0)) courtPending++;
+        if (audited_) ep.audited = true; // already counted in courtPending (openClaim or VRF callback)
         uint16 primary = (n < k ? n : k).toUint16();
         courts[epochId] = Court({primary: primary, m: idx.length.toUint16(), nextSpare: primary});
         Slot[] storage sl = _slots[epochId];
@@ -621,11 +636,33 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
         if (ep.status != Status.Closed && ep.status != Status.InCourt) revert WrongStatus();
         if (!SignatureChecker.isValidSignatureNow(signer, receiptDigest(buyer, nonce, h1), sig1)) revert BadSignature();
         if (!SignatureChecker.isValidSignatureNow(signer, receiptDigest(buyer, nonce, h2), sig2)) revert BadSignature();
-        if (ep.claimant != address(0) || ep.sampledAt != 0) courtPending--; // mirrors openClaim / drawSample
+        emit Equivocation(epochId, buyer, nonce, h1, h2);
+        _failSafe(epochId, ep);
+    }
+
+    /// @notice v0.1 F8 escape hatch (threat T10), permissionless. Rules the epoch fully liable (full refund to
+    ///         buyers) if (a) its drawn sample is not finalized by sampledAt + COURT_TIMEOUT, or (b) it is still
+    ///         Closed without a VRF word at holdbackEnd + VRF_TIMEOUT (counted from holdbackEnd, the earliest
+    ///         time an unclaimed epoch may request, so a late claim cannot make it expirable at once).
+    ///         Disputes already filed may still receive rule(); it is stored only and changes nothing.
+    function expire(uint256 epochId) external {
+        Epoch storage ep = _epochs[epochId];
+        if (ep.status != Status.Closed && ep.status != Status.InCourt) revert WrongStatus();
+        if (
+            !(ep.sampledAt != 0 && block.timestamp >= uint256(ep.sampledAt) + COURT_TIMEOUT)
+                && !(!ep.wordSet && block.timestamp >= uint256(ep.holdbackEnd) + VRF_TIMEOUT)
+        ) revert TooEarly();
+        emit Expired(epochId);
+        _failSafe(epochId, ep);
+    }
+
+    /// @dev liable = decided = 1, status Ruled, and releases the court-pending count if it was counted
+    ///      (claim, or audited word: mirrors openClaim / rawFulfillRandomWords).
+    function _failSafe(uint256 epochId, Epoch storage ep) internal {
+        if (ep.claimant != address(0) || _isAudited(ep)) courtPending--;
         ep.liable = 1;
         ep.decided = 1;
         ep.status = Status.Ruled;
-        emit Equivocation(epochId, buyer, nonce, h1, h2);
         emit Finalized(epochId, 1, 1);
     }
 
@@ -662,6 +699,7 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     }
 
     function _file(uint256 epochId, uint256 slot) internal {
+        if (!templateSet) revert TemplateNotSet(); // v0.1 F2
         bytes memory extra = arbitratorExtraData;
         uint256 cost = arbitrator.arbitrationCost(extra);
         if (cost > feePool) revert InsufficientFees();

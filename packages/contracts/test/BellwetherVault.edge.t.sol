@@ -208,8 +208,7 @@ contract BellwetherVaultEdgeTest is VaultFixture {
         c.disclosureWindow = 365 days;
         vault = _deploy(c);
         _makeSales(2);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         assertEq(vault.epochView(0).holdbackEnd, vault.epochView(0).closedAt + 365 days);
     }
 
@@ -223,8 +222,7 @@ contract BellwetherVaultEdgeTest is VaultFixture {
         vault = _deploy(c);
         _makeSales(12);
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         uint64 hbEnd = vault.epochView(e).holdbackEnd;
         // nobody can make the sample known while claims are open
         vm.warp(hbEnd - 1);
@@ -273,8 +271,7 @@ contract BellwetherVaultEdgeTest is VaultFixture {
         vault = _deploy(c);
         _makeSales(5);
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.prank(buyers[0]);
         vault.openClaim(e); // before the word (F1)
         _warpToVrf(e);

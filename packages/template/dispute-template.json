@@ -1,24 +1,20 @@
 {
-  "title": "Bellwether sample: was this {{sellerName}} answer as promised?",
-  "description": "One randomly sampled sale of **{{sellerName}}**, an x402 research agent ({{samplePosition}}, epoch {{epoch}}). The seller promised that every answer cites a real source whose text supports its claim: [agreement](https://cdn.kleros.link{{{agreementURI}}}).\n\n**Response disclosed**: {{disclosed}}\n\n**Response file**: [{{{responseURI}}}](https://cdn.kleros.link{{{responseURI}}}). The seller signed response hash {{responseHash}} and committed it in root {{responseRoot}} before sampling; the contract checked both. The file counts only if its keccak256 equals that hash (the contract does not check the file).\n\n**The cited source**: its verbatim excerpt is pinned in the evidence. Judge from that excerpt, per the policy.\n\n**Sale**: buyer {{buyer}} paid {{amount}} (nonce {{nonce}}). Seller {{seller}}, signer {{signer}}, vault {{vault}}.",
-  "question": "Is the answer's claim supported by the pinned excerpt of the source it cites?",
+  "title": "Bellwether sample: was this AI research answer as promised?",
+  "description": "The complete case facts (question, the seller's answer, the cited source excerpt and the signed response hash) are in the evidence item named \"Case file\"; judge this sale from it under the policy. Options: 0x1 Not as promised (refund), 0x2 As promised. This is one randomly sampled sale of an x402 AI research seller that promised every answer cites a real source whose text supports its claim.\n\n**On-chain record** (may be blank if the court UI cannot load it): seller **{{sellerName}}** ({{samplePosition}}, epoch {{epoch}}); response disclosed: {{disclosed}}; response hash {{responseHash}}, signed by the seller and committed in root {{responseRoot}} before sampling; response file [{{{responseURI}}}](https://cdn.kleros.link{{{responseURI}}}); [agreement](https://cdn.kleros.link{{{agreementURI}}}); buyer {{buyer}} paid {{amount}} (nonce {{nonce}}); seller {{seller}}, signer {{signer}}, vault {{vault}}.",
+  "question": "Is the answer's claim supported by the pinned excerpt of the source it cites (see the Case file evidence)?",
   "answers": [
     {
       "id": "0x1",
       "title": "Not as promised (refund)",
-      "description": "The pinned excerpt of the cited source does not support the answer's claim, or the response was not disclosed, cannot be read, or does not hash to the response hash."
+      "description": "The pinned excerpt of the cited source in the Case file does not support the answer's claim, or the response was not disclosed."
     },
     {
       "id": "0x2",
       "title": "As promised",
-      "description": "The pinned excerpt of the cited source states or directly implies the answer's claim."
+      "description": "The pinned excerpt of the cited source in the Case file states or directly implies the answer's claim."
     }
   ],
-  "aliases": {
-    "Seller": "{{seller}}",
-    "Buyer": "{{buyer}}"
-  },
-  "policyURI": "/ipfs/POLICY_CID",
+  "policyURI": "/ipfs/QmWioXQo2iJDHYuBYRNAkHSDhQdR2NDWv6e3qMrVVwYJjp",
   "arbitratorChainID": "421614",
   "arbitratorAddress": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
   "category": "Agent service quality",

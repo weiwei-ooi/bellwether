@@ -9,6 +9,7 @@
     "gen": "tsx scripts/gen-answers.ts",
     "judge": "tsx scripts/judge-answers.ts",
     "upload-docs": "tsx scripts/upload-docs.ts",
+    "verify": "tsx scripts/verify-data.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

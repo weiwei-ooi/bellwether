@@ -39,7 +39,7 @@
       "cited": "wrong",
       "responseHash": "0x83bc7cdcd92e42f0e2492e311f125dce95c8063d91d418df2e445af9e314a3f0",
       "responseFile": "data/smoke/responses/sale-000.json",
-      "evidenceFile": "data/smoke/evidence/sale-000.json",
+      "excerptFile": "data/smoke/excerpts/sale-000.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -70,7 +70,7 @@
       "cited": "correct",
       "responseHash": "0xeff257435cfa60c33e0f9a796379664d04e714bf1809ecd7796e1fdee1e5ac68",
       "responseFile": "data/smoke/responses/sale-001.json",
-      "evidenceFile": "data/smoke/evidence/sale-001.json",
+      "excerptFile": "data/smoke/excerpts/sale-001.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -101,7 +101,7 @@
       "cited": "correct",
       "responseHash": "0x7b2f1e3826d928da03e473a2e9da4d49890c5ff4e6e773deaccff47ece54f2f6",
       "responseFile": "data/smoke/responses/sale-002.json",
-      "evidenceFile": "data/smoke/evidence/sale-002.json",
+      "excerptFile": "data/smoke/excerpts/sale-002.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,

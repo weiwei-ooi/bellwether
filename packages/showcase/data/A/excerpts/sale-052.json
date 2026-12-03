@@ -1,0 +1,12 @@
+{
+  "title": "ERC-8004: Trustless Agents, section \"Validation Registry\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L343-L347",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-8004.md",
+  "lines": [
+    343,
+    347
+  ],
+  "excerpt": "### Validation Registry\n\n**This registry enables agents to request verification of their work and allows validator smart contracts to provide responses that can be tracked on-chain**. Validator smart contracts could use, for example, stake-secured inference re-execution, zkML verifiers or TEE oracles to validate or reject requests.\n\nWhen the Validation Registry is deployed, the *identityRegistry* address is set via `initialize(address identityRegistry_)` and is visible by calling `getIdentityRegistry()`, as described above."
+}

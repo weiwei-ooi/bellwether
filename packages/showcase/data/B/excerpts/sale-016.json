@@ -1,0 +1,12 @@
+{
+  "title": "ERC-165: Standard Interface Detection, section \"How Interfaces are Identified\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-165.md",
+  "lines": [
+    31,
+    53
+  ],
+  "excerpt": "### How Interfaces are Identified\n\nFor this standard, an *interface* is a set of [function selectors as defined by the Ethereum ABI](https://solidity.readthedocs.io/en/develop/abi-spec.html#function-selector). This a subset of [Solidity's concept of interfaces](https://solidity.readthedocs.io/en/develop/abi-spec.html) and the  `interface` keyword definition which also defines return types, mutability and events.\n\nWe define the interface identifier as the XOR of all function selectors in the interface. This code example shows how to calculate an interface identifier:\n\n```solidity\npragma solidity ^0.4.20;\n\ninterface Solidity101 {\n    function hello() external pure;\n    function world(int) external pure;\n}\n\ncontract Selector {\n    function calculateSelector() public pure returns (bytes4) {\n        Solidity101 i;\n        return i.hello.selector ^ i.world.selector;\n    }\n}\n```\n\nNote: interfaces do not permit optional functions, therefore, the interface identity will not include them."
+}

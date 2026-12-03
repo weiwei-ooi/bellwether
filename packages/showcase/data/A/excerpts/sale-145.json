@@ -1,0 +1,12 @@
+{
+  "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"ETH Burn Precludes Fixed Supply\"",
+  "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L325-L326",
+  "repo": "ethereum/EIPs",
+  "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+  "path": "EIPS/eip-1559.md",
+  "lines": [
+    325,
+    326
+  ],
+  "excerpt": "### ETH Burn Precludes Fixed Supply\nBy burning the base fee, we can no longer guarantee a fixed Ether supply.  This could result in economic instability as the long term supply of ETH will no longer be constant over time.  While a valid concern, it is difficult to quantify how much of an impact this will have.  If more is burned on base fee than is generated in mining rewards then ETH will be deflationary and if more is generated in mining rewards than is burned then ETH will be inflationary.  Since we cannot control user demand for block space, we cannot assert at the moment whether ETH will end up inflationary or deflationary, so this change causes the core developers to lose some control over Ether's long term quantity."
+}

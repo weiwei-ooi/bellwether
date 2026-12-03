@@ -2,7 +2,7 @@
 //   Kleros side: executeRuling when a dispute sits in the execution period unruled; passPeriod when a
 //                period's time is up and the core accepts it (simulation succeeds).
 //   Vault side:  replaceRefused for a ruling-0 slot (tops up the fee pool by the missing cost), then
-//                evidence for the new dispute; finalize; distribute in batches of 50; release.
+//                the case-file evidence for the new dispute; finalize; distribute in batches of 50; release.
 //   tsx scripts/watch.ts --network fork|arbitrumSepolia [--class smoke|A|B] [--loop <seconds>]
 //   Fork only: --simulate-rulings  impersonate KlerosCore and call vault.rule() with the intended label
 //              (cheat -> 1 "not as promised", honest -> 2), --refuse <disputeId,...> rules those 0 first.
@@ -32,6 +32,8 @@ async function tick(): Promise<boolean> {
     const e = BigInt(s.epoch);
     let ep = await read<{ status: number; liable: number; decided: number; paidOut: bigint; revenue: bigint; released: boolean }>("epochView", [e]);
     console.log(`== ${c}: epoch ${s.epoch} ${STATUS[ep.status]}`);
+    // Every filed dispute (primary or spare) gets its one "Case file" evidence item (idempotent catch-up).
+    for (const f of s.filed) await submitEvidence(net, s, f, ctx);
 
     // ---- Kleros side
     const now = (await pub.getBlock()).timestamp;

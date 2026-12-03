@@ -1,0 +1,12 @@
+{
+  "title": "ERC-3009: Transfer With Authorization, section \"Valid After and Valid Before\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L307-L310",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-3009.md",
+  "lines": [
+    307,
+    310
+  ],
+  "excerpt": "### Valid After and Valid Before\n\n- Relying on relayers to submit transactions for you means you may not have exact control over the timing of transaction submission.\n- These parameters allow the user to schedule a transaction to be only valid in the future or before a specific deadline, protecting the user from potential undesirable effects that may be caused by the submission being made either too late or too early."
+}

@@ -1,0 +1,12 @@
+{
+  "title": "EIP-4844: Shard Blob Transactions, section \"Blob non-accessibility\"",
+  "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L404-L408",
+  "repo": "ethereum/EIPs",
+  "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+  "path": "EIPS/eip-4844.md",
+  "lines": [
+    404,
+    408
+  ],
+  "excerpt": "### Blob non-accessibility\n\nThis EIP introduces a transaction type that has a distinct mempool version and execution-payload version,\nwith only one-way convertibility between the two. The blobs are in the network representation and not in the consensus representation;\ninstead, they are coupled with the beacon block. This means that there is now a part of a transaction that will not be accessible from the web3 API."
+}

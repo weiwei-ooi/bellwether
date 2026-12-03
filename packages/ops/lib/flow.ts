@@ -1,5 +1,5 @@
 // Shared per-class context: showcase sales, buyer wallets, EIP-3009 nonces, signed receipts, the
-// response Merkle tree, evidence submission and the showcase table.
+// response Merkle tree, the one case-file evidence per filed dispute, and the showcase table.
 import { StandardMerkleTree } from "@openzeppelin/merkle-tree";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,6 +19,7 @@ import {
 } from "./config.js";
 import { clients, evidenceAbi, send, vaultAbi } from "./chain.js";
 import { account, buyerAccount } from "./keys.js";
+import { buildCaseFileEvidence, serializeEvidence, type Excerpt } from "../../showcase/src/format.js";
 
 export type ShowcaseSale = {
   index: number;
@@ -26,7 +27,7 @@ export type ShowcaseSale = {
   questionId: string;
   responseHash: Hex;
   responseFile: string;
-  evidenceFile: string;
+  excerptFile: string;
 };
 
 export type Filed = {
@@ -39,6 +40,7 @@ export type Filed = {
   disputeId: string;
   fileTx: Hex;
   evidenceTx?: Hex;
+  evidenceName?: string;
   ruling?: number;
 };
 
@@ -78,7 +80,43 @@ export function responseBytes(sale: ShowcaseSale): string {
   if (h !== sale.responseHash) throw new Error(`${sale.responseFile}: keccak ${h} != recorded ${sale.responseHash}`);
   return s;
 }
-export const evidenceString = (sale: ShowcaseSale) => readFileSync(join(SHOWCASE_DIR, sale.evidenceFile), "utf8");
+/** The pinned excerpt of the source a response cites (written by gen-answers.ts next to the response). */
+export const excerptOf = (sale: ShowcaseSale) => JSON.parse(readFileSync(join(SHOWCASE_DIR, sale.excerptFile), "utf8")) as Excerpt;
+
+/** USDC base units as the vault's getCaseData formats them ("0.020000 USDC"). */
+const usdc = (u: bigint) => `${u / 1_000_000n}.${(u % 1_000_000n).toString().padStart(6, "0")} USDC`;
+
+/**
+ * The `_evidence` string for one filed dispute: the self-contained "Case file" (format.ts), built from
+ * the hash-checked response bytes, the excerpt file written with them, and the sale as the vault records it.
+ */
+export async function caseFileEvidence(net: Network, s: ClassState, f: Filed, ctx: Ctx): Promise<{ name: string; json: string }> {
+  const { pub } = clients(net);
+  const i = f.showcaseIndex;
+  const sale = ctx.sales[i];
+  const pinned = s.pins[i];
+  if (!pinned) throw new Error(`sale ${i} not pinned`);
+  if (pinned.stub && !net.isFork) throw new Error(`sale ${i} has a stub CID on a real network`);
+  const [entry] = (await pub.readContract({ address: ctx.vault, abi: vaultAbi, functionName: "salesPage", args: [BigInt(s.epoch), BigInt(f.saleIndex), 1n] })) as readonly {
+    buyer: Address;
+    amount: bigint;
+    nonce: Hex;
+  }[];
+  if (!entry || entry.buyer.toLowerCase() !== ctx.buyers[i].toLowerCase() || entry.nonce !== ctx.nonces[i]) throw new Error(`vault sale ${f.saleIndex} is not showcase sale ${i}`);
+  const doc = buildCaseFileEvidence({
+    saleNumber: f.saleIndex + 1,
+    sales: ctx.sales.length,
+    sellerName: ctx.cfg.sellerName,
+    vault: ctx.vault,
+    buyer: entry.buyer,
+    nonce: entry.nonce,
+    amount: usdc(entry.amount),
+    responseJson: responseBytes(sale),
+    responseURI: `/ipfs/${pinned.cid}`,
+    excerpt: excerptOf(sale),
+  });
+  return { name: doc.name, json: serializeEvidence(doc) };
+}
 
 /** Buyer #i of a class. Class A buyer #0 is the watchdog (it must be a buyer to open the claim). */
 export function buyerOf(cfg: ClassConfig, i: number): Account & { address: Address } {
@@ -134,10 +172,28 @@ export async function signReceipt(ctx: Ctx, i: number): Promise<Hex> {
 export const proofOf = (ctx: Ctx, i: number) =>
   ctx.tree.getProof([ctx.buyers[i], ctx.nonces[i], ctx.sales[i].responseHash]) as Hex[];
 
-/** Submits the showcase evidence (pinned excerpt of the cited source) for one filed dispute. */
+/** Preflight: every sale's case file can be built (seller name, citation == excerpt, canonical bytes). */
+export function checkCaseFiles(ctx: Ctx) {
+  ctx.sales.forEach((sale, i) =>
+    buildCaseFileEvidence({
+      saleNumber: i + 1,
+      sales: ctx.sales.length,
+      sellerName: ctx.cfg.sellerName,
+      vault: ctx.vault,
+      buyer: ctx.buyers[i],
+      nonce: ctx.nonces[i],
+      amount: usdc(20_000n),
+      responseJson: responseBytes(sale),
+      responseURI: `/ipfs/Qm${"1".repeat(44)}`,
+      excerpt: excerptOf(sale),
+    }),
+  );
+}
+
+/** Submits the one "Case file" evidence item for a filed dispute (idempotent: once per dispute). */
 export async function submitEvidence(net: Network, s: ClassState, f: Filed, ctx: Ctx) {
   if (f.evidenceTx) return;
-  const ev = evidenceString(ctx.sales[f.showcaseIndex]);
+  const { name, json: ev } = await caseFileEvidence(net, s, f, ctx);
   JSON.parse(ev); // must be valid JSON
   const deployer = account("DEPLOYER_PK");
   const r = await send(
@@ -157,6 +213,7 @@ export async function submitEvidence(net: Network, s: ClassState, f: Filed, ctx:
   });
   if (!ok) throw new Error(`no matching Evidence event for dispute ${f.disputeId}`);
   f.evidenceTx = r.transactionHash;
+  f.evidenceName = name;
   saveState(net, s);
 }
 

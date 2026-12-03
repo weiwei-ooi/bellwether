@@ -1,0 +1,12 @@
+{
+  "title": "ERC-20: Token Standard, section \"transfer\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-20.md",
+  "lines": [
+    95,
+    104
+  ],
+  "excerpt": "#### transfer\n\nTransfers `_value` amount of tokens to address `_to`, and MUST fire the `Transfer` event.\nThe function SHOULD `throw` if the message caller's account balance does not have enough tokens to spend.\n\n*Note* Transfers of 0 values MUST be treated as normal transfers and fire the `Transfer` event.\n\n``` js\nfunction transfer(address _to, uint256 _value) public returns (bool success)\n```"
+}

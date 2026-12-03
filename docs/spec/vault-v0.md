@@ -2,6 +2,8 @@
 
 Written at kickoff (3 Dec 2026, 17:15 UTC) from `docs/planning/PLAN-UPDATES.md`, `architecture.md` §3 and `research/threat-model.md`. Where this spec and the planning docs differ, this spec wins for v0. v1 features (orphans, audit levy, risk-based audit rate and holdback, lien, waterfall, ENS writer, escrow rail) are out of scope here.
 
+**v0.1:** §9 lists the changes after the w1 follow-up findings (F2, F4, F5, F7, F8). Where §9 and an earlier section differ, §9 wins.
+
 Target: Arbitrum Sepolia (chain 421614), Solidity 0.8.30, `evm_version = cancun`, Foundry, OpenZeppelin 5.4.
 
 ## 0. Files
@@ -123,3 +125,12 @@ Also: `epochView(epochId)`, `salesPage(epochId, from, count)`, `disputeInfo(disp
 10. A blacklisted buyer in a batch: batch succeeds, `owed` credited.
 11. Σ paidOut + seller remainder == revenue exactly, for fuzzed amounts and liable/decided.
 12. Exactly `arbitrationCost` paid per dispute.
+
+## 9. v0.1 changes
+
+- **F8 escape hatch (threat T10).** Constants `COURT_TIMEOUT = 30 days` and `VRF_TIMEOUT = 7 days`. `expire(epochId)` is permissionless and needs status Closed or InCourt plus one of two conditions. (a) The sample is drawn and `now ≥ sampledAt + COURT_TIMEOUT`. (b) No word is set and `now ≥ holdbackEnd + VRF_TIMEOUT`. The VRF clock starts at holdbackEnd, not closedAt. holdbackEnd is the earliest time an unclaimed epoch may request randomness, and with closedAt a claim opened late in a long holdback could be expired at once. The call sets `liable = decided = 1` and status Ruled, releases the court-pending count if the epoch was counted, and emits `Expired(epoch)` and `Finalized(epoch, 1, 1)`. `rule()` still stores late rulings, but `finalize` and `replaceRefused` revert `WrongStatus`, so the outcome does not change. `rawFulfillRandomWords` now ignores a word for an epoch that is no longer Closed (expired or equivocation-ruled). Otherwise a late audited word would count the epoch again and block `withdrawFees` forever.
+- **F7 micro-epochs.** The seller or signer may close early only when the epoch has `n ≥ k` sales. Anyone may still close once `epochDuration` has passed.
+- **F2 template.** `setTemplateId` also sets `templateSet`. Template id 0 is a valid registry id, so a flag is needed. Filing a dispute (`fileDisputes`, `replaceRefused`) reverts `TemplateNotSet` until `setTemplateId` has been called once.
+- **F5 fee withdrawal.** `courtPending` counts each epoch that needs court and is not finalized, ruled for equivocation, or expired. A claimed epoch is counted at `openClaim`. An audited epoch without a claim is counted in `rawFulfillRandomWords` when the word arrives. That count costs one SSTORE, and the callback measures 60.2k gas cold, under the 100k limit. Counting there leaves no gap between the word and `drawSample`, and `drawSample` no longer counts. `withdrawFees` reverts `CourtPending` while the counter is non-zero.
+- **F4 claim bond.** The bond is `min(k, n) × arbitrationCost`, one cost per primary dispute. No bond refunds (v1).
+

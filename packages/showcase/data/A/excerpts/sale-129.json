@@ -1,0 +1,12 @@
+{
+  "title": "EIP-155: Simple replay attack protection, section \"Rationale\"",
+  "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L52-L54",
+  "repo": "ethereum/EIPs",
+  "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+  "path": "EIPS/eip-155.md",
+  "lines": [
+    52,
+    54
+  ],
+  "excerpt": "### Rationale\n\nThis would provide a way to send transactions that work on Ethereum without working on ETC or the Morden testnet. ETC is encouraged to adopt this EIP but replacing `CHAIN_ID` with a different value, and all future testnets, consortium chains and alt-etherea are encouraged to adopt this EIP replacing `CHAIN_ID` with a unique value."
+}

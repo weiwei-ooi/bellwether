@@ -16,6 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const template = readFileSync(join(here, "dispute-template.json"), "utf8");
 const mappings = JSON.parse(readFileSync(join(here, "data-mappings.json"), "utf8"));
 const spec = readFileSync(join(here, "..", "..", "docs", "spec", "vault-v0.md"), "utf8");
+const cids = JSON.parse(readFileSync(join(here, "cids.json"), "utf8")) as { policy: { uri: string } };
 
 let failures = 0;
 let quiet = false;
@@ -55,6 +56,22 @@ for (const v of allVars) if (!specFields.includes(v)) fail(`template uses ${v}, 
 if (/\{\{&/.test(template)) fail("{{& }} (unescaped) is not allowed");
 if (failures === 0) ok(`placeholders: ${new Set(allVars).size} CaseData fields; unescaped only ${[...new Set(triple)].join(", ")}`);
 
+// ---------- 2b. static text is self-sufficient ----------
+// The court UI / AI juror may fail to resolve the data mappings (getDispute does not supply {{disputeID}}),
+// so everything a juror needs besides the "Case file" evidence item must be literal text.
+{
+  const before = failures;
+  const t = JSON.parse(template) as { title: string; question: string; description: string; policyURI: string; answers: { id: string; title: string; description: string }[] };
+  const literal = { title: t.title, question: t.question, policyURI: t.policyURI, answers: t.answers };
+  if (JSON.stringify(literal).includes("{{")) fail("title, question, answers and policyURI must be literal (no placeholders)");
+  if (t.policyURI !== cids.policy.uri) fail(`policyURI ${t.policyURI} != cids.json policy ${cids.policy.uri}`);
+  const first = t.description.slice(0, t.description.indexOf(". ") + 1);
+  if (!first || first.includes("{{") || !first.includes('evidence item named "Case file"') || !/question/.test(first) || !/answer/.test(first) || !/excerpt/.test(first) || !/response hash/.test(first))
+    fail(`description's first sentence must point to the "Case file" evidence (question, answer, excerpt, response hash): ${JSON.stringify(first)}`);
+  if (!same(t.answers.map((a) => a.id), ["0x1", "0x2"])) fail("answers must be 0x1, 0x2");
+  if (failures === before) ok(`static text is literal; policyURI ${t.policyURI}; description opens with ${JSON.stringify(first)}`);
+}
+
 // ---------- 3. realistic sample ----------
 const sample: Record<string, string> = {
   sellerName: "Sage Research API",
@@ -86,13 +103,14 @@ function checkRendered(label: string, r: Rendered, data: Record<string, string>)
   if (!same(ids, ["0x0", "0x1", "0x2"])) fail(`${label}: answers ${ids} (expected SDK-added 0x0 then 0x1, 0x2)`);
   for (const a of r.answers) if (!a.title.trim() || !a.description.trim()) fail(`${label}: empty answer ${a.id}`);
   const esc = (v: string) => mustache.escape(v);
-  if (!r.title.includes(esc(data.sellerName))) fail(`${label}: title lacks sellerName`);
   for (const [k, v] of Object.entries(data)) {
     const want = k === "responseURI" || k === "agreementURI" ? v : esc(v);
     if (!r.description.includes(want)) fail(`${label}: description lacks ${k}=${v}`);
   }
-  if (r.policyURI !== "/ipfs/POLICY_CID" && !/^\/ipfs\/\w+$/.test(r.policyURI)) fail(`${label}: policyURI ${r.policyURI}`);
-  if (r.aliases?.Seller !== data.seller || r.aliases?.Buyer !== data.buyer) fail(`${label}: aliases`);
+  if (r.policyURI !== cids.policy.uri) fail(`${label}: policyURI ${r.policyURI}`);
+  // No aliases: the SDK schema requires alias values to be addresses, so an unresolved mapping ("") would
+  // fail the WHOLE template (null policy, unlabelled answers). Seller and buyer are in the description.
+  if (r.aliases !== undefined) fail(`${label}: aliases must stay absent`);
   return failures === before;
 }
 
@@ -100,6 +118,24 @@ const rendered = render(sample);
 if (checkRendered("sample", rendered, sample)) ok("realistic sample renders to schema-valid JSON containing every sample value");
 const undisclosed = { ...sample, responseHash: "NOT DISCLOSED", responseURI: "NOT DISCLOSED", disclosed: "no" };
 if (checkRendered("undisclosed", render(undisclosed), undisclosed)) ok("undisclosed variant renders and says NOT DISCLOSED / disclosed: no");
+
+// Data mappings unresolved (every CaseData field missing): the static text must still render intact.
+{
+  const before = failures;
+  const t = JSON.parse(template);
+  let r: Rendered | undefined;
+  try {
+    r = populateTemplate(template, { disputeID: "42", arbitrableAddress: sample.vault });
+  } catch (e) {
+    fail(`unresolved mappings: render threw ${(e as Error).message.slice(0, 120)}`);
+  }
+  if (r) {
+    if (r.title !== t.title || r.question !== t.question || r.policyURI !== t.policyURI) fail("unresolved mappings: title/question/policyURI changed");
+    if (!same(r.answers.slice(1).map((a) => [a.title, a.description]), t.answers.map((a: { title: string; description: string }) => [a.title, a.description]))) fail("unresolved mappings: answers changed");
+    if (!r.description.startsWith(t.description.slice(0, t.description.indexOf(". ") + 1))) fail("unresolved mappings: description lost its first sentence");
+  }
+  if (failures === before) ok("with unresolved data mappings the title, question, answers, policyURI and the Case-file sentence render unchanged");
+}
 
 // ---------- 4. hostile sellerName ----------
 // The vault constructor rejects any sellerName outside [A-Za-z0-9 .-]{1,40} (spec §2).
@@ -177,7 +213,7 @@ console.log(
 for (const probe of ['Sage "Research" API', "{{sellerName}} {{{responseURI}}}", "</script><script>alert(1)</script>"]) {
   const data = { ...sample, sellerName: probe };
   const r = render(data);
-  console.log(`info double-brace escaping of ${JSON.stringify(probe)} -> title ${JSON.stringify(r.title)}`);
+  console.log(`info double-brace escaping of ${JSON.stringify(probe)} -> description shows ${JSON.stringify(/seller \*\*(.*?)\*\*/.exec(r.description)?.[1])}`);
 }
 
 console.log("\n----- rendered sample (what the court shows) -----");

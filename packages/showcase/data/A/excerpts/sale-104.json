@@ -1,0 +1,12 @@
+{
+  "title": "ERC-191: Signed Data Standard, section \"Version 0x00\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L57-L63",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-191.md",
+  "lines": [
+    57,
+    63
+  ],
+  "excerpt": "#### Version `0x00`\n\n```\n0x19 <0x00> <intended validator address> <data to sign>\n```\n\nThe version `0x00` has `<intended validator address>` for the version specific data. In the case of a Multisig wallet that perform an execution based on a passed signature, the validator address is the address of the Multisig itself. The data to sign could be any arbitrary data."
+}

@@ -368,8 +368,7 @@ contract BellwetherVaultFuzzTest is VaultFixture {
         vault.requestRandomness(0); // open
         vm.expectRevert(BellwetherVault.WrongStatus.selector);
         vault.drawSample(0); // open
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         _warpToVrf(0);
         uint256 r1 = vault.requestRandomness(0);
         vm.warp(vm.getBlockTimestamp() + 24 hours + 1);
@@ -405,15 +404,13 @@ contract BellwetherVaultFuzzTest is VaultFixture {
         // vault B's request id delivered to vault A is ignored
         BellwetherVault a = vault;
         _makeSales(2);
-        vm.prank(seller);
-        a.closeEpoch();
+        _sellerClose();
         _warpToVrf(0);
         uint256 ra = a.requestRandomness(0);
         BellwetherVault b = _deploy(_cfg());
         vault = b;
         _makeSales(2);
-        vm.prank(seller);
-        b.closeEpoch();
+        _sellerClose();
         _warpToVrf(0);
         uint256 rb = b.requestRandomness(0);
         uint256[] memory w = new uint256[](1);
@@ -455,8 +452,7 @@ contract BellwetherVaultFuzzTest is VaultFixture {
         c.auditBps = 0;
         vault = _deploy(c);
         _makeSales(3);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         uint64 hbEnd = vault.epochView(0).holdbackEnd;
         vm.warp(vault.epochView(0).closedAt + uint256(dt));
 
@@ -468,7 +464,7 @@ contract BellwetherVaultFuzzTest is VaultFixture {
             vm.expectRevert(BellwetherVault.WordNotSet.selector);
             vault.release(0);
             vm.prank(buyers[0]);
-            vault.openClaim{value: K * COST}(0);
+            vault.openClaim{value: 3 * COST}(0); // v0.1 F4: bond = min(k, n) x cost
             _warpToVrf(0);
             vrf.fulfill(vault.requestRandomness(0), word);
             vm.expectRevert(BellwetherVault.Frozen.selector);
@@ -479,7 +475,7 @@ contract BellwetherVaultFuzzTest is VaultFixture {
         } else {
             vm.prank(buyers[0]);
             vm.expectRevert(BellwetherVault.TooLate.selector);
-            vault.openClaim{value: K * COST}(0);
+            vault.openClaim{value: 3 * COST}(0);
             vrf.fulfill(vault.requestRandomness(0), word);
             vault.release(0);
             assertEq(usdc.balanceOf(seller), 3 * PRICE);
@@ -491,8 +487,7 @@ contract BellwetherVaultFuzzTest is VaultFixture {
         c.auditBps = 0;
         vault = _deploy(c);
         _makeSales(1);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.warp(vm.getBlockTimestamp() + 30 days);
         vm.expectRevert(BellwetherVault.WordNotSet.selector);
         vault.release(0);
@@ -507,8 +502,7 @@ contract BellwetherVaultFuzzTest is VaultFixture {
     function testFuzz_saleUniqueness(bytes32 nonce, uint8 b8) public {
         uint256 b = bound(b8, 0, NB - 1);
         _buy(b, nonce);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         assertEq(vault.salesCount(0), 1);
         uint256 vb = vm.getBlockTimestamp() + 1 hours;
         bytes memory sig = _sign3009(buyerPks[b], buyers[b], address(vault), PRICE, vb, nonce);

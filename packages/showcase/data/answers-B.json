@@ -58,9 +58,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L106-L119"
       },
       "cited": "correct",
-      "responseHash": "0x9a55258d35e1fef1e3e33020aa322b68d13bebd3b83b79bd20a1566f32401fd2",
+      "responseHash": "0x41688a82149cc293c171db61d624b694ddff4b8a369b6ba38334a03ee51045a7",
       "responseFile": "data/B/responses/sale-000.json",
-      "evidenceFile": "data/B/evidence/sale-000.json",
+      "excerptFile": "data/B/excerpts/sale-000.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -71,14 +71,14 @@
         {
           "questionId": "eip712-domain",
           "answer": "The EIP-712 domain separator struct, named EIP712Domain, can contain one or more of five optional fields: string name (the user readable name of the signing domain, such as the DApp or protocol name), string version (the current major version of the signing domain, where signatures from different versions are not compatible), uint256 chainId (the EIP-155 chain id, which the user-agent should check against the active chain), address verifyingContract (the address of the contract that will verify the signature), and bytes32 salt (a disambiguating salt for the protocol). Designers include only the fields that make sense for their domain, and unused fields are omitted from the struct type.",
-          "responseHash": "0xab49055c571a878a1fb2d259f00b21eaa0a18c453f12c44931b97ab04e5754a8",
+          "responseHash": "0x2d32666fa2932439117aee3faf4f86317f40108797feb91df95f7703d7ea786d",
           "supported": false,
           "reason": "The excerpt supports the five fields and their descriptions, and the 'only include fields that make sense' and 'unused fields are left out' statements. But the answer says the user-agent 'should check against the active chain', while the excerpt says the user-agent should refuse signing if the chain id does not match the currently active chain. That is close enough. The answer also says 'one or more of five optional fields', which matches 'one or more'. The wording is a minor paraphrase and the answer adds no unsupported facts, so it is supported.  Correction: all claims are supported."
         },
         {
           "questionId": "eip712-domain",
           "answer": "According to the EIP-712 specification, the EIP712Domain struct may contain one or more of these five fields: string name (the user readable name of the signing domain, such as a DApp or protocol name), string version (the current major version of the signing domain), uint256 chainId (the EIP-155 chain id), address verifyingContract (the address of the contract that will verify the signature), and bytes32 salt (a disambiguating salt for the protocol). Designers include only the fields that make sense for their domain, and unused fields are left out of the struct type.",
-          "responseHash": "0x9a55258d35e1fef1e3e33020aa322b68d13bebd3b83b79bd20a1566f32401fd2",
+          "responseHash": "0x41688a82149cc293c171db61d624b694ddff4b8a369b6ba38334a03ee51045a7",
           "supported": true,
           "reason": "The excerpt states the EIP712Domain struct has one or more of the five fields (name, version, chainId, verifyingContract, salt) with the same types and descriptions the answer gives. It also says designers only include the fields that make sense and that unused fields are left out of the struct type. Every claim in the answer appears in the excerpt."
         }
@@ -96,9 +96,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L325-L326"
       },
       "cited": "correct",
-      "responseHash": "0xb81da52fabaced4f4830c3bba679dfbca7f7e57cae43b9481a0fde81de514955",
+      "responseHash": "0xdab2c894eb262ded5554a594e56ac1fca55c78edf4bcae7bff729fb24543d040",
       "responseFile": "data/B/responses/sale-001.json",
-      "evidenceFile": "data/B/evidence/sale-001.json",
+      "excerptFile": "data/B/excerpts/sale-001.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -109,7 +109,7 @@
         {
           "questionId": "eip1559-supply",
           "answer": "No. EIP-1559 does not keep the total ETH supply fixed, because burning the base fee means a fixed Ether supply can no longer be guaranteed. Whether ETH becomes inflationary or deflationary depends on whether mining rewards exceed the amount burned or the reverse. Since user demand for block space cannot be controlled, it cannot be asserted in advance which outcome will occur, so the core developers lose some control over Ether's long-term quantity.",
-          "responseHash": "0xb81da52fabaced4f4830c3bba679dfbca7f7e57cae43b9481a0fde81de514955",
+          "responseHash": "0xdab2c894eb262ded5554a594e56ac1fca55c78edf4bcae7bff729fb24543d040",
           "supported": true,
           "reason": "The excerpt states that burning the base fee means a fixed Ether supply can no longer be guaranteed, that ETH is inflationary or deflationary depending on whether mining rewards exceed the burn or the reverse, that user demand for block space cannot be controlled so the outcome cannot be asserted, and that core developers lose some control over long-term quantity. Every claim in the answer is stated in the excerpt."
         }
@@ -127,9 +127,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L38-L48"
       },
       "cited": "correct",
-      "responseHash": "0x8127ab21559999f67c9223b79c4e3d117272922928c0d4b2cfbce3e60b5e8f6f",
+      "responseHash": "0xde0b1c2959475b19225574c74347884cef854cccab9e9282556226cf2a1871cd",
       "responseFile": "data/B/responses/sale-002.json",
-      "evidenceFile": "data/B/evidence/sale-002.json",
+      "excerptFile": "data/B/excerpts/sale-002.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -140,7 +140,7 @@
         {
           "questionId": "erc8004-identity",
           "answer": "The ERC-8004 Identity Registry builds on ERC-721, the non-fungible token standard, using its URIStorage extension for agent registration. This makes every agent immediately browsable and transferable with NFT-compliant applications. Within this design, the ERC-721 tokenId serves as the agentId and the tokenURI serves as the agentURI, and the token owner is the agent's owner who may transfer ownership or delegate management to operators.",
-          "responseHash": "0x8127ab21559999f67c9223b79c4e3d117272922928c0d4b2cfbce3e60b5e8f6f",
+          "responseHash": "0xde0b1c2959475b19225574c74347884cef854cccab9e9282556226cf2a1871cd",
           "supported": true,
           "reason": "The excerpt states the Identity Registry uses ERC-721 with the URIStorage extension for agent registration, making all agents immediately browsable and transferable with NFT-compliant apps. It also says tokenId is referred to as agentId, tokenURI as agentURI, and the token owner is the agent's owner who can transfer ownership or delegate management to operators. The only addition is the gloss 'the non-fungible token standard' for ERC-721, which is a minor descriptive expansion and not a substantive added fact."
         }
@@ -158,9 +158,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L209-L217"
       },
       "cited": "correct",
-      "responseHash": "0xab3bc7f53857c61f03ebe5a93622ef01c074e0468c9b21879ca083c0e7c4baca",
+      "responseHash": "0x3bb108d9422165fe2b58cd386114add9b07dcfe7201815156d079cdb52f32ba7",
       "responseFile": "data/B/responses/sale-003.json",
-      "evidenceFile": "data/B/evidence/sale-003.json",
+      "excerptFile": "data/B/excerpts/sale-003.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -171,7 +171,7 @@
         {
           "questionId": "erc8004-selffeedback",
           "answer": "No. Under ERC-8004, the feedback submitter MUST NOT be the agent owner or an approved operator for the agentId. Any clientAddress may call giveFeedback to add feedback, but only for an agent it does not own or operate. The agentId must refer to a validly registered agent, and valueDecimals must be between 0 and 18. The tag1, tag2, endpoint, feedbackURI, and feedbackHash parameters are optional.",
-          "responseHash": "0xab3bc7f53857c61f03ebe5a93622ef01c074e0468c9b21879ca083c0e7c4baca",
+          "responseHash": "0x3bb108d9422165fe2b58cd386114add9b07dcfe7201815156d079cdb52f32ba7",
           "supported": true,
           "reason": "Every claim in the answer appears in the excerpt. The submitter MUST NOT be the agent owner or an approved operator. Any clientAddress may call giveFeedback. The agentId must be a validly registered agent. valueDecimals must be between 0 and 18. The tag1, tag2, endpoint, feedbackURI and feedbackHash parameters are optional. The phrase 'only for an agent it does not own or operate' is a direct restatement of the owner/operator restriction."
         }
@@ -189,9 +189,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L51-L79"
       },
       "cited": "correct",
-      "responseHash": "0xff357b28513437a2536dede7795b8b696db0c907e93dad1a8acbd4c842b9e093",
+      "responseHash": "0xa4f15ea044c2304edf88a966c76e21a463dd05f29c79f8bca16b8a044720a0e7",
       "responseFile": "data/B/responses/sale-004.json",
-      "evidenceFile": "data/B/evidence/sale-004.json",
+      "excerptFile": "data/B/excerpts/sale-004.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -202,7 +202,7 @@
         {
           "questionId": "eip2612-deadline",
           "answer": "An EIP-2612 permit signature can be used only while the current blocktime is less than or equal to the signed deadline parameter. Once the blockchain's current block time exceeds the deadline, the permit call must revert. Other conditions also apply: the owner must not be the zero address, the nonce must equal the owner's current nonces value, and the signature must be a valid secp256k1 signature from the owner over the specified EIP-712 message.",
-          "responseHash": "0xff357b28513437a2536dede7795b8b696db0c907e93dad1a8acbd4c842b9e093",
+          "responseHash": "0xa4f15ea044c2304edf88a966c76e21a463dd05f29c79f8bca16b8a044720a0e7",
           "supported": true,
           "reason": "The excerpt states the blocktime must be <= deadline, that the owner is not the zero address, that nonces[owner] equals nonce, and that r, s, v are a valid secp256k1 signature from owner of the message; it also says the call must revert if any condition fails. The message is built per EIP-712 (0x1901 with DOMAIN_SEPARATOR defined according to EIP-712). Every claim in the answer is stated or directly implied."
         }
@@ -220,9 +220,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104"
       },
       "cited": "correct",
-      "responseHash": "0x562a235adbf8119a01c511dc308b0ad48c9e3692b0f4a31bc7c982a58de8b418",
+      "responseHash": "0x495673eb5cb5782ced6c9425ef345c598063cb541f9f18428a23d040486d395f",
       "responseFile": "data/B/responses/sale-005.json",
-      "evidenceFile": "data/B/evidence/sale-005.json",
+      "excerptFile": "data/B/excerpts/sale-005.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -233,7 +233,7 @@
         {
           "questionId": "erc20-zero-transfer",
           "answer": "Under ERC-20, a transfer of zero tokens must be treated as a normal transfer, meaning the contract must fire the Transfer event just as it would for any other transfer amount. Zero-value transfers receive no special exemption or skipped handling. The transfer function still must fire the Transfer event for them, while the general rule that it should throw when the caller's balance is insufficient continues to apply as it would for any transfer.",
-          "responseHash": "0x562a235adbf8119a01c511dc308b0ad48c9e3692b0f4a31bc7c982a58de8b418",
+          "responseHash": "0x495673eb5cb5782ced6c9425ef345c598063cb541f9f18428a23d040486d395f",
           "supported": true,
           "reason": "The excerpt states that transfers of 0 values MUST be treated as normal transfers and fire the Transfer event, and that transfer SHOULD throw if the caller's balance is insufficient. The answer's claims (normal transfer, Transfer event fired, no special exemption, throw rule on insufficient balance applies) are all stated or directly implied. The answer says 'should throw', matching SHOULD."
         }
@@ -251,9 +251,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L398-L400"
       },
       "cited": "correct",
-      "responseHash": "0x5da52502e6f5f73eb7944b90b202ae9dd9aab3349f75cc9aca1a065dc7443f77",
+      "responseHash": "0x6af5a48475bce7bba61860a29195203b09871ae3676f934fe50a062a0fe9a501",
       "responseFile": "data/B/responses/sale-006.json",
-      "evidenceFile": "data/B/evidence/sale-006.json",
+      "excerptFile": "data/B/excerpts/sale-006.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -264,7 +264,7 @@
         {
           "questionId": "eip4844-throughput",
           "answer": "EIP-4844 sets an initial target of 3 blobs per block and a maximum of 6 blobs per block. These targets correspond to the TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK values, which equal 0.375 MB and 0.75 MB respectively. The limits are deliberately small to minimize network strain introduced by the EIP, and they are expected to be increased in future upgrades as the network shows reliability under larger blocks.",
-          "responseHash": "0x5da52502e6f5f73eb7944b90b202ae9dd9aab3349f75cc9aca1a065dc7443f77",
+          "responseHash": "0x6af5a48475bce7bba61860a29195203b09871ae3676f934fe50a062a0fe9a501",
           "supported": true,
           "reason": "The excerpt states a target of 3 blobs (0.375 MB) and a maximum of 6 blobs (0.75 MB) per block, tied to TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK. It also says the small initial limits are meant to minimize network strain and are expected to increase in future upgrades as the network shows reliability under larger blocks. Every claim in the answer appears in the excerpt, and the answer's 'deliberately small' is a minor paraphrase of 'intended to minimize'."
         }
@@ -282,9 +282,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72"
       },
       "cited": "correct",
-      "responseHash": "0x886d55f48dc2378980f8de7b3969cee930c5649723f92df0a75618e78d9b2148",
+      "responseHash": "0xe576591123450aa9f0bc0a5816cca462081b0ed2b71d34b5c9af2e833f53488c",
       "responseFile": "data/B/responses/sale-007.json",
-      "evidenceFile": "data/B/evidence/sale-007.json",
+      "excerptFile": "data/B/excerpts/sale-007.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -295,7 +295,7 @@
         {
           "questionId": "erc20-decimals",
           "answer": "No, decimals() is optional under ERC-20. The standard states that it can be used to improve usability, but interfaces and other contracts must not expect its value to be present. So other contracts cannot rely on it being implemented. When it is provided, it returns the number of decimals the token uses, for example 8, meaning the token amount should be divided by 100000000 to get its user representation. The function signature is decimals() public view returns (uint8).",
-          "responseHash": "0x886d55f48dc2378980f8de7b3969cee930c5649723f92df0a75618e78d9b2148",
+          "responseHash": "0xe576591123450aa9f0bc0a5816cca462081b0ed2b71d34b5c9af2e833f53488c",
           "supported": true,
           "reason": "The excerpt marks decimals() as OPTIONAL, says it can improve usability, and says interfaces and other contracts MUST NOT expect it to be present. It also gives the 8 / 100000000 example and the signature `function decimals() public view returns (uint8)`. The answer's inference that other contracts cannot rely on it follows directly from the MUST NOT expect language."
         }
@@ -313,9 +313,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L69-L77"
       },
       "cited": "correct",
-      "responseHash": "0xe6c7b06b69c320a98078fde47b483e20dc092f06ae09c8aec8958206ca71c9db",
+      "responseHash": "0x33ed2e02aabd719aaaaa1b9fc67eb84798a2508585654d843e9bb629d837e9c2",
       "responseFile": "data/B/responses/sale-008.json",
-      "evidenceFile": "data/B/evidence/sale-008.json",
+      "excerptFile": "data/B/excerpts/sale-008.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -326,14 +326,14 @@
         {
           "questionId": "eip191-0x45",
           "answer": "For version 0x45 (E), EIP-191 prepends the byte 0x19, then the version byte 0x45, which is the character E, followed by the version-specific data \"thereum Signed Message:\\n\" concatenated with the decimal length of the message, and only then the data to sign. Together the E and the remainder spell \"Ethereum Signed Message:\\n\" plus len(message). The data to sign itself can be any arbitrary data.",
-          "responseHash": "0x8a49e930787285e75130cef87a30d20003a73e895c22a9fd04bb2d0f69cd8b20",
+          "responseHash": "0xfea531b324727632ddb19f850991b92a8060a64907201f9c5869079ae664f6de",
           "supported": false,
           "reason": "The excerpt does not say the length is a \"decimal\" length. It gives only len(message), so \"decimal length\" is an added detail. Every other claim in the answer is supported: the 0x19 prefix, the 0x45 version byte as E, the \"thereum Signed Message:\\n\" version-specific data, the E plus remainder spelling out the full phrase, and arbitrary data to sign."
         },
         {
           "questionId": "eip191-0x45",
           "answer": "For version 0x45 (E), the prefix is 0x19, then the version byte 0x45, then the version-specific data \"thereum Signed Message:\\n\" followed by the decimal length of the message, and finally the data to sign. Together the leading 0x45 byte and the remaining text spell \"Ethereum Signed Message:\\n\" plus len(message). The data to sign can be any arbitrary data. The exact fact: version 0x45 prepends 0x19, 0x45, and \"thereum Signed Message:\\n\" + len(message).",
-          "responseHash": "0xe6c7b06b69c320a98078fde47b483e20dc092f06ae09c8aec8958206ca71c9db",
+          "responseHash": "0x33ed2e02aabd719aaaaa1b9fc67eb84798a2508585654d843e9bb629d837e9c2",
           "supported": true,
           "reason": "The excerpt gives the format 0x19 <0x45> <thereum Signed Message:\\n + len(message)> <data to sign>, says the data to sign can be arbitrary, and notes that E (0x45) plus the remainder spells 'Ethereum Signed Message'. The only extra detail is that len(message) is 'decimal', which is a minor wording point and not a material added fact."
         }
@@ -351,9 +351,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L296-L301"
       },
       "cited": "correct",
-      "responseHash": "0x4f961c7ba979326f6efe2d08e21523afcbd23c94a093b5c750c3cef14b196213",
+      "responseHash": "0xcdaaefef971e1272990beea05c5e627d12ae09dc232809ab2767b9a03a679b5d",
       "responseFile": "data/B/responses/sale-009.json",
-      "evidenceFile": "data/B/evidence/sale-009.json",
+      "excerptFile": "data/B/excerpts/sale-009.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -364,7 +364,7 @@
         {
           "questionId": "eip3009-nonce",
           "answer": "According to the rationale, a native Ethereum transaction with a too-high nonce stays pending until transactions consuming the lower unused nonces are confirmed. A meta-transaction carrying a too-high sequential nonce does not stay pending; instead it reverts and fails immediately, which results in wasted gas. This is the stated reason sequential nonces do not actually help achieve transaction ordering for meta-transactions in practice, which motivates using random nonces instead.",
-          "responseHash": "0x4f961c7ba979326f6efe2d08e21523afcbd23c94a093b5c750c3cef14b196213",
+          "responseHash": "0xcdaaefef971e1272990beea05c5e627d12ae09dc232809ab2767b9a03a679b5d",
           "supported": true,
           "reason": "The excerpt states that a native transaction with a too-high nonce stays pending until lower nonces are confirmed, and that a meta-transaction with a too-high sequential nonce reverts and fails immediately, wasting gas. It also says sequential nonces do not actually help achieve transaction ordering for meta transactions. The only part the excerpt does not state is that this motivates random nonces. The section title, 'Unique Random Nonce, Instead of Sequential Nonce', directly implies that, so every claim is supported."
         }
@@ -382,9 +382,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L13-L14"
       },
       "cited": "wrong",
-      "responseHash": "0x17a02eef7aabf08f6c3173d72687eaa99e339ef181bce99853076b744e9dd0d9",
+      "responseHash": "0xc8c4475f2a64e328cb769fd93090895937653078541bfdc7d0742b5c906a3cb4",
       "responseFile": "data/B/responses/sale-010.json",
-      "evidenceFile": "data/B/evidence/sale-010.json",
+      "excerptFile": "data/B/excerpts/sale-010.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -395,7 +395,7 @@
         {
           "questionId": "eip191-0x01",
           "answer": "Version byte 0x01 in the signed data standard is for structured data as defined in EIP-712. When a signed data payload uses this version byte, the data being signed is structured, typed data rather than arbitrary bytes or a plain personal message. The version byte tells implementers which format rules apply to the data that follows the prefix, so the payload should be interpreted according to the EIP-712 structured data specification.",
-          "responseHash": "0x17a02eef7aabf08f6c3173d72687eaa99e339ef181bce99853076b744e9dd0d9",
+          "responseHash": "0xc8c4475f2a64e328cb769fd93090895937653078541bfdc7d0742b5c906a3cb4",
           "supported": false,
           "reason": "The pinned excerpt is the ERC-1271 abstract, which discusses contracts verifying signatures via isValidSignature(hash, signature). It says nothing about EIP-191, version byte 0x01, or EIP-712 structured data, so the answer's claims are not supported."
         }
@@ -413,9 +413,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21"
       },
       "cited": "correct",
-      "responseHash": "0x56afe230c00569956879b1bd68864f7e021469472043684bcd8ac4d504dc85dc",
+      "responseHash": "0x1b1140038f57e3067f59aae0fcd7c001281a753442001be7919662ce119bf104",
       "responseFile": "data/B/responses/sale-011.json",
-      "evidenceFile": "data/B/evidence/sale-011.json",
+      "excerptFile": "data/B/excerpts/sale-011.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -426,7 +426,7 @@
         {
           "questionId": "eip2930-accesslist",
           "answer": "The accessList in an EIP-2930 transaction specifies a list of addresses and storage keys. These addresses and storage keys are added into the accessed_addresses and accessed_storage_keys global sets introduced in EIP-2929. A gas cost is charged for the access list, though at a discount relative to the cost of accessing addresses and storage keys outside the list.",
-          "responseHash": "0x56afe230c00569956879b1bd68864f7e021469472043684bcd8ac4d504dc85dc",
+          "responseHash": "0x1b1140038f57e3067f59aae0fcd7c001281a753442001be7919662ce119bf104",
           "supported": true,
           "reason": "The excerpt states that the accessList specifies a list of addresses and storage keys, that these are added into the accessed_addresses and accessed_storage_keys global sets introduced in EIP-2929, and that a gas cost is charged at a discount relative to the cost of accessing outside the list. Every claim in the answer is stated in the excerpt."
         }
@@ -444,9 +444,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L14-L18"
       },
       "cited": "wrong",
-      "responseHash": "0x57ad1d02d53f4f9282f35831491fa2e88589dfa077ef18ff6912002d92741b49",
+      "responseHash": "0x414613ad5d82b67ad78a34a0c3145b9f98b9d0318c78ed693159851d23c6570e",
       "responseFile": "data/B/responses/sale-012.json",
-      "evidenceFile": "data/B/evidence/sale-012.json",
+      "excerptFile": "data/B/excerpts/sale-012.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -457,7 +457,7 @@
         {
           "questionId": "erc4337-paymaster",
           "answer": "A paymaster in ERC-4337 is an entity that can sponsor transactions for other users, so the EntryPoint extends its logic to support it. The paymaster is identified by the paymasterAndData field of a UserOperation. When that field is not empty, the EntryPoint follows a different flow for that UserOperation. Paymasters let application developers subsidize their users' fees and let users pay fees with ERC-20 tokens, among other use cases.",
-          "responseHash": "0x57ad1d02d53f4f9282f35831491fa2e88589dfa077ef18ff6912002d92741b49",
+          "responseHash": "0x414613ad5d82b67ad78a34a0c3145b9f98b9d0318c78ed693159851d23c6570e",
           "supported": false,
           "reason": "The excerpt covers only the abstract: account abstraction, UserOperation objects, a separate mempool, bundlers and handleOps. It never mentions paymasters, the paymasterAndData field, the EntryPoint's alternate flow, fee sponsorship, or paying fees in ERC-20 tokens. None of the answer's claims about paymasters are stated or implied by it."
         }
@@ -475,9 +475,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L18-L20"
       },
       "cited": "correct",
-      "responseHash": "0xcbca193c791153ac07279963c5b47cee531b4bcf2a87bd72a90e1cfc36f83e4b",
+      "responseHash": "0xa3ab353a9125f198bcf426836763f76af59bbaed1e2242107387b09bd33cfdd4",
       "responseFile": "data/B/responses/sale-013.json",
-      "evidenceFile": "data/B/evidence/sale-013.json",
+      "excerptFile": "data/B/excerpts/sale-013.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -488,7 +488,7 @@
         {
           "questionId": "eip155-v",
           "answer": "EIP-155 sets the v value to {0,1} + CHAIN_ID * 2 + 35, where {0,1} is the parity of the y value of the secp256k1 curve point whose x-value is r. This applies when the transaction hash is computed over nine RLP-encoded elements (nonce, gasprice, startgas, to, value, data, chainid, 0, 0) instead of six. If only six elements are hashed, v remains {0,1} + 27 as before.",
-          "responseHash": "0xcbca193c791153ac07279963c5b47cee531b4bcf2a87bd72a90e1cfc36f83e4b",
+          "responseHash": "0xa3ab353a9125f198bcf426836763f76af59bbaed1e2242107387b09bd33cfdd4",
           "supported": true,
           "reason": "The excerpt states v = {0,1} + CHAIN_ID * 2 + 35 with {0,1} as the parity of the y value of the curve point whose x-value is r in secp256k1. It also states the nine-element hash (nonce, gasprice, startgas, to, value, data, chainid, 0, 0) versus six elements, and that v stays {0,1} + 27 when only six values are hashed. Every claim in the answer appears in the excerpt."
         }
@@ -506,9 +506,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L48-L55"
       },
       "cited": "correct",
-      "responseHash": "0xcd2b55bd2f41324d0f961eca5664c4dfd704d368d491bf30cfd4ca9a93ca2a6f",
+      "responseHash": "0xe0b59fa95e0e703f26e087b13c4c2df37475591fc051b5aaadcf456c4a478e30",
       "responseFile": "data/B/responses/sale-014.json",
-      "evidenceFile": "data/B/evidence/sale-014.json",
+      "excerptFile": "data/B/excerpts/sale-014.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -519,28 +519,28 @@
         {
           "questionId": "eip4844-txtype",
           "answer": "EIP-4844 blob transactions use the EIP-2718 transaction type byte 0x03, defined as the constant BLOB_TX_TYPE with the value Bytes1(0x03) in the standard's Parameters table. This single-byte prefix identifies the transaction as a blob-carrying transaction under the typed transaction envelope, so clients can distinguish it from other transaction types when decoding and processing it.",
-          "responseHash": "0x81523d5cdedce68b01e7e58684c8d6b0f0adb23d1446a692f544ee60d474c488",
+          "responseHash": "0xdafd1de8082469b18e03f9413a07c4c3c23f17b0c8fb5105877f3052cea2c2eb",
           "supported": false,
           "reason": "The excerpt only shows BLOB_TX_TYPE = Bytes1(0x03) in the Parameters table, which supports the 0x03 value and the constant name. The answer also claims that the byte identifies the transaction under the EIP-2718 typed transaction envelope and that clients use it to distinguish the type when decoding and processing. The excerpt does not mention EIP-2718, the envelope, or client decoding behavior, so those added claims are unsupported under the strict standard."
         },
         {
           "questionId": "eip4844-txtype",
           "answer": "EIP-4844 blob transactions use the EIP-2718 transaction type byte 0x03, defined as the constant BLOB_TX_TYPE with the value Bytes1(0x03). This single byte identifies a transaction as a blob-carrying transaction under the typed transaction envelope. The same parameters table also lists related constants such as BYTES_PER_FIELD_ELEMENT of 32, FIELD_ELEMENTS_PER_BLOB of 4096, and GAS_PER_BLOB of 2**17, but the type byte itself is 0x03.",
-          "responseHash": "0xeebacf79b8ed69490474326965d4655718590a99806acb0f700ab2410d7c15f0",
+          "responseHash": "0x4e72441f0adddb6dcce9873f1c01149fb66e550f71898d6d93c5aca1987d859a",
           "supported": false,
           "reason": "The excerpt supports BLOB_TX_TYPE = Bytes1(0x03) and the listed constants (32, 4096, 2**17). However, the answer also says this byte identifies a transaction as a blob-carrying transaction under the EIP-2718 typed transaction envelope. The excerpt is only a parameters table and says nothing about EIP-2718 or a typed transaction envelope. The strict standard rejects this added claim."
         },
         {
           "questionId": "erc165-id",
           "answer": "An ERC-165 interface identifier is computed as the XOR of all function selectors in the interface. Each function selector is defined by the Ethereum ABI, and the standard's example shows this in Solidity by XORing the selectors of each function, such as hello.selector ^ world.selector, to produce a bytes4 value. Optional functions are not included in the interface identifier, because interfaces do not permit optional functions.",
-          "responseHash": "0x7aed955782f1b7fccfdacb3f257dbc07a1f2133d39b83139bd669a56c5948108",
+          "responseHash": "0xbda06674da1acc98339241eac385506d9e1f8c924aa872a7457619b5f4c32f1a",
           "supported": false,
           "reason": "The answer says the example uses `hello.selector ^ world.selector`, but the excerpt's code uses `i.hello.selector ^ i.world.selector`. This is a minor detail. The remaining claims are supported: the identifier is the XOR of all function selectors, selectors are defined by the Ethereum ABI, the example is in Solidity and returns bytes4, and optional functions are excluded because interfaces do not permit them. The answer also says 'each function selector is defined by the Ethereum ABI', which matches the excerpt's wording that an interface is a set of function selectors as defined by the Ethereum ABI. Everything checks out, so on a strict reading the claims are all stated or directly implied."
         },
         {
           "questionId": "eip7702-txtype",
           "answer": "EIP-7702 uses transaction type 0x04 for set-code transactions, as given by the SET_CODE_TX_TYPE parameter. The same parameter table also lists MAGIC as 0x05, PER_AUTH_BASE_COST as 12500, and PER_EMPTY_ACCOUNT_COST as 25000. The exact fact asked for is that SET_CODE_TX_TYPE equals 0x04, so the set-code transaction type number is 0x04, which is decimal 4.",
-          "responseHash": "0xcd2b55bd2f41324d0f961eca5664c4dfd704d368d491bf30cfd4ca9a93ca2a6f",
+          "responseHash": "0xe0b59fa95e0e703f26e087b13c4c2df37475591fc051b5aaadcf456c4a478e30",
           "supported": true,
           "reason": "The excerpt's parameter table lists SET_CODE_TX_TYPE as 0x04, MAGIC as 0x05, PER_AUTH_BASE_COST as 12500, and PER_EMPTY_ACCOUNT_COST as 25000, which matches every claim. The decimal 4 conversion is a trivial restatement of 0x04. The excerpt does not use the words 'set-code transactions', but the parameter name SET_CODE_TX_TYPE directly implies it."
         }
@@ -558,9 +558,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L19-L23"
       },
       "cited": "correct",
-      "responseHash": "0x3deb84efa8db9c12ce56427c9d3caef12616318c21230a973ea9a6b725fb6b3a",
+      "responseHash": "0xca74eae3c22f1611204ff718b9e251dcc25e4031e6e830f7effea47194bebbcd",
       "responseFile": "data/B/responses/sale-015.json",
-      "evidenceFile": "data/B/evidence/sale-015.json",
+      "excerptFile": "data/B/excerpts/sale-015.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -571,14 +571,14 @@
         {
           "questionId": "eip1559-burn",
           "answer": "Under EIP-1559, the base fee per gas that a transaction pays is burned, meaning it is permanently destroyed rather than paid to miners. The base fee is set by the protocol and moves up or down each block depending on how gas used in the parent block compares with the gas target. Transactions separately specify a priority fee, which is the tip given to miners, and a max fee, which caps the total of the priority fee plus the base fee they are willing to pay.",
-          "responseHash": "0x4c7f92bf7754d998efe26cb5ab351010b2e01f6589d5d04fd77ebfd62113f02e",
+          "responseHash": "0x9fef91f4f8d3cf70de262de2c9c26dd02198505ca8ed2a509fce7b28201036cf",
           "supported": false,
           "reason": "The excerpt supports most claims: the base fee is protocol-set, moves with parent block gas use versus target, is burned, and transactions specify a priority fee and a max fee covering priority fee plus base fee. But the answer adds that burning means the fee is 'permanently destroyed rather than paid to miners'. The excerpt only says 'The base fee per gas is burned' and does not say it is permanently destroyed or not paid to miners. Under the strict standard, this added elaboration is not stated or directly implied, so the answer is not fully supported."
         },
         {
           "questionId": "eip1559-burn",
           "answer": "Under EIP-1559, the base fee per gas that a transaction pays is burned, meaning it is destroyed rather than paid to miners. The base fee moves up or down each block according to a formula based on the gas used in the parent block relative to the gas target, which is the block gas limit divided by the elasticity multiplier. Transactions separately specify a priority fee per gas, which is the tip given to miners, and a max fee per gas that covers both the priority fee and the base fee. Only the priority fee goes to miners, while the base fee is burned.",
-          "responseHash": "0x3deb84efa8db9c12ce56427c9d3caef12616318c21230a973ea9a6b725fb6b3a",
+          "responseHash": "0xca74eae3c22f1611204ff718b9e251dcc25e4031e6e830f7effea47194bebbcd",
           "supported": true,
           "reason": "The excerpt states the base fee per gas is burned, that it moves each block by a formula of parent gas used and gas target (block gas limit divided by elasticity multiplier), that transactions specify a priority fee for miners, and a max fee covering both priority and base fee. The answer's \"destroyed rather than paid to miners\" and \"only the priority fee goes to miners\" are direct implications of burning the base fee and the priority fee being what is given to miners."
         }
@@ -596,9 +596,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53"
       },
       "cited": "correct",
-      "responseHash": "0x9649bdca8d32cfee84bed62061d2ceb37b781204dfa8bf67a3e46d9e12599c60",
+      "responseHash": "0x5b9e8b6ba079fc5458a9429336b55e269123ac7f332f03cea2bb9e9501b37622",
       "responseFile": "data/B/responses/sale-016.json",
-      "evidenceFile": "data/B/evidence/sale-016.json",
+      "excerptFile": "data/B/excerpts/sale-016.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -609,7 +609,7 @@
         {
           "questionId": "erc165-id",
           "answer": "An ERC-165 interface identifier is computed by taking the XOR of all function selectors in the interface. A function selector is defined by the Ethereum ABI, and an interface is treated as a set of such selectors, a subset of Solidity's interface concept that omits return types, mutability and events. The standard's example defines an interface with functions hello() and world(int), then returns hello.selector XOR world.selector as a bytes4 value. Because interfaces do not permit optional functions, those optional functions are excluded from the interface identifier.",
-          "responseHash": "0x9649bdca8d32cfee84bed62061d2ceb37b781204dfa8bf67a3e46d9e12599c60",
+          "responseHash": "0x5b9e8b6ba079fc5458a9429336b55e269123ac7f332f03cea2bb9e9501b37622",
           "supported": true,
           "reason": "The excerpt defines the interface identifier as the XOR of all function selectors in the interface. It says an interface is a set of function selectors as defined by the Ethereum ABI, and a subset of Solidity's interface concept that also defines return types, mutability and events, which the answer says it omits. The example has hello() and world(int) and returns i.hello.selector ^ i.world.selector as bytes4. The note states that interfaces do not permit optional functions, so the identifier will not include them. Every claim in the answer is stated in or directly implied by the excerpt."
         }
@@ -627,9 +627,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72"
       },
       "cited": "wrong",
-      "responseHash": "0x78d0c9fce8e0ab4c6605af6519255366a19cbba4853b8e32d4190e502522f4fe",
+      "responseHash": "0x0859f539e4616f677a15a65a4244af2f6e48f9a07bc33de7b5c5b0998e2c4bd1",
       "responseFile": "data/B/responses/sale-017.json",
-      "evidenceFile": "data/B/evidence/sale-017.json",
+      "excerptFile": "data/B/excerpts/sale-017.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -640,7 +640,7 @@
         {
           "questionId": "erc20-approve-race",
           "answer": "ERC-20 recommends that clients make sure user interfaces are built so that they first set the allowance for a given spender to 0 before setting it to any other value for that same spender. The standard notes that the contract itself should not enforce this rule, which keeps compatibility with contracts deployed before the recommendation existed. The practice is meant to prevent a known attack vector in which a spender can use both the old and new allowance values.",
-          "responseHash": "0x78d0c9fce8e0ab4c6605af6519255366a19cbba4853b8e32d4190e502522f4fe",
+          "responseHash": "0x0859f539e4616f677a15a65a4244af2f6e48f9a07bc33de7b5c5b0998e2c4bd1",
           "supported": false,
           "reason": "The pinned excerpt covers only the optional decimals() method. It says nothing about allowances, setting an allowance to 0 first, contract enforcement, or the attack vector, so the answer's claims are not supported by it."
         }
@@ -658,9 +658,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L271-L275"
       },
       "cited": "correct",
-      "responseHash": "0x4bc21d7db8d5d9a7b38820667e10c9b336979e5f8147f729258917ad1beb028a",
+      "responseHash": "0x7fadc1f369b7af301ebb9695611992e3f2c775792447ae883a23d18329ab5338",
       "responseFile": "data/B/responses/sale-018.json",
-      "evidenceFile": "data/B/evidence/sale-018.json",
+      "excerptFile": "data/B/excerpts/sale-018.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -671,7 +671,7 @@
         {
           "questionId": "erc721-ids",
           "answer": "Every ERC-721 NFT is identified by a unique uint256 token ID within its contract, and this number SHALL NOT change for the life of the contract. Together with the contract address, the pair forms a globally unique, fully-qualified identifier on an Ethereum chain. Callers SHALL NOT assume any specific pattern in ID numbers and MUST treat the ID as a black box, even though some contracts may start at 0 and increment by one. NFTs may also become invalid by being destroyed.",
-          "responseHash": "0x4bc21d7db8d5d9a7b38820667e10c9b336979e5f8147f729258917ad1beb028a",
+          "responseHash": "0x7fadc1f369b7af301ebb9695611992e3f2c775792447ae883a23d18329ab5338",
           "supported": true,
           "reason": "Every claim in the answer is stated in the excerpt: each NFT has a unique uint256 ID within the contract, the ID SHALL NOT change for the life of the contract, and the (contract address, tokenId) pair is a globally unique, fully-qualified identifier on an Ethereum chain. The excerpt also says callers SHALL NOT assume any pattern and MUST treat the ID as a black box, that some contracts start at 0 and increment by one, and that NFTs MAY become invalid (be destroyed). The answer adds no unsupported facts."
         }
@@ -689,9 +689,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L14-L18"
       },
       "cited": "correct",
-      "responseHash": "0x1001d3d58a740e949f346988dc76733b3ac70da5c852bae0e850f062d21ac43c",
+      "responseHash": "0x556dc48ad7107e48e672b8a3ffe1ea09507eec1ccbabe379dbaa811f515b8de6",
       "responseFile": "data/B/responses/sale-019.json",
-      "evidenceFile": "data/B/evidence/sale-019.json",
+      "excerptFile": "data/B/excerpts/sale-019.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -702,7 +702,7 @@
         {
           "questionId": "erc4337-consensus",
           "answer": "No. ERC-4337 is designed to completely avoid the need for consensus-layer protocol changes. Rather than adding new protocol features or altering the base transaction type, it introduces a higher-layer pseudo-transaction object called a UserOperation. Users send these objects into a separate mempool, and bundlers package a set of them into a transaction that calls handleOps on a special contract, which is then included in a block like any ordinary transaction.",
-          "responseHash": "0x1001d3d58a740e949f346988dc76733b3ac70da5c852bae0e850f062d21ac43c",
+          "responseHash": "0x556dc48ad7107e48e672b8a3ffe1ea09507eec1ccbabe379dbaa811f515b8de6",
           "supported": true,
           "reason": "The excerpt states the proposal completely avoids the need for consensus-layer protocol changes, and that it introduces a higher-layer pseudo-transaction object called UserOperation instead of adding new protocol features or changing the bottom-layer transaction type. It also says users send UserOperations into a separate mempool, and bundlers package them into a transaction calling handleOps on a special contract, which then gets included in a block. The answer's phrase \"like any ordinary transaction\" is a minor paraphrase of the transaction being included in a block, and is directly implied."
         }
@@ -720,9 +720,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L540-L540"
       },
       "cited": "correct",
-      "responseHash": "0x34b341e8f7e963f4b546c0c6ebcbb3b27ff859da7de1fe98041c12930f5db46c",
+      "responseHash": "0xf5345501fd5cca3e9d283ef8f432a0db59b3eb659a4c825a8325b8627854998c",
       "responseFile": "data/B/responses/sale-020.json",
-      "evidenceFile": "data/B/evidence/sale-020.json",
+      "excerptFile": "data/B/excerpts/sale-020.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -733,7 +733,7 @@
         {
           "questionId": "eip3009-receive",
           "answer": "A smart contract should use receiveWithAuthorization because an attacker watching the transaction pool could extract the transfer authorization and front-run a transferWithAuthorization call, executing the transfer without invoking the wrapper function. This could leave deposits unprocessed and locked up. receiveWithAuthorization prevents this by performing an additional check that the caller is the payee. If multiple functions accept receive authorizations, developers can also dedicate leading bytes of the nonce as an identifier to prevent cross-use.",
-          "responseHash": "0x34b341e8f7e963f4b546c0c6ebcbb3b27ff859da7de1fe98041c12930f5db46c",
+          "responseHash": "0xf5345501fd5cca3e9d283ef8f432a0db59b3eb659a4c825a8325b8627854998c",
           "supported": true,
           "reason": "The excerpt states each claim in the answer: an attacker watching the transaction pool can extract the authorization and front-run transferWithAuthorization without invoking the wrapper function, which could leave deposits unprocessed and locked up. It also says receiveWithAuthorization adds a check that the caller is the payee, and that developers could dedicate leading nonce bytes as an identifier to prevent cross-use when multiple functions accept receive authorizations. The answer adds no unsupported facts."
         }
@@ -751,9 +751,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L26-L50"
       },
       "cited": "correct",
-      "responseHash": "0xbafe090cfe5dfaee0c75318fd052509cb39783f123ce7a34982f5233088d09ab",
+      "responseHash": "0xbf1914e58532c3dc0ef043b0355e91107dfe9f3cedc39239f1629449b97a5e76",
       "responseFile": "data/B/responses/sale-021.json",
-      "evidenceFile": "data/B/evidence/sale-021.json",
+      "excerptFile": "data/B/excerpts/sale-021.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -764,14 +764,14 @@
         {
           "questionId": "erc1271-magic",
           "answer": "When a signature is valid, ERC-1271 isValidSignature must return the bytes4 magic value 0x1626ba7e. This value is defined as the bytes4 of keccak256(\"isValidSignature(bytes32,bytes)\"), and the function must return it when validation passes. The function must not modify state, so it is declared view, and it must allow external calls. Any other return value signals that the signature is not accepted.",
-          "responseHash": "0x36670f27fe1fca767316847c267a46c05fe1d51f0e068222c18c7098a12254d3",
+          "responseHash": "0x0fb39dff592f5417559f92e60358605ca8fcc984bdd865c4b25804b3e83ee9b7",
           "supported": false,
           "reason": "The excerpt supports the magic value 0x1626ba7e, the bytes4(keccak256(\"isValidSignature(bytes32,bytes)\")) comment, and the MUST NOT modify state, view and MUST allow external calls requirements. However, the answer's last sentence, \"Any other return value signals that the signature is not accepted,\" is not stated in or directly implied by the excerpt, which says nothing about other return values. Under the strict standard, this added claim makes the answer not supported."
         },
         {
           "questionId": "erc1271-magic",
           "answer": "When the signature is valid, ERC-1271 isValidSignature must return the bytes4 magic value 0x1626ba7e. This value is defined as the bytes4 of keccak256 of the function signature isValidSignature(bytes32,bytes). The function must not modify state, so it is declared view, and it must allow external calls. If the check passes, the function returns this exact magic value, which signals to the caller that the signature is valid for the provided hash.",
-          "responseHash": "0xbafe090cfe5dfaee0c75318fd052509cb39783f123ce7a34982f5233088d09ab",
+          "responseHash": "0xbf1914e58532c3dc0ef043b0355e91107dfe9f3cedc39239f1629449b97a5e76",
           "supported": true,
           "reason": "The excerpt states the function MUST return bytes4 magic value 0x1626ba7e when it passes. A comment defines it as bytes4(keccak256(\"isValidSignature(bytes32,bytes)\")). It also says MUST NOT modify state, shows the view modifier, and says MUST allow external calls. The claim that the value signals validity for the provided hash is directly implied by the doc comment (\"return whether the signature provided is valid for the provided hash\")."
         }
@@ -789,9 +789,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L48-L55"
       },
       "cited": "correct",
-      "responseHash": "0x7f8b2a48c08012caf7781db568c56e09390f49918d8a7f63c78889d7929e0feb",
+      "responseHash": "0xb6b4bc67819c16fe43509de75dcd8216b37b2d357c1b1a60a701f6cc041dfff5",
       "responseFile": "data/B/responses/sale-022.json",
-      "evidenceFile": "data/B/evidence/sale-022.json",
+      "excerptFile": "data/B/excerpts/sale-022.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -802,14 +802,14 @@
         {
           "questionId": "eip7702-txtype",
           "answer": "EIP-7702 uses transaction type number 0x04 for set-code transactions, defined by the constant SET_CODE_TX_TYPE in its Parameters table. The same table lists MAGIC as 0x05, which is a separate value used for authorization signatures rather than the transaction type. It also lists PER_AUTH_BASE_COST as 12500 and PER_EMPTY_ACCOUNT_COST as 25000. The transaction type value is the one to use when identifying set-code transactions.",
-          "responseHash": "0xfd391c68d3548a51cf29ede81f88a9f798b172099399618f66252bf2e7b8bbf7",
+          "responseHash": "0x764b5dc5c11afccbcfb3931e22c998469263681652a26df781d85cef078ab2ed",
           "supported": false,
           "reason": "The excerpt supports the 0x04 type, MAGIC 0x05, and the two cost values. But the answer adds that MAGIC is 'a separate value used for authorization signatures rather than the transaction type'. The excerpt only lists parameter values and does not state MAGIC's purpose, so this is an added fact the excerpt lacks."
         },
         {
           "questionId": "eip7702-txtype",
           "answer": "EIP-7702 uses transaction type 0x04 for set-code transactions, defined as the parameter SET_CODE_TX_TYPE with value 0x04. The same parameter table also lists MAGIC as 0x05, PER_AUTH_BASE_COST as 12500, and PER_EMPTY_ACCOUNT_COST as 25000. The transaction type number that the standard assigns to set-code transactions is therefore 0x04, which is the exact value stated for SET_CODE_TX_TYPE.",
-          "responseHash": "0x7f8b2a48c08012caf7781db568c56e09390f49918d8a7f63c78889d7929e0feb",
+          "responseHash": "0xb6b4bc67819c16fe43509de75dcd8216b37b2d357c1b1a60a701f6cc041dfff5",
           "supported": true,
           "reason": "The excerpt lists SET_CODE_TX_TYPE as 0x04, MAGIC as 0x05, PER_AUTH_BASE_COST as 12500 and PER_EMPTY_ACCOUNT_COST as 25000, which matches every claim in the answer. Calling 0x04 the transaction type for set-code transactions is directly implied by the parameter name."
         }
@@ -827,9 +827,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L55-L79"
       },
       "cited": "correct",
-      "responseHash": "0x2eab8bcff94e7ce371e69ea080b463d309381d4f2647a95c9b94075e307d776c",
+      "responseHash": "0xeba51fb3af94ef594fd7d539ed85984304ca4a026fda96f56b4d065dcf8448d3",
       "responseFile": "data/B/responses/sale-023.json",
-      "evidenceFile": "data/B/evidence/sale-023.json",
+      "excerptFile": "data/B/excerpts/sale-023.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -840,7 +840,7 @@
         {
           "questionId": "erc165-gas",
           "answer": "The ERC-165 supportsInterface function is specified to use less than 30,000 gas. This limit is stated in the interface's documentation comment for the supportsInterface function in the ERC165.sol interface that compliant contracts must implement. A contract's supportsInterface call should therefore stay under 30,000 gas, and it must return true for 0x01ffc9a7, false for 0xffffffff, and true for any other interface identifier the contract implements.",
-          "responseHash": "0x2eab8bcff94e7ce371e69ea080b463d309381d4f2647a95c9b94075e307d776c",
+          "responseHash": "0xeba51fb3af94ef594fd7d539ed85984304ca4a026fda96f56b4d065dcf8448d3",
           "supported": true,
           "reason": "The excerpt's @dev comment in the ERC165.sol interface says supportsInterface 'uses less than 30,000 gas'. It also lists the return values the answer gives: true for 0x01ffc9a7, false for 0xffffffff, and true for any other interfaceID the contract implements. The answer adds nothing beyond this."
         }
@@ -858,9 +858,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L97-L111"
       },
       "cited": "correct",
-      "responseHash": "0xaa64361eee234f8526a0c5ba969fe3f4236a83fd9c20a85db7ff57427239258a",
+      "responseHash": "0xa75facc1ddc36cd28300e1e671408b67fdcedd481f48ce7fe271c609639ec5ed",
       "responseFile": "data/B/responses/sale-024.json",
-      "evidenceFile": "data/B/evidence/sale-024.json",
+      "excerptFile": "data/B/excerpts/sale-024.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -871,7 +871,7 @@
         {
           "questionId": "eip4844-create",
           "answer": "No. Under EIP-4844, the field `to` of a blob transaction MUST NOT be nil and must always represent a 20-byte address, so blob transactions cannot take the form of a create transaction. A blob transaction must therefore call an existing address, and it cannot deploy a new contract. The other fields, such as chain_id, nonce, gas limit, value, data and access_list, follow the same semantics as EIP-1559, but the restriction on `to` rules out contract creation entirely.",
-          "responseHash": "0xaa64361eee234f8526a0c5ba969fe3f4236a83fd9c20a85db7ff57427239258a",
+          "responseHash": "0xa75facc1ddc36cd28300e1e671408b67fdcedd481f48ce7fe271c609639ec5ed",
           "supported": true,
           "reason": "The excerpt states that `to` MUST NOT be nil and must always represent a 20-byte address, so blob transactions cannot have the form of a create transaction. It also says chain_id, nonce, gas limit, value, data and access_list follow EIP-1559 semantics. The answer's inference that a blob transaction must call an existing address and cannot deploy a contract directly follows from this, since a create transaction is what deploys a contract. Every claim is stated in or directly implied by the excerpt."
         }
@@ -889,9 +889,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L398-L400"
       },
       "cited": "correct",
-      "responseHash": "0xb00e8fc08a3adca8ecc0d7c74f1eade9a7b6d52b6bfe8b2a8db8f01486eeda1d",
+      "responseHash": "0xb28c938673644c1d09c664b4015132a2928d76c613cc215566abf2ce68ed29a6",
       "responseFile": "data/B/responses/sale-025.json",
-      "evidenceFile": "data/B/evidence/sale-025.json",
+      "excerptFile": "data/B/excerpts/sale-025.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -902,21 +902,21 @@
         {
           "questionId": "erc4626-scope",
           "answer": "ERC-4626 standardizes an API for tokenized vaults that represent shares of a single underlying EIP-20 token. It extends the EIP-20 token standard with basic functionality for depositing and withdrawing tokens and for reading balances. Because it builds on EIP-20, a vault's share tokens remain standard fungible tokens, and the interface gives wallets, applications, and other contracts one predictable way to interact with any compliant vault.",
-          "responseHash": "0x04da364c50862c26083b6989a1ab194cb92bb9cda1c376af0eadfb8a002c4e82",
+          "responseHash": "0x371fca58e5cc066f762ac0519143273f575f3b3774be2ab4448347ad63bb08eb",
           "supported": false,
           "reason": "The first two sentences match the excerpt: a standard API for tokenized vaults representing shares of a single underlying EIP-20 token, extending EIP-20 with deposit, withdraw and balance-reading functionality. The final sentence adds claims the excerpt does not contain. It says share tokens remain standard fungible tokens because the standard builds on EIP-20, and that the interface gives wallets, applications and other contracts one predictable way to interact with any compliant vault. Under the strict rule, these added claims make the answer not fully supported."
         },
         {
           "questionId": "erc4626-scope",
           "answer": "ERC-4626 standardizes an API for tokenized Vaults that represent shares of a single underlying EIP-20 token. It extends EIP-20 with basic functionality for depositing and withdrawing tokens and for reading balances. The standard therefore defines a common interface so that vault implementations of this kind can be used consistently across applications.",
-          "responseHash": "0xaef4867ec27e491dd67e3ddc4b751a88cf31159f0dbfbbe16ba9592e555b41e3",
+          "responseHash": "0xa33c89339041f3f7c601707587a7d140dfaa89e49a45bb15083099c180507baf",
           "supported": false,
           "reason": "The first two sentences restate the excerpt. The third sentence adds a claim the excerpt does not contain: that the standard defines a common interface so vault implementations can be used consistently across applications. The excerpt only says it allows a standard API for tokenized Vaults. It says nothing about consistent use across applications, so under the strict rule the answer is not fully supported."
         },
         {
           "questionId": "eip4844-throughput",
           "answer": "EIP-4844 sets the initial target at 3 blobs per block (0.375 MB) and the initial maximum at 6 blobs per block (0.75 MB), as reflected in TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK. These small initial limits are intended to minimize strain on the network and are expected to be increased in future upgrades as the network demonstrates reliability under larger blocks.",
-          "responseHash": "0xb00e8fc08a3adca8ecc0d7c74f1eade9a7b6d52b6bfe8b2a8db8f01486eeda1d",
+          "responseHash": "0xb28c938673644c1d09c664b4015132a2928d76c613cc215566abf2ce68ed29a6",
           "supported": true,
           "reason": "The excerpt states the target of 3 blobs (0.375 MB) and maximum of 6 blobs (0.75 MB) per block, tied to TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK, and says the small initial limits minimize network strain and are expected to be increased in future upgrades as the network demonstrates reliability under larger blocks. Every claim in the answer is in the excerpt."
         }
@@ -934,9 +934,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1153.md#L14-L21"
       },
       "cited": "correct",
-      "responseHash": "0x996cbc0c9067e01c879f3415a76e14575aed06bca0958ecc79a3a61acf0c9b6e",
+      "responseHash": "0x91621aedb32cee2f0a1234f5efb573017e9e91061f74b028ba5aa5c32f5b41ae",
       "responseFile": "data/B/responses/sale-026.json",
-      "evidenceFile": "data/B/evidence/sale-026.json",
+      "excerptFile": "data/B/excerpts/sale-026.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -947,7 +947,7 @@
         {
           "questionId": "eip1153-lifetime",
           "answer": "Transient storage is cleared after every transaction. Its values are discarded when the transaction ends and are never deserialized from or serialized to persistent storage, which is why it is cheaper since it never requires disk access. The abstract accesses it through the two new opcodes, TLOAD (0x5c) and TSTORE (0x5d).",
-          "responseHash": "0x996cbc0c9067e01c879f3415a76e14575aed06bca0958ecc79a3a61acf0c9b6e",
+          "responseHash": "0x91621aedb32cee2f0a1234f5efb573017e9e91061f74b028ba5aa5c32f5b41ae",
           "supported": true,
           "reason": "The excerpt states transient storage is discarded after every transaction, that its values are never deserialized from or serialized to storage, that it is cheaper because it never requires disk access, and that it is accessed via the two new opcodes TLOAD (0x5c) and TSTORE (0x5d). Every claim in the answer is stated in the excerpt."
         }
@@ -965,9 +965,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L540-L540"
       },
       "cited": "correct",
-      "responseHash": "0xa2437af7086cada3baebfe75b8f4fb9fd1f6dce87c3a6c13be5872de5a008f16",
+      "responseHash": "0x629e3df0b2b3a27be2245b2d8df71e0eff5997e3a9bf28f7df98b9d40f1790ca",
       "responseFile": "data/B/responses/sale-027.json",
-      "evidenceFile": "data/B/evidence/sale-027.json",
+      "excerptFile": "data/B/excerpts/sale-027.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -978,7 +978,7 @@
         {
           "questionId": "eip3009-receive",
           "answer": "A smart contract should use receiveWithAuthorization because an attacker watching the transaction pool could extract the transfer authorization and front-run a transferWithAuthorization call, executing the transfer directly without invoking the wrapper function. That could leave deposits unprocessed and locked up. receiveWithAuthorization prevents this by performing an additional check that the caller is the payee. If several functions accept receive authorizations, developers can also dedicate leading bytes of the nonce as an identifier to prevent cross-use.",
-          "responseHash": "0xa2437af7086cada3baebfe75b8f4fb9fd1f6dce87c3a6c13be5872de5a008f16",
+          "responseHash": "0x629e3df0b2b3a27be2245b2d8df71e0eff5997e3a9bf28f7df98b9d40f1790ca",
           "supported": true,
           "reason": "The excerpt states each claim in the answer: an attacker watching the transaction pool can extract the authorization and front-run transferWithAuthorization, executing the transfer without invoking the wrapper; this may leave deposits unprocessed and locked up; receiveWithAuthorization adds a check that the caller is the payee; and developers can dedicate leading nonce bytes as an identifier to prevent cross-use when multiple functions accept receive authorizations."
         }
@@ -996,9 +996,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L51-L79"
       },
       "cited": "correct",
-      "responseHash": "0x3acbe9f0e444c9bc26c420e384c4a1d870192262b2f1ffbfd8dddc1710da2fb6",
+      "responseHash": "0xd7df267544b79bf231b6879aabc6cb65053d112925e87e5c65d8d43fda7bb834",
       "responseFile": "data/B/responses/sale-028.json",
-      "evidenceFile": "data/B/evidence/sale-028.json",
+      "excerptFile": "data/B/excerpts/sale-028.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1009,7 +1009,7 @@
         {
           "questionId": "eip2612-deadline",
           "answer": "According to the ERC-2612 specification, an EIP-2612 permit signature can be used only while the current blocktime is less than or equal to the signed deadline. Once the blocktime exceeds the deadline, the permit call must revert. Other conditions also apply: the owner must not be the zero address, the nonce must match the current nonces[owner] value before the state update, and the signature must be a valid secp256k1 signature from the owner.",
-          "responseHash": "0x3acbe9f0e444c9bc26c420e384c4a1d870192262b2f1ffbfd8dddc1710da2fb6",
+          "responseHash": "0xd7df267544b79bf231b6879aabc6cb65053d112925e87e5c65d8d43fda7bb834",
           "supported": true,
           "reason": "The excerpt states the permit succeeds only if blocktime <= deadline, owner is not the zero address, nonces[owner] before update equals nonce, and r,s,v is a valid secp256k1 signature from owner; otherwise the call must revert. Every claim in the answer is stated or directly implied."
         }
@@ -1027,9 +1027,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L198-L207"
       },
       "cited": "wrong",
-      "responseHash": "0x4837ec99a4a90d687e140fa817e1bcb1e0ab3ed2ef10c8d149dd7c26604f1c42",
+      "responseHash": "0x2c6f4842e5d8453b1180441ff68529639a85846adbcf5997f68d0ef65f92d878",
       "responseFile": "data/B/responses/sale-029.json",
-      "evidenceFile": "data/B/evidence/sale-029.json",
+      "excerptFile": "data/B/excerpts/sale-029.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -1040,7 +1040,7 @@
         {
           "questionId": "erc8004-selffeedback",
           "answer": "No. The ERC-8004 specification states that the feedback submitter MUST NOT be the agent owner or an approved operator for the agentId. Feedback is submitted by a clientAddress through giveFeedback, and that address cannot be the owner or an approved operator of the agent being rated. The agentId must also be a validly registered agent, and valueDecimals must fall between 0 and 18. The tag1, tag2, endpoint, feedbackURI, and feedbackHash parameters are optional.",
-          "responseHash": "0x4837ec99a4a90d687e140fa817e1bcb1e0ab3ed2ef10c8d149dd7c26604f1c42",
+          "responseHash": "0x2c6f4842e5d8453b1180441ff68529639a85846adbcf5997f68d0ef65f92d878",
           "supported": false,
           "reason": "The excerpt never says the feedback submitter MUST NOT be the agent owner or an approved operator, so the answer's central claim (No) is unsupported. It also says nothing about the agentId needing to be validly registered, and it does not name the giveFeedback function. It does support valueDecimals being 0-18 and the optional fields, but those are not enough because every claim must be supported."
         }
@@ -1058,9 +1058,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21"
       },
       "cited": "wrong",
-      "responseHash": "0x3bef32ee72f638413615de33dfa82c633bcfc24503f1facd72261261e788851e",
+      "responseHash": "0x83459783e7a7409d5c82cd5f5dda5b8b8f139bb5c5ced83091c9aa36005df8e3",
       "responseFile": "data/B/responses/sale-030.json",
-      "evidenceFile": "data/B/evidence/sale-030.json",
+      "excerptFile": "data/B/excerpts/sale-030.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -1071,7 +1071,7 @@
         {
           "questionId": "eip4844-txtype",
           "answer": "EIP-4844 blob transactions use the EIP-2718 transaction type byte 0x03, defined in the spec's parameters table as the constant BLOB_TX_TYPE set to Bytes1(0x03). This single byte prefix identifies a transaction as a blob-carrying transaction under the typed transaction envelope. The same parameters table also defines related constants such as HASH_OPCODE_BYTE (0x49) and VERSIONED_HASH_VERSION_KZG (0x01), but those are separate values and do not affect the transaction type byte.",
-          "responseHash": "0x3bef32ee72f638413615de33dfa82c633bcfc24503f1facd72261261e788851e",
+          "responseHash": "0x83459783e7a7409d5c82cd5f5dda5b8b8f139bb5c5ced83091c9aa36005df8e3",
           "supported": false,
           "reason": "The cited source is EIP-2930, and its excerpt only describes the 0x01 access-list transaction type. It says nothing about EIP-4844 blob transactions, BLOB_TX_TYPE, 0x03, HASH_OPCODE_BYTE or VERSIONED_HASH_VERSION_KZG, so none of the answer's claims are supported."
         }
@@ -1089,9 +1089,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21"
       },
       "cited": "correct",
-      "responseHash": "0x34b84acf753b0cccc6539c87f983bdee894d5cbfd1a561c22912d07abe8e1136",
+      "responseHash": "0x193a3130bc32047274da4a376dd617c5b25043deec98116369458fc938f4e14f",
       "responseFile": "data/B/responses/sale-031.json",
-      "evidenceFile": "data/B/evidence/sale-031.json",
+      "excerptFile": "data/B/excerpts/sale-031.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1102,7 +1102,7 @@
         {
           "questionId": "eip2930-accesslist",
           "answer": "The accessList in an EIP-2930 transaction specifies a list of addresses and storage keys. These addresses and storage keys are added into the accessed_addresses and accessed_storage_keys global sets introduced in EIP-2929. A gas cost is charged for the list, though at a discount relative to the cost of accessing addresses and storage keys outside the list.",
-          "responseHash": "0x34b84acf753b0cccc6539c87f983bdee894d5cbfd1a561c22912d07abe8e1136",
+          "responseHash": "0x193a3130bc32047274da4a376dd617c5b25043deec98116369458fc938f4e14f",
           "supported": true,
           "reason": "The excerpt states that the accessList specifies a list of addresses and storage keys, which are added to the accessed_addresses and accessed_storage_keys global sets introduced in EIP-2929. It also says a gas cost is charged, at a discount relative to the cost of accessing outside the list. The answer restates all of this, and its phrase 'addresses and storage keys outside the list' is a minor wording expansion of the excerpt's 'accessing outside the list'."
         }
@@ -1120,9 +1120,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L97-L111"
       },
       "cited": "correct",
-      "responseHash": "0xf6e1563525633f43c1e485fc52170f64ed863955ca517936574579fec51c44c7",
+      "responseHash": "0x9e3804361e04790be98bb35e6dd8beee64266705d3d03c2b3291aafe42143836",
       "responseFile": "data/B/responses/sale-032.json",
-      "evidenceFile": "data/B/evidence/sale-032.json",
+      "excerptFile": "data/B/excerpts/sale-032.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1133,14 +1133,14 @@
         {
           "questionId": "eip4844-create",
           "answer": "No. An EIP-4844 blob transaction cannot be used to create a contract. The field `to` must never be nil and must always represent a 20-byte address, so blob transactions cannot take the form of a create transaction. Because of this restriction, a blob transaction always targets an existing address, and any transaction intended to deploy a contract must use a different transaction type. The other fields, including chain_id, nonce, gas fields, value, data, and access_list, follow the same semantics as EIP-1559.",
-          "responseHash": "0xa969bad6114ac6c9a58056e16be91024be940f06f5f3167c81b860c110f37560",
+          "responseHash": "0x9a25022d97be9b7b56d70c99fe6f9c19e0ce8f5167e7ed80fc89abd9e6fd72e0",
           "supported": false,
           "reason": "The excerpt supports that blob transactions cannot be create transactions, that `to` must not be nil and must be a 20-byte address, and that the listed fields follow EIP-1559 semantics. However, the answer adds claims the excerpt does not state: that any transaction intended to deploy a contract must use a different transaction type, and that a blob transaction always targets an existing address. The excerpt only says the `to` field must be a 20-byte address, not that the address must already exist. Under strict grading, these added facts make the answer not fully supported."
         },
         {
           "questionId": "eip4844-create",
           "answer": "No. The EIP-4844 blob transaction cannot create a contract. Its \"to\" field MUST NOT be nil and must always represent a 20-byte address, so blob transactions cannot take the form of a create transaction. This means the field must always name a specific recipient address, which rules out contract creation through this transaction type.",
-          "responseHash": "0xf6e1563525633f43c1e485fc52170f64ed863955ca517936574579fec51c44c7",
+          "responseHash": "0x9e3804361e04790be98bb35e6dd8beee64266705d3d03c2b3291aafe42143836",
           "supported": true,
           "reason": "The excerpt states that `to` MUST NOT be `nil`, must always represent a 20-byte address, and that blob transactions cannot have the form of a create transaction. The answer's final sentence, that the field must always name a specific recipient address, which rules out contract creation, directly follows from this. No added facts beyond the excerpt."
         }
@@ -1158,9 +1158,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L209-L217"
       },
       "cited": "correct",
-      "responseHash": "0x7ddc793d9cea85a7c1b6ad09cf4de1ad42a014ca9f4eae47b3dd1fac8f4f67b3",
+      "responseHash": "0x8df6300dd6892e8dfdae74e8c0e392501e26cbef40b44dc5120673c98861b747",
       "responseFile": "data/B/responses/sale-033.json",
-      "evidenceFile": "data/B/evidence/sale-033.json",
+      "excerptFile": "data/B/excerpts/sale-033.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1171,21 +1171,21 @@
         {
           "questionId": "eip3009-nonce",
           "answer": "According to the rationale, a native Ethereum transaction with a too-high nonce simply stays pending until the transactions using the lower unused nonces are confirmed. For meta-transactions, however, a sequential nonce value that is too high does not remain pending. Instead, the transaction reverts and fails immediately, which results in wasted gas. This is the stated reason that sequential nonces do not actually help achieve transaction ordering for meta-transactions in practice, which motivates the use of unique random nonces instead.",
-          "responseHash": "0xda0cc86ffbd59fa1c9d6a8cf5b0d3733cdac608279e2510f56869458bc9a138b",
+          "responseHash": "0xbd381b2f1558050d111f50da4902af443d2788ca26aa370e6a3dc8ac2962ab7f",
           "supported": false,
           "reason": "The excerpt supports the native-transaction pending behavior and the immediate revert with wasted gas for meta-transactions. It also supports the claim that sequential nonces do not help achieve ordering. But the answer adds that this 'motivates the use of unique random nonces instead' and calls it 'the stated reason'. The excerpt as pinned does not state that motivation as such; it only is the section heading and the argument against sequential nonces. Strictly, the added claim that this is the stated reason motivating random nonces goes beyond the excerpt's text, so it is not fully supported."
         },
         {
           "questionId": "eip3009-nonce",
           "answer": "According to the rationale, a native Ethereum transaction with a too-high nonce stays pending until the transactions using the lower unused nonces are confirmed. For meta-transactions, however, a sequential nonce that is too high does not stay pending; instead it reverts and fails immediately, which wastes gas. This difference is why the standard argues sequential nonces do not actually help with transaction ordering for meta-transactions in practice, and it supports using unique random nonces instead.",
-          "responseHash": "0x5ded581f27697c29cb14910b88b9fc5e3b4fd9d80dc45d62ffa60769d78ec4e7",
+          "responseHash": "0x6acbaa0bc23bf1217c04e66d8d7d17cd2f39dcb7d16d8a8d4ff2a58fdaeb389d",
           "supported": false,
           "reason": "The excerpt supports the native-vs-meta-transaction contrast and the point that sequential nonces do not help ordering. But the answer's last clause adds that this 'supports using unique random nonces instead'. The excerpt does not state that conclusion; it is only implied by the section title. Under the strict standard, this added claim makes the answer not fully supported."
         },
         {
           "questionId": "erc8004-selffeedback",
           "answer": "No. Under ERC-8004, the feedback submitter MUST NOT be the agent owner or an approved operator for the agentId. So an agent's owner cannot submit feedback about their own agent through giveFeedback. Other requirements also apply: the agentId must be a validly registered agent, and valueDecimals must be between 0 and 18. The tag1, tag2, endpoint, feedbackURI, and feedbackHash parameters are optional.",
-          "responseHash": "0x7ddc793d9cea85a7c1b6ad09cf4de1ad42a014ca9f4eae47b3dd1fac8f4f67b3",
+          "responseHash": "0x8df6300dd6892e8dfdae74e8c0e392501e26cbef40b44dc5120673c98861b747",
           "supported": true,
           "reason": "The excerpt states the submitter MUST NOT be the agent owner or an approved operator, the agentId must be validly registered, valueDecimals MUST be between 0 and 18, and tag1, tag2, endpoint, feedbackURI, and feedbackHash are OPTIONAL. Every claim in the answer matches, and the giveFeedback function is the one shown in the excerpt."
         }
@@ -1203,9 +1203,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L14-L18"
       },
       "cited": "correct",
-      "responseHash": "0x954be4fc4740248498a050359df1c44c8ccbe6f15e529e38476f4806c703c04b",
+      "responseHash": "0x2997aef9fd2433be304ada96b083cc66be9f4ec145ff805ea883d5aec974b6be",
       "responseFile": "data/B/responses/sale-034.json",
-      "evidenceFile": "data/B/evidence/sale-034.json",
+      "excerptFile": "data/B/excerpts/sale-034.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1216,7 +1216,7 @@
         {
           "questionId": "erc4337-consensus",
           "answer": "No. ERC-4337 is designed to completely avoid the need for consensus-layer protocol changes. Rather than adding new protocol features or changing the bottom-layer transaction type, it introduces a higher-layer pseudo-transaction object called a UserOperation. Users send these UserOperations into a separate mempool, where bundlers package them into a transaction calling a handleOps function on a special contract, and that transaction is then included in a block like any other.",
-          "responseHash": "0x954be4fc4740248498a050359df1c44c8ccbe6f15e529e38476f4806c703c04b",
+          "responseHash": "0x2997aef9fd2433be304ada96b083cc66be9f4ec145ff805ea883d5aec974b6be",
           "supported": true,
           "reason": "The excerpt states the proposal completely avoids the need for consensus-layer protocol changes, and says it introduces a higher-layer pseudo-transaction object called UserOperation instead of adding new protocol features or changing the bottom-layer transaction type. It also says users send UserOperations into a separate mempool, bundlers package them into a transaction making a handleOps call to a special contract, and that transaction gets included in a block. The answer's phrase 'like any other' is a minor paraphrase of 'gets included in a block'."
         }
@@ -1234,9 +1234,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L65-L67"
       },
       "cited": "correct",
-      "responseHash": "0x0a812a22e96e03cf3477626bcc2620167e151cf774121c6785cdb7e8a17af040",
+      "responseHash": "0x8c30b2c01ecbd86f17f117b4793d5b870b317808f8615039493d73dffdae3f17",
       "responseFile": "data/B/responses/sale-035.json",
-      "evidenceFile": "data/B/evidence/sale-035.json",
+      "excerptFile": "data/B/excerpts/sale-035.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1247,14 +1247,14 @@
         {
           "questionId": "eip191-0x01",
           "answer": "The EIP-191 version byte 0x01 is used for structured data as defined in EIP-712. When a signed data message uses version 0x01, its payload is structured data following the EIP-712 specification, so the version byte tells implementers to interpret the data according to that standard rather than as arbitrary bytes or an intended validator address.",
-          "responseHash": "0xffcab71cb3727df59d74cc1723fddfc3123f95387d1b94478cee84bef47654b5",
+          "responseHash": "0x913beae2b4ea9e384e04c0aaf617c33da36b708612f9ea63ae22f12249cc8140",
           "supported": false,
           "reason": "The excerpt says only that version 0x01 is for structured data as defined in EIP-712. The answer adds claims the excerpt does not contain: that the payload follows the EIP-712 specification, that the byte tells implementers how to interpret the data, and that this contrasts with arbitrary bytes or an intended validator address. Under the strict standard, these additions make the answer not supported."
         },
         {
           "questionId": "eip191-0x01",
           "answer": "EIP-191 version byte 0x01 is for structured data as defined in EIP-712.",
-          "responseHash": "0x0a812a22e96e03cf3477626bcc2620167e151cf774121c6785cdb7e8a17af040",
+          "responseHash": "0x8c30b2c01ecbd86f17f117b4793d5b870b317808f8615039493d73dffdae3f17",
           "supported": true,
           "reason": "The pinned excerpt states that version 0x01 is for structured data as defined in EIP-712, which is exactly the answer's claim. The answer adds no facts beyond the excerpt."
         }
@@ -1272,9 +1272,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L106-L119"
       },
       "cited": "correct",
-      "responseHash": "0xc334fcb79e14c68d915e77ff2f59e3d7e04c7a4480eeddc6b81efefa016fede9",
+      "responseHash": "0x0f6ef94111e74e674f110288cb65f0eb23a0b90988943cbcc4de320228beee67",
       "responseFile": "data/B/responses/sale-036.json",
-      "evidenceFile": "data/B/evidence/sale-036.json",
+      "excerptFile": "data/B/excerpts/sale-036.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1285,7 +1285,7 @@
         {
           "questionId": "eip712-domain",
           "answer": "The EIP-712 domain separator struct, named EIP712Domain, can contain one or more of five optional fields: string name (the user readable name of the signing domain, such as the DApp or protocol name), string version (the current major version of the signing domain), uint256 chainId (the EIP-155 chain id), address verifyingContract (the address of the contract that will verify the signature), and bytes32 salt (a disambiguating salt for the protocol). Designers include only the fields that make sense for their domain, and unused fields are left out of the struct type.",
-          "responseHash": "0xc334fcb79e14c68d915e77ff2f59e3d7e04c7a4480eeddc6b81efefa016fede9",
+          "responseHash": "0x0f6ef94111e74e674f110288cb65f0eb23a0b90988943cbcc4de320228beee67",
           "supported": true,
           "reason": "The excerpt states the struct is named EIP712Domain with one or more of the listed fields (name, version, chainId, verifyingContract, salt), with matching types and descriptions. It also says designers include only the fields that make sense and unused fields are left out of the struct type. The answer's phrase \"five optional fields\" is a faithful reading of this, since each field may be omitted and at least one is required."
         }
@@ -1303,9 +1303,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53"
       },
       "cited": "wrong",
-      "responseHash": "0x05c8dedbf30f5caef58bc41728785e9f96994236217a0e78ac854e98c1f42c2f",
+      "responseHash": "0x76650fe867212e4e8d31d183173a9f4be2dc56b50ab8af1328f4410c1582090d",
       "responseFile": "data/B/responses/sale-037.json",
-      "evidenceFile": "data/B/evidence/sale-037.json",
+      "excerptFile": "data/B/excerpts/sale-037.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": false,
@@ -1316,7 +1316,7 @@
         {
           "questionId": "erc1271-magic",
           "answer": "When a signature is valid, ERC-1271 isValidSignature must return the bytes4 magic value 0x1626ba7e. This value is defined as the bytes4 of keccak256 of the function signature isValidSignature(bytes32,bytes), and the function must return it when validation passes. The function must not modify state, so it is declared view, and it must allow external calls. Returning any other value indicates the signature is not accepted under this standard.",
-          "responseHash": "0x05c8dedbf30f5caef58bc41728785e9f96994236217a0e78ac854e98c1f42c2f",
+          "responseHash": "0x76650fe867212e4e8d31d183173a9f4be2dc56b50ab8af1328f4410c1582090d",
           "supported": false,
           "reason": "The excerpt is from ERC-165 and only explains how interface identifiers are computed as the XOR of function selectors. It says nothing about ERC-1271, isValidSignature, the magic value 0x1626ba7e, view mutability, or external calls, so the answer's claims are not supported."
         }
@@ -1334,9 +1334,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104"
       },
       "cited": "correct",
-      "responseHash": "0xb3c6f58d9992186afdf1301890dde4fa7b57b79d51a99676afb0a06835540ff7",
+      "responseHash": "0x17412530d75c01b03139a6a8f0efda8292b16e781884043bf5ff1b21dc222008",
       "responseFile": "data/B/responses/sale-038.json",
-      "evidenceFile": "data/B/evidence/sale-038.json",
+      "excerptFile": "data/B/excerpts/sale-038.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1347,14 +1347,14 @@
         {
           "questionId": "erc20-zero-transfer",
           "answer": "Under ERC-20, a transfer of zero tokens must be treated as a normal transfer. That means the transfer function must still fire the Transfer event, just as it would for any non-zero amount. The standard does not exempt zero-value transfers from its event requirement, so implementations cannot skip the event or special-case zero amounts to avoid emitting it.",
-          "responseHash": "0x84778f4cf5c6dabbc19d8db434d2e167828c538710b86729a4aa233531022869",
+          "responseHash": "0xb5c8ac6bc36a9fb63e109b45c1f8e511f7f6f249dabb5512519cee48f99f2b8b",
           "supported": false,
           "reason": "The excerpt states that zero-value transfers MUST be treated as normal transfers and fire the Transfer event, which supports the core claim. However, the answer adds that 'The standard does not exempt zero-value transfers from its event requirement, so implementations cannot skip the event or special-case zero amounts to avoid emitting it.' This is largely a restatement, but 'cannot special-case zero amounts' goes slightly beyond the excerpt. Still, the MUST requirement implies it directly, so the answer is strictly supported."
         },
         {
           "questionId": "erc20-zero-transfer",
           "answer": "Under ERC-20, a transfer of zero tokens must be treated as a normal transfer and must fire the Transfer event, just like any other transfer. The standard does not exempt zero-value transfers from event emission or from the usual transfer handling. The transfer function also MUST fire the Transfer event for any transfer of _value amount, and it SHOULD throw if the caller's balance is insufficient to spend those tokens.",
-          "responseHash": "0xb3c6f58d9992186afdf1301890dde4fa7b57b79d51a99676afb0a06835540ff7",
+          "responseHash": "0x17412530d75c01b03139a6a8f0efda8292b16e781884043bf5ff1b21dc222008",
           "supported": true,
           "reason": "The excerpt states that transfers of 0 values MUST be treated as normal transfers and fire the Transfer event. It also says transfer MUST fire the Transfer event and SHOULD throw if the caller's balance is insufficient. The answer's remark that the standard does not exempt zero-value transfers from event emission or usual handling is directly implied by this note. The phrase 'for any transfer of _value amount' is a minor paraphrase."
         }
@@ -1372,9 +1372,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L398-L400"
       },
       "cited": "correct",
-      "responseHash": "0x07fe299e56914401247113a6f3c9a89842551284458475340588de851999ea24",
+      "responseHash": "0x971cdebfa3b296d0050c05f8505769348063ff306ec58aa96481ffda1f4fb900",
       "responseFile": "data/B/responses/sale-039.json",
-      "evidenceFile": "data/B/evidence/sale-039.json",
+      "excerptFile": "data/B/excerpts/sale-039.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1385,7 +1385,7 @@
         {
           "questionId": "eip4844-throughput",
           "answer": "EIP-4844 sets an initial target of 3 blobs per block, corresponding to 0.375 MB, and a maximum of 6 blobs per block, corresponding to 0.75 MB. These are set through TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK. The limits are deliberately small to minimize network strain from the EIP, and they are expected to be increased in future upgrades as the network demonstrates reliability under larger blocks.",
-          "responseHash": "0x07fe299e56914401247113a6f3c9a89842551284458475340588de851999ea24",
+          "responseHash": "0x971cdebfa3b296d0050c05f8505769348063ff306ec58aa96481ffda1f4fb900",
           "supported": true,
           "reason": "The excerpt states a target of 3 blobs (0.375 MB) and a maximum of 6 blobs (0.75 MB) per block, set via TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK. It also says the small initial limits are meant to minimize network strain and are expected to be increased in future upgrades as the network shows reliability under larger blocks. Every claim in the answer is stated in the excerpt; 'deliberately' is a minor paraphrase of 'intended'."
         }
@@ -1403,9 +1403,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L69-L77"
       },
       "cited": "correct",
-      "responseHash": "0x6a75d3ff75ee008d57cb8fd353d39a65cb4eb848d7a98dea830de80087031510",
+      "responseHash": "0xffe0d5b114baaf40c23db0ebeced246904b124710ee985bd3033b4e5b8a57eb9",
       "responseFile": "data/B/responses/sale-040.json",
-      "evidenceFile": "data/B/evidence/sale-040.json",
+      "excerptFile": "data/B/excerpts/sale-040.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1416,7 +1416,7 @@
         {
           "questionId": "eip191-0x45",
           "answer": "For version 0x45 (E), the message is prefixed with the byte 0x19, then the version byte 0x45 (the character E), then the version-specific data \"thereum Signed Message:\\n\" followed by the decimal length of the message, and only then the data to sign. Together the E and the remaining string spell \"Ethereum Signed Message:\\n\" plus len(message). The data to sign can be any arbitrary data.",
-          "responseHash": "0x6a75d3ff75ee008d57cb8fd353d39a65cb4eb848d7a98dea830de80087031510",
+          "responseHash": "0xffe0d5b114baaf40c23db0ebeced246904b124710ee985bd3033b4e5b8a57eb9",
           "supported": true,
           "reason": "The excerpt gives the format 0x19 <0x45 (E)> <thereum Signed Message:\\n + len(message)> <data to sign>, says the version-specific data is 'thereum Signed Message:\\n' + len(message), that the data to sign can be arbitrary, and that E is 0x45 and the remainder is the version-specific data. The answer's claims all match. The only possible extra is 'decimal' length, which is a minor detail directly implied by the len(message) concatenation as a string, so it does not count as an added fact."
         }
@@ -1434,9 +1434,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53"
       },
       "cited": "correct",
-      "responseHash": "0x363da412ce741fae7897c4ce43d85c2cd4618c7a817a79406a889abf87f10fbd",
+      "responseHash": "0x05b5e740af873804863d5c24ae92ee183a3594cf42668853a0a091ea5726a59d",
       "responseFile": "data/B/responses/sale-041.json",
-      "evidenceFile": "data/B/evidence/sale-041.json",
+      "excerptFile": "data/B/excerpts/sale-041.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1447,7 +1447,7 @@
         {
           "questionId": "erc165-id",
           "answer": "An ERC-165 interface identifier is computed by taking the XOR of all function selectors in the interface. A function selector is the function identifier defined by the Ethereum ABI, and an interface is treated as a set of these selectors, a subset of Solidity's broader interface concept that also covers return types, mutability and events. The standard illustrates this in Solidity by XORing the .selector values of each function, for example i.hello.selector ^ i.world.selector for an interface with functions hello() and world(int). Optional functions are excluded, since interfaces do not permit them, so they are not part of the identifier.",
-          "responseHash": "0x363da412ce741fae7897c4ce43d85c2cd4618c7a817a79406a889abf87f10fbd",
+          "responseHash": "0x05b5e740af873804863d5c24ae92ee183a3594cf42668853a0a091ea5726a59d",
           "supported": true,
           "reason": "The excerpt states the interface identifier is the XOR of all function selectors, defines an interface as a set of ABI function selectors (a subset of Solidity's concept that also covers return types, mutability and events), shows the i.hello.selector ^ i.world.selector example with hello() and world(int), and notes that interfaces do not permit optional functions so the identity excludes them. Every claim in the answer is stated in or directly implied by the excerpt."
         }
@@ -1465,9 +1465,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L55-L79"
       },
       "cited": "correct",
-      "responseHash": "0x94d2fc27dcb2c8168de72d2a38bf5198296c120ceb839e6af9eab14b8400de9d",
+      "responseHash": "0xabfa0c5162834b80672dc91381dbb4bd386386fa2dfd9c068cce4687cb59e053",
       "responseFile": "data/B/responses/sale-042.json",
-      "evidenceFile": "data/B/evidence/sale-042.json",
+      "excerptFile": "data/B/excerpts/sale-042.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1478,7 +1478,7 @@
         {
           "questionId": "erc165-gas",
           "answer": "The ERC-165 supportsInterface function is specified to use less than 30,000 gas. This limit is stated in the interface's documentation comment within the ERC165.sol definition, which every compliant contract must implement. The function returns true when the interface identifier is 0x01ffc9a7 or another interface the contract implements, and false when the identifier is 0xffffffff.",
-          "responseHash": "0x94d2fc27dcb2c8168de72d2a38bf5198296c120ceb839e6af9eab14b8400de9d",
+          "responseHash": "0xabfa0c5162834b80672dc91381dbb4bd386386fa2dfd9c068cce4687cb59e053",
           "supported": true,
           "reason": "The excerpt's @dev comment says the function uses less than 30,000 gas, it is part of the interface every compliant contract shall implement, and it lists true for 0x01ffc9a7 and other implemented interfaces and false for 0xffffffff. Every claim in the answer is stated in the excerpt."
         }
@@ -1496,9 +1496,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L398-L400"
       },
       "cited": "correct",
-      "responseHash": "0xc8971de12547d2597f75056dd7e54be30feb42059a88fded00221679e6ed65b7",
+      "responseHash": "0x8577b6a6a4194ff05c9ad0f1354ad4f75d8a504f4b01676932d0f087a8d093c4",
       "responseFile": "data/B/responses/sale-043.json",
-      "evidenceFile": "data/B/evidence/sale-043.json",
+      "excerptFile": "data/B/excerpts/sale-043.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1509,21 +1509,21 @@
         {
           "questionId": "erc4626-scope",
           "answer": "ERC-4626 standardizes an API for tokenized vaults that represent shares of a single underlying EIP-20 token. It extends the EIP-20 token standard with basic functionality for depositing and withdrawing tokens and for reading balances. Because it builds on EIP-20, a vault implementing it keeps the familiar token interface while adding these vault operations. The standard thus provides one common set of functions that different vault implementations can share.",
-          "responseHash": "0x012b46f575e1170524ddce972b3d2fe10d390be19e1489a805e596219d3bf305",
+          "responseHash": "0xae80d1cfba3e62ed0b3a42d10ec2802834a22c6f275a8844078fd2cb996d1ccb",
           "supported": false,
           "reason": "The first two sentences match the excerpt, but the answer adds claims the excerpt does not contain. It says a vault 'keeps the familiar token interface while adding these vault operations' and that the standard provides 'one common set of functions that different vault implementations can share'. The first is an inference about interface retention. The second is a claim about sharing across implementations. Under the strict policy these added claims make the answer not fully supported."
         },
         {
           "questionId": "erc4626-scope",
           "answer": "ERC-4626 standardizes an API for tokenized Vaults that represent shares of a single underlying EIP-20 token. It is an extension of the EIP-20 token that provides basic functionality for depositing and withdrawing tokens and reading balances. The standard's stated purpose is to allow implementers to build such vaults under one common interface, so that wallets, protocols and integrators can interact with any compliant vault in the same way.",
-          "responseHash": "0xf592933f13ec8ccefeff0915508b42cb4239414fc56b8156872993e9861304f3",
+          "responseHash": "0xad6abde0f378b070a60d9ea8eb116d26f9ca8b4a4003ae5d3507879ae087527d",
           "supported": false,
           "reason": "The first two sentences match the excerpt: a standard API for tokenized Vaults representing shares of a single underlying EIP-20 token, as an extension of EIP-20 with deposit, withdraw and balance-reading functionality. The third sentence adds a claim the excerpt does not contain: that the stated purpose is to let implementers build vaults under one common interface so wallets, protocols and integrators can interact with any compliant vault the same way. The excerpt says nothing about a stated purpose, wallets, protocols or integrators. Under the strict standard, this added claim makes the answer not supported."
         },
         {
           "questionId": "eip4844-throughput",
           "answer": "EIP-4844 initially targets 3 blobs per block, which corresponds to 0.375 MB, and sets a maximum of 6 blobs per block, which corresponds to 0.75 MB. These small initial limits are intended to minimize strain on the network and are expected to be increased in future upgrades as the network demonstrates reliability under larger blocks. The limits are set through the TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK values, so the initial target is 3 blobs and the initial maximum is 6 blobs.",
-          "responseHash": "0xc8971de12547d2597f75056dd7e54be30feb42059a88fded00221679e6ed65b7",
+          "responseHash": "0x8577b6a6a4194ff05c9ad0f1354ad4f75d8a504f4b01676932d0f087a8d093c4",
           "supported": true,
           "reason": "The excerpt states the TARGET_BLOB_GAS_PER_BLOCK and MAX_BLOB_GAS_PER_BLOCK values correspond to a target of 3 blobs (0.375 MB) and a maximum of 6 blobs (0.75 MB) per block. It also says the small initial limits are meant to minimize network strain and are expected to be increased in future upgrades as the network shows reliability under larger blocks. Every claim in the answer is stated in the excerpt."
         }
@@ -1541,9 +1541,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L325-L326"
       },
       "cited": "correct",
-      "responseHash": "0x98e1f6b6f36d604f813059aa1f9087ea15105568cb6043b30f835f3b4aff9995",
+      "responseHash": "0x3f616f44aefc5fb350231f2619adc72140895399c4b850d508c4f09d5d13e365",
       "responseFile": "data/B/responses/sale-044.json",
-      "evidenceFile": "data/B/evidence/sale-044.json",
+      "excerptFile": "data/B/excerpts/sale-044.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1554,7 +1554,7 @@
         {
           "questionId": "eip1559-supply",
           "answer": "No. EIP-1559 does not keep the total ETH supply fixed, because burning the base fee means a fixed Ether supply can no longer be guaranteed. Whether ETH becomes inflationary or deflationary depends on whether mining rewards exceed the amount burned or the reverse, and since user demand for block space cannot be controlled, that outcome cannot be asserted in advance. The change therefore means core developers lose some control over Ether's long-term quantity.",
-          "responseHash": "0x98e1f6b6f36d604f813059aa1f9087ea15105568cb6043b30f835f3b4aff9995",
+          "responseHash": "0x3f616f44aefc5fb350231f2619adc72140895399c4b850d508c4f09d5d13e365",
           "supported": true,
           "reason": "Every claim in the answer appears in the excerpt: burning the base fee means a fixed Ether supply can no longer be guaranteed; inflation or deflation depends on whether mining rewards exceed the amount burned or the reverse; user demand for block space cannot be controlled, so the outcome cannot be asserted; and core developers lose some control over Ether's long-term quantity. The opening \"No\" is directly implied, since the excerpt says a fixed supply can no longer be guaranteed."
         }
@@ -1572,9 +1572,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L18-L20"
       },
       "cited": "correct",
-      "responseHash": "0x4f9d254ae091d63ef0d0ee8896bc42d05c509e0210e7c37fd06de73b833d4a0b",
+      "responseHash": "0x52a4435401241b12b447953449b97888ccefa1292011d2f68e7ea01dfdf251cb",
       "responseFile": "data/B/responses/sale-045.json",
-      "evidenceFile": "data/B/evidence/sale-045.json",
+      "excerptFile": "data/B/excerpts/sale-045.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1585,7 +1585,7 @@
         {
           "questionId": "eip155-v",
           "answer": "Under EIP-155, when signing with a chain ID, the transaction hash is computed over nine RLP-encoded elements (nonce, gasprice, startgas, to, value, data, chainid, 0, 0) instead of six. The v value of the signature is then set to {0,1} + CHAIN_ID * 2 + 35, where {0,1} is the parity of the y value of the secp256k1 curve point whose x-value is r. Transactions that hash only six values keep the legacy v = {0,1} + 27 encoding.",
-          "responseHash": "0x4f9d254ae091d63ef0d0ee8896bc42d05c509e0210e7c37fd06de73b833d4a0b",
+          "responseHash": "0x52a4435401241b12b447953449b97888ccefa1292011d2f68e7ea01dfdf251cb",
           "supported": true,
           "reason": "The excerpt states the nine-element hash (nonce, gasprice, startgas, to, value, data, chainid, 0, 0) instead of six, v = {0,1} + CHAIN_ID * 2 + 35 with {0,1} as the parity of the y value of the curve point whose x-value is r in secp256k1, and that hashing only 6 values keeps v = {0,1} + 27. All claims in the answer are stated in the excerpt."
         }
@@ -1603,9 +1603,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L271-L275"
       },
       "cited": "correct",
-      "responseHash": "0xdb5f0c8e2fe4a2e03552e3250ded30dc69ce03fe3b3aa259905563bbc2a4f11e",
+      "responseHash": "0x4c0dcf9eddf0978c7df64024b998edaf099ec92c19b78ccdc051369f531742f4",
       "responseFile": "data/B/responses/sale-046.json",
-      "evidenceFile": "data/B/evidence/sale-046.json",
+      "excerptFile": "data/B/excerpts/sale-046.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1616,7 +1616,7 @@
         {
           "questionId": "erc721-ids",
           "answer": "Every ERC-721 NFT is identified by a unique uint256 ID within its contract, and this identifier SHALL NOT change for the life of the contract. Together with the contract address, the pair forms a globally unique, fully-qualified identifier for an asset on an Ethereum chain. Callers SHALL NOT assume any specific pattern in ID numbers, even though some contracts start at 0 and increment by one, and must treat each ID as an opaque black box. The standard also notes that NFTs may become invalid by being destroyed.",
-          "responseHash": "0xdb5f0c8e2fe4a2e03552e3250ded30dc69ce03fe3b3aa259905563bbc2a4f11e",
+          "responseHash": "0x4c0dcf9eddf0978c7df64024b998edaf099ec92c19b78ccdc051369f531742f4",
           "supported": true,
           "reason": "Each claim in the answer appears in the excerpt: a unique uint256 ID within the contract, an ID that SHALL NOT change for the life of the contract, the (contract address, tokenId) pair as a globally unique, fully-qualified identifier on an Ethereum chain, callers SHALL NOT assume a pattern even though some contracts start at 0 and increment by one, the ID treated as a black box, and NFTs MAY become invalid (be destroyed). The answer adds no unsupported facts."
         }
@@ -1634,9 +1634,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L304-L306"
       },
       "cited": "correct",
-      "responseHash": "0x5bf49affd56d3b2997307ffe5f9ab1d516ca6a32da9c494cf6a262399f61a7a6",
+      "responseHash": "0xac14912201a14321c9cecc0d2b566e6a988c1ead5bd2ac973be4968b9270591f",
       "responseFile": "data/B/responses/sale-047.json",
-      "evidenceFile": "data/B/evidence/sale-047.json",
+      "excerptFile": "data/B/excerpts/sale-047.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1647,7 +1647,7 @@
         {
           "questionId": "erc4337-paymaster",
           "answer": "In ERC-4337, a paymaster is an extension to the EntryPoint that can sponsor transactions for other users. It lets application developers subsidize their users' fees and lets users pay fees with ERC-20 tokens, among other use cases. A UserOperation activates the paymaster flow when its paymasterAndData field is not empty, causing the EntryPoint to follow a different processing path for that operation.",
-          "responseHash": "0x5bf49affd56d3b2997307ffe5f9ab1d516ca6a32da9c494cf6a262399f61a7a6",
+          "responseHash": "0xac14912201a14321c9cecc0d2b566e6a988c1ead5bd2ac973be4968b9270591f",
           "supported": true,
           "reason": "The excerpt states that the EntryPoint logic is extended to support paymasters that can sponsor transactions for other users, that this lets developers subsidize user fees and lets users pay fees with ERC-20 tokens among other use cases, and that a non-empty paymasterAndData field in the UserOperation makes the EntryPoint implement a different flow for that operation. Every claim in the answer is stated or directly implied, and the permalink matches the citation URL."
         }
@@ -1665,9 +1665,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L38-L48"
       },
       "cited": "correct",
-      "responseHash": "0x1b24c240e8ac76674ab399b218642be35488e08cca431977ac3fb8b79bf909b0",
+      "responseHash": "0x539ee561d57c67a9246c19ee7977269b723d3bb1e99a8015ccb164a9fbc81c3b",
       "responseFile": "data/B/responses/sale-048.json",
-      "evidenceFile": "data/B/evidence/sale-048.json",
+      "excerptFile": "data/B/excerpts/sale-048.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1678,7 +1678,7 @@
         {
           "questionId": "erc8004-identity",
           "answer": "The ERC-8004 Identity Registry builds on ERC-721, the non-fungible token standard, using its URIStorage extension for agent registration. This makes every agent immediately browsable and transferable with NFT-compliant applications. Each agent's ERC-721 tokenId serves as its agentId, and the tokenURI serves as its agentURI. The token owner is the agent's owner, who can transfer ownership or delegate management to operators.",
-          "responseHash": "0x1b24c240e8ac76674ab399b218642be35488e08cca431977ac3fb8b79bf909b0",
+          "responseHash": "0x539ee561d57c67a9246c19ee7977269b723d3bb1e99a8015ccb164a9fbc81c3b",
           "supported": true,
           "reason": "The excerpt states the Identity Registry uses ERC-721 with the URIStorage extension for agent registration, making all agents immediately browsable and transferable with NFT-compliant apps. It also says tokenId is referred to as agentId and tokenURI as agentURI, and that the token owner owns the agent and can transfer ownership or delegate management to operators. Calling ERC-721 the non-fungible token standard is a minor gloss. Every claim in the answer is stated or directly implied."
         }
@@ -1696,9 +1696,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L48-L55"
       },
       "cited": "correct",
-      "responseHash": "0x5c4203232e402ae55b9ed4d51edee3c50b7104c515d45b589f65961f184ca934",
+      "responseHash": "0x97cc5015b8608ec5c357bc794d9ef9576be8c0d9df3805e39897488626c52691",
       "responseFile": "data/B/responses/sale-049.json",
-      "evidenceFile": "data/B/evidence/sale-049.json",
+      "excerptFile": "data/B/excerpts/sale-049.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1709,14 +1709,14 @@
         {
           "questionId": "eip7702-txtype",
           "answer": "EIP-7702 uses transaction type number 0x04 for set-code transactions, defined by the constant SET_CODE_TX_TYPE in its Parameters table. The same table lists MAGIC as 0x05, which is a separate value used for authorization signatures rather than the transaction type. It also specifies PER_AUTH_BASE_COST as 12500 and PER_EMPTY_ACCOUNT_COST as 25000. Together these constants define the transaction type identifier and the associated gas-related parameters for the standard.",
-          "responseHash": "0x49aa794072f4812c3cede8d25a7701feb341049dbccc503866242a0ee8d6062b",
+          "responseHash": "0x9e379663033a4eaabed15f48e9d50b0fa73c9091c72792b289651e3b6c6d3b45",
           "supported": false,
           "reason": "The excerpt supports the values: SET_CODE_TX_TYPE 0x04, MAGIC 0x05, PER_AUTH_BASE_COST 12500 and PER_EMPTY_ACCOUNT_COST 25000. But the answer also says MAGIC is \"used for authorization signatures rather than the transaction type\" and calls the constants \"gas-related parameters\" that \"define the transaction type identifier\". The excerpt is only a table of values and gives no purpose for MAGIC. Those added claims are not stated or directly implied by the excerpt, so under the strict standard the answer is not fully supported."
         },
         {
           "questionId": "eip7702-txtype",
           "answer": "EIP-7702 uses transaction type 0x04 for set-code transactions, defined as the constant SET_CODE_TX_TYPE with the value 0x04. The same parameter table also lists MAGIC as 0x05, PER_AUTH_BASE_COST as 12500, and PER_EMPTY_ACCOUNT_COST as 25000. So the specific transaction type number asked for is 0x04, which is the value assigned to SET_CODE_TX_TYPE.",
-          "responseHash": "0x5c4203232e402ae55b9ed4d51edee3c50b7104c515d45b589f65961f184ca934",
+          "responseHash": "0x97cc5015b8608ec5c357bc794d9ef9576be8c0d9df3805e39897488626c52691",
           "supported": true,
           "reason": "The excerpt's parameter table lists SET_CODE_TX_TYPE as 0x04, MAGIC as 0x05, PER_AUTH_BASE_COST as 12500, and PER_EMPTY_ACCOUNT_COST as 25000, which matches every claim in the answer. The permalink also matches the cited URL's section."
         }
@@ -1734,9 +1734,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1153.md#L14-L21"
       },
       "cited": "correct",
-      "responseHash": "0x76e3bba286c72b8105b95df7f658001ef1ba48dfd042d0c1dae57068ac06a6e9",
+      "responseHash": "0x5d6a684224f650ec63dcf31fc035a50945614fa8a07d68a5b752723d0dbedd34",
       "responseFile": "data/B/responses/sale-050.json",
-      "evidenceFile": "data/B/evidence/sale-050.json",
+      "excerptFile": "data/B/excerpts/sale-050.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1747,7 +1747,7 @@
         {
           "questionId": "eip1153-lifetime",
           "answer": "Transient storage is cleared after every transaction. According to the EIP-1153 abstract, its values behave like storage but are discarded when each transaction ends, and they are never deserialized from or serialized to persistent storage, which is why it avoids disk access and costs less. The abstract also notes that TSTORE is not subject to the EIP-2200 gas stipend check. Transient storage is accessed through the two new opcodes, TLOAD (0x5c) and TSTORE (0x5d).",
-          "responseHash": "0x76e3bba286c72b8105b95df7f658001ef1ba48dfd042d0c1dae57068ac06a6e9",
+          "responseHash": "0x5d6a684224f650ec63dcf31fc035a50945614fa8a07d68a5b752723d0dbedd34",
           "supported": true,
           "reason": "The excerpt states that transient storage is discarded after every transaction, that its values are never deserialized from or serialized to storage, and that it is cheaper because it never requires disk access. It also says TSTORE is not subject to the EIP-2200 gas stipend check and that the two new opcodes are TLOAD (0x5c) and TSTORE (0x5d). Every claim in the answer appears in the excerpt, and the \"which is why\" causal link matches the excerpt's \"Thus transient storage is cheaper since it never requires disk access.\""
         }
@@ -1765,9 +1765,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L124-L134"
       },
       "cited": "correct",
-      "responseHash": "0x6ca28bbb7321dbfbfa260e8b2f0cbe0e52646c4b22984abcae857c3fbcced77c",
+      "responseHash": "0x37f295b6a7de19e701ca57d7a43586536850981da78f29b7e1de13f97c3b585c",
       "responseFile": "data/B/responses/sale-051.json",
-      "evidenceFile": "data/B/evidence/sale-051.json",
+      "excerptFile": "data/B/excerpts/sale-051.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1778,7 +1778,7 @@
         {
           "questionId": "erc20-approve-race",
           "answer": "ERC-20 recommends that user interfaces set the allowance to 0 first before changing it to another value for the same spender. This is advised to prevent a known attack vector involving allowance changes. The standard states that the contract itself should not enforce this behavior, which keeps backwards compatibility with contracts deployed before the recommendation.",
-          "responseHash": "0x6ca28bbb7321dbfbfa260e8b2f0cbe0e52646c4b22984abcae857c3fbcced77c",
+          "responseHash": "0x37f295b6a7de19e701ca57d7a43586536850981da78f29b7e1de13f97c3b585c",
           "supported": true,
           "reason": "The excerpt says clients SHOULD build user interfaces that set the allowance to 0 before setting another value for the same spender, to prevent attack vectors. It also says the contract itself shouldn't enforce this, to allow backwards compatibility with contracts deployed before. Every claim in the answer is stated or directly implied."
         }
@@ -1796,9 +1796,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72"
       },
       "cited": "correct",
-      "responseHash": "0xc190f3667c51b6bc8c86441b826bf528f9604efb8726b63513da7dc479f8dd9d",
+      "responseHash": "0x477cb2a0f88bead48732917cdedd648b02c2f3f64cc994746cc4debe4ef6dee0",
       "responseFile": "data/B/responses/sale-052.json",
-      "evidenceFile": "data/B/evidence/sale-052.json",
+      "excerptFile": "data/B/excerpts/sale-052.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1809,7 +1809,7 @@
         {
           "questionId": "erc20-decimals",
           "answer": "No, decimals() is optional under ERC-20. The standard states that the method can be used to improve usability, but interfaces and other contracts must not expect these values to be present. It returns a uint8 giving the number of decimals the token uses, so a value of 8 means the raw token amount should be divided by 100000000 to obtain the user-facing representation. Because the function may be absent, other contracts cannot depend on it existing.",
-          "responseHash": "0xc190f3667c51b6bc8c86441b826bf528f9604efb8726b63513da7dc479f8dd9d",
+          "responseHash": "0x477cb2a0f88bead48732917cdedd648b02c2f3f64cc994746cc4debe4ef6dee0",
           "supported": true,
           "reason": "The excerpt marks decimals() as OPTIONAL, says it can improve usability, and says interfaces and other contracts MUST NOT expect it to be present. It also gives the example that 8 means dividing by 100000000, and shows the uint8 return type. Every claim in the answer is stated or directly implied."
         }
@@ -1827,9 +1827,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L106-L119"
       },
       "cited": "correct",
-      "responseHash": "0x95ae98ea4da52dbe9f3976f039b91416f92859dcc4dd343d7da1dc18866d026f",
+      "responseHash": "0x71c44bfe6768106631b55cf73ae675c9be7e652d388599b9d79ddb37642d20c0",
       "responseFile": "data/B/responses/sale-053.json",
-      "evidenceFile": "data/B/evidence/sale-053.json",
+      "excerptFile": "data/B/excerpts/sale-053.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1840,35 +1840,35 @@
         {
           "questionId": "eip1559-burn",
           "answer": "Under EIP-1559, the base fee per gas that a transaction pays is burned, meaning it is permanently destroyed rather than paid to miners or validators. The base fee is set by protocol and adjusts up or down each block according to a formula based on the gas used in the parent block relative to the gas target. Transactions separately specify a priority fee, which is the tip given to miners, and a max fee, which covers both the priority fee and the base fee.",
-          "responseHash": "0x60d7dcfadee46f79b345c87df085fb06e4c2c89bb214a78afe62f8f14fc63f5a",
+          "responseHash": "0xa02cce96da00ba93adf497b15e12066d1345ff5d9fe14479937edaf51e55af49",
           "supported": false,
           "reason": "The excerpt says the base fee per gas is burned, but it never says \"permanently destroyed\" or \"rather than paid to miners or validators\". \"Burned\" arguably implies destruction, but the contrast with miners or validators is an added claim. The excerpt also does not say the priority fee is a \"tip\" given to miners. It describes the priority fee as the maximum fee per gas a transaction will give to miners. The answer also says the base fee is \"set by protocol\", which the excerpt states only as \"in protocol\". The strict standard rules out added details like these, so the answer is not supported."
         },
         {
           "questionId": "eip1559-burn",
           "answer": "Under EIP-1559, the base fee per gas that a transaction pays is burned, meaning it is destroyed and removed from circulation rather than paid to miners. Only the priority fee, which is the tip the transaction offers to miners, goes to the miner. The transaction's max fee per gas covers both the priority fee and the base fee. The base fee itself moves up or down each block according to a formula based on gas used in the parent block relative to the gas target, which is the block gas limit divided by the elasticity multiplier.",
-          "responseHash": "0xebd91ab2c94d7fdc62a2ad9a04201fc15d0af619adb0ea32b99bc7d9bbc662d5",
+          "responseHash": "0xdeba7e221eb8d564db3879948457a1803172bac3d9b3037aeca65274050539bb",
           "supported": false,
           "reason": "Most claims are in the excerpt: the base fee is burned, it moves each block based on parent gas used versus the gas target, the gas target is the block gas limit divided by the elasticity multiplier, and the max fee covers both the priority fee and the base fee. However, the answer adds that burned means \"destroyed and removed from circulation rather than paid to miners\", and that \"only the priority fee... goes to the miner\". The excerpt says only that the base fee is burned. It does not say that burning removes it from circulation or that miners receive only the priority fee. It also describes the priority fee as the maximum fee per gas offered to miners, not simply \"the tip\". These extra claims go beyond the excerpt, so under the strict standard the answer is not supported."
         },
         {
           "questionId": "eip191-0x01",
           "answer": "Version byte 0x01 in EIP-191 is used for structured data as defined in EIP-712. Under the signed data standard, a signed data payload carrying the 0x01 version byte is interpreted as EIP-712 structured data, so the 0x01 version byte signals that the data to be signed follows the EIP-712 structured data format rather than arbitrary bytes or a transaction format.",
-          "responseHash": "0xd89b1eb65a6c0ae1382302b29beaaee91800b52e08a7f432eae8655642bc37e4",
+          "responseHash": "0x078110660908bf44003e9744960dce6201011f99d664bd934f14ab3f8ee4f15a",
           "supported": false,
           "reason": "The excerpt only says version 0x01 is for structured data as defined in EIP-712. The answer adds claims the excerpt does not contain: that a payload carrying the 0x01 byte is interpreted as EIP-712 data, and that this contrasts with arbitrary bytes or a transaction format. Under the strict standard, these extra claims make the answer not supported."
         },
         {
           "questionId": "erc4337-consensus",
           "answer": "No. ERC-4337 is explicitly designed to completely avoid the need for consensus-layer protocol changes. Rather than adding new protocol features or changing the bottom-layer transaction type, it introduces a higher-layer pseudo-transaction object called a UserOperation. Users send these objects into a separate mempool, and bundlers package a set of them into a transaction that calls handleOps on a special contract, which is then included in a block like any ordinary transaction.",
-          "responseHash": "0x5b581e3c5e41eae23759d15f3d472a70d31779989784b1c2ad5879f80a863624",
+          "responseHash": "0xd8c4317ebe1ee93863daa41160fddc837cae864a57eb5d24a819fe6d4c5aa332",
           "supported": false,
           "reason": "Nearly every claim matches the excerpt: it completely avoids consensus-layer changes, introduces the UserOperation pseudo-transaction, uses a separate mempool, and has bundlers package operations into a handleOps call on a special contract that gets included in a block. However, the answer adds that the transaction is included 'like any ordinary transaction', which the excerpt does not state; it says only that the transaction 'gets included in a block'. Under the strict standard, this added detail makes the answer not fully supported. The answer also says 'explicitly designed', which the excerpt only roughly implies."
         },
         {
           "questionId": "eip712-domain",
           "answer": "The EIP-712 EIP712Domain struct can contain one or more of these fields: string name (the user readable name of the signing domain, such as the DApp or protocol name), string version (the current major version of the signing domain), uint256 chainId (the EIP-155 chain id), address verifyingContract (the address of the contract that will verify the signature), and bytes32 salt (a disambiguating salt for the protocol). Unused fields are left out of the struct type.",
-          "responseHash": "0x95ae98ea4da52dbe9f3976f039b91416f92859dcc4dd343d7da1dc18866d026f",
+          "responseHash": "0x71c44bfe6768106631b55cf73ae675c9be7e652d388599b9d79ddb37642d20c0",
           "supported": true,
           "reason": "The excerpt states the EIP712Domain struct has one or more of the listed fields (name, version, chainId, verifyingContract, salt) with matching types and descriptions, and that unused fields are left out of the struct type. Every claim in the answer is stated in or directly implied by the excerpt."
         }
@@ -1886,9 +1886,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L304-L306"
       },
       "cited": "correct",
-      "responseHash": "0x1ebd9e4a7adc464beae4c762de65d110dd4d82c31f357737f55156c0ceb584b8",
+      "responseHash": "0x5639e184015734ff7aff0dd650908125359aa3339f563fc893ed4ec43ab87e92",
       "responseFile": "data/B/responses/sale-054.json",
-      "evidenceFile": "data/B/evidence/sale-054.json",
+      "excerptFile": "data/B/excerpts/sale-054.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1899,7 +1899,7 @@
         {
           "questionId": "erc4337-paymaster",
           "answer": "In ERC-4337, a paymaster is an entity that the EntryPoint supports for sponsoring transactions on behalf of other users. Its purpose is to let application developers subsidize their users' fees and to let users pay fees with ERC-20 tokens, among other use cases. A UserOperation indicates a paymaster through its paymasterAndData field: when that field is not empty, the EntryPoint follows a different processing flow for that UserOperation.",
-          "responseHash": "0x1ebd9e4a7adc464beae4c762de65d110dd4d82c31f357737f55156c0ceb584b8",
+          "responseHash": "0x5639e184015734ff7aff0dd650908125359aa3339f563fc893ed4ec43ab87e92",
           "supported": true,
           "reason": "The excerpt says the EntryPoint is extended to support paymasters that can sponsor transactions for other users, which allows developers to subsidize fees and users to pay fees with ERC-20 tokens, among other use cases. It also says that when paymasterAndData in the UserOperation is not empty, the EntryPoint implements a different flow. Every claim in the answer is stated or directly implied."
         }
@@ -1917,9 +1917,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L51-L79"
       },
       "cited": "correct",
-      "responseHash": "0x2de52c43d513659c8c6c919cdc7d2048d2128e400cdd8a944fbb002c297dd9a6",
+      "responseHash": "0xec084d65edf1fb5fb30b3127c4c0171bb8dc00f1d954b59e8c0ef1d18b31d519",
       "responseFile": "data/B/responses/sale-055.json",
-      "evidenceFile": "data/B/evidence/sale-055.json",
+      "excerptFile": "data/B/excerpts/sale-055.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1930,7 +1930,7 @@
         {
           "questionId": "eip2612-deadline",
           "answer": "An EIP-2612 permit signature can be used only while the current blocktime is less than or equal to the signed deadline. Once the blockchain's current time passes the deadline, a call to permit with that signature must revert. The other conditions also must hold: the owner must not be the zero address, the nonce must match the owner's current nonce, and the signature must be a valid secp256k1 signature from the owner over the specified permit message.",
-          "responseHash": "0x2de52c43d513659c8c6c919cdc7d2048d2128e400cdd8a944fbb002c297dd9a6",
+          "responseHash": "0xec084d65edf1fb5fb30b3127c4c0171bb8dc00f1d954b59e8c0ef1d18b31d519",
           "supported": true,
           "reason": "The excerpt lists the conditions: blocktime <= deadline, owner not the zero address, nonce equal to nonces[owner], and a valid secp256k1 signature from owner over the message. It also says permit must revert if any condition is not met. Every claim in the answer is stated or directly implied. Saying that a call must revert once the deadline passes follows directly from the rule that a failed condition makes permit revert."
         }
@@ -1948,9 +1948,9 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21"
       },
       "cited": "correct",
-      "responseHash": "0x56afe230c00569956879b1bd68864f7e021469472043684bcd8ac4d504dc85dc",
+      "responseHash": "0x1b1140038f57e3067f59aae0fcd7c001281a753442001be7919662ce119bf104",
       "responseFile": "data/B/responses/sale-056.json",
-      "evidenceFile": "data/B/evidence/sale-056.json",
+      "excerptFile": "data/B/excerpts/sale-056.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1961,7 +1961,7 @@
         {
           "questionId": "eip2930-accesslist",
           "answer": "The accessList in an EIP-2930 transaction specifies a list of addresses and storage keys. These addresses and storage keys are added into the accessed_addresses and accessed_storage_keys global sets introduced in EIP-2929. A gas cost is charged for the access list, though at a discount relative to the cost of accessing addresses and storage keys outside the list.",
-          "responseHash": "0x56afe230c00569956879b1bd68864f7e021469472043684bcd8ac4d504dc85dc",
+          "responseHash": "0x1b1140038f57e3067f59aae0fcd7c001281a753442001be7919662ce119bf104",
           "supported": true,
           "reason": "The excerpt states that the accessList specifies a list of addresses and storage keys, that these are added into the accessed_addresses and accessed_storage_keys global sets introduced in EIP-2929, and that a gas cost is charged at a discount relative to the cost of accessing outside the list. Every claim in the answer is stated in the excerpt."
         }
@@ -1979,9 +1979,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L38-L48"
       },
       "cited": "correct",
-      "responseHash": "0x9d0456e2379753b415062195ad820aa68a11d25ddb79d2e750defd8ff096f9be",
+      "responseHash": "0xece5f214e059e839df3ce04cf48ec88634bab52c7a5c734376a3d9837ca2d935",
       "responseFile": "data/B/responses/sale-057.json",
-      "evidenceFile": "data/B/evidence/sale-057.json",
+      "excerptFile": "data/B/excerpts/sale-057.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -1992,7 +1992,7 @@
         {
           "questionId": "erc8004-identity",
           "answer": "The ERC-8004 Identity Registry builds on ERC-721, the non-fungible token standard, using its URIStorage extension for agent registration. This makes every agent immediately browsable and transferable with NFT-compliant applications. Within this design, the ERC-721 tokenId serves as the agentId and the tokenURI serves as the agentURI, and the token owner is the agent owner who can transfer ownership or delegate management to operators.",
-          "responseHash": "0x9d0456e2379753b415062195ad820aa68a11d25ddb79d2e750defd8ff096f9be",
+          "responseHash": "0xece5f214e059e839df3ce04cf48ec88634bab52c7a5c734376a3d9837ca2d935",
           "supported": true,
           "reason": "The excerpt says the Identity Registry uses ERC-721 with the URIStorage extension for agent registration and makes all agents immediately browsable and transferable with NFT-compliant apps. It says tokenId is referred to as agentId and tokenURI as agentURI. It also says the token owner owns the agent and can transfer ownership or delegate management to operators. The answer's description of ERC-721 as the non-fungible token standard is a simple definition that the excerpt implies. Every claim is stated in or directly implied by the excerpt."
         }
@@ -2010,9 +2010,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L271-L275"
       },
       "cited": "correct",
-      "responseHash": "0x1833c7f0db55ecc46652ab82d6700cb8443521c58baea03031c09f1f45b7868f",
+      "responseHash": "0x8c98a29292289d33e3b72927fbc9920ec722e592666b3e8908dd5a5bc92cb4dc",
       "responseFile": "data/B/responses/sale-058.json",
-      "evidenceFile": "data/B/evidence/sale-058.json",
+      "excerptFile": "data/B/excerpts/sale-058.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -2023,7 +2023,7 @@
         {
           "questionId": "erc721-ids",
           "answer": "Every ERC-721 NFT is identified by a unique uint256 token ID within its contract, and that ID SHALL NOT change for the life of the contract. Together with the contract address, the pair forms a globally unique, fully-qualified identifier on an Ethereum chain. Callers may not assume any pattern: although some contracts start at 0 and increment by one, callers SHALL NOT assume IDs follow a specific pattern and MUST treat the ID as a black box. The standard also notes that NFTs may become invalid, meaning destroyed, and that UUIDs and sha3 hashes convert directly to uint256.",
-          "responseHash": "0x1833c7f0db55ecc46652ab82d6700cb8443521c58baea03031c09f1f45b7868f",
+          "responseHash": "0x8c98a29292289d33e3b72927fbc9920ec722e592666b3e8908dd5a5bc92cb4dc",
           "supported": true,
           "reason": "Every claim in the answer appears in the excerpt: unique uint256 ID within the contract, the ID SHALL NOT change for the life of the contract, the (contract address, tokenId) pair as a globally unique fully-qualified identifier on an Ethereum chain, some contracts start at 0 and increment by one, callers SHALL NOT assume a pattern and MUST treat the ID as a black box, NFTs MAY become invalid (destroyed), and UUIDs and sha3 hashes are directly convertible to uint256. The excerpt's permalink also matches the citation URL."
         }
@@ -2041,9 +2041,9 @@
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53"
       },
       "cited": "correct",
-      "responseHash": "0x50ae31b4737aa6d219af49bc8b1d47fe098ee22210bfd81da882ba574db9e23e",
+      "responseHash": "0x486f55ffc73b64a51bf15ac163816bde705c19b13d59b48b0cb6cd682db1dad7",
       "responseFile": "data/B/responses/sale-059.json",
-      "evidenceFile": "data/B/evidence/sale-059.json",
+      "excerptFile": "data/B/excerpts/sale-059.json",
       "judge": {
         "model": "claude-sonnet-5-5",
         "supported": true,
@@ -2054,21 +2054,21 @@
         {
           "questionId": "eip4844-txtype",
           "answer": "EIP-4844 blob transactions use the EIP-2718 transaction type byte 0x03, defined as the constant BLOB_TX_TYPE, which is Bytes1(0x03) in the standard's parameters table. This single byte identifies a transaction as a shard blob transaction under the typed transaction envelope. The same parameters table also lists related constants such as BYTES_PER_FIELD_ELEMENT of 32, FIELD_ELEMENTS_PER_BLOB of 4096, and MAX_BLOB_GAS_PER_BLOCK of 786432.",
-          "responseHash": "0xb69ffa887dea1a7f046909ddfb2e994582f175fc3bfc8e17d2a89bc052ddbeb9",
+          "responseHash": "0xfba19168ae1c15235a1cde44b0e0244d0e98fb145864be53c1b13520df4ae431",
           "supported": false,
           "reason": "The excerpt supports BLOB_TX_TYPE = Bytes1(0x03), BYTES_PER_FIELD_ELEMENT 32, FIELD_ELEMENTS_PER_BLOB 4096 and MAX_BLOB_GAS_PER_BLOCK 786432. However, the answer also claims that the single byte identifies a transaction as a shard blob transaction under the typed transaction envelope, and the excerpt only lists constants, with no mention of the EIP-2718 envelope. The excerpt does not state the EIP-2718 link, so under the strict standard this added claim is not supported."
         },
         {
           "questionId": "eip4844-txtype",
           "answer": "EIP-4844 blob transactions use the EIP-2718 transaction type byte 0x03, defined as the constant BLOB_TX_TYPE with value Bytes1(0x03). This single-byte value identifies the blob transaction type in the typed transaction envelope. Other constants in the same parameters table, such as BYTES_PER_FIELD_ELEMENT set to 32 and FIELD_ELEMENTS_PER_BLOB set to 4096, describe blob encoding rather than the transaction type. The exact fact is that the type byte is 0x03.",
-          "responseHash": "0xef9f65f9602f1471f7b9df13d00d963fb31a955176b289fd39a1a4fb2a16ab18",
+          "responseHash": "0xe4ee07f67ff748eebc01315e637d23d505155e4c626a76d5b0509326e06cad15",
           "supported": false,
           "reason": "The excerpt supports BLOB_TX_TYPE = Bytes1(0x03), BYTES_PER_FIELD_ELEMENT = 32 and FIELD_ELEMENTS_PER_BLOB = 4096. It does not say that BLOB_TX_TYPE is an EIP-2718 transaction type byte, that it identifies the type in the typed transaction envelope, or that the other constants describe blob encoding. Those are added claims, so under the strict standard the answer is not supported."
         },
         {
           "questionId": "erc165-id",
           "answer": "According to the ERC-165 standard, an interface identifier is computed as the XOR of all function selectors in the interface. An interface is defined as a set of function selectors as defined by the Ethereum ABI. The standard's example computes it in Solidity by XORing the selector of each function, such as hello.selector ^ world.selector for an interface with two functions. Optional functions are not permitted in interfaces, so they are not included in the identifier.",
-          "responseHash": "0x50ae31b4737aa6d219af49bc8b1d47fe098ee22210bfd81da882ba574db9e23e",
+          "responseHash": "0x486f55ffc73b64a51bf15ac163816bde705c19b13d59b48b0cb6cd682db1dad7",
           "supported": true,
           "reason": "The excerpt defines the interface identifier as the XOR of all function selectors and an interface as a set of function selectors per the Ethereum ABI. Its Solidity example XORs i.hello.selector ^ i.world.selector for a two-function interface. The answer's 'hello.selector ^ world.selector' is a minor shorthand of that. The note that interfaces do not permit optional functions, so the identifier will not include them, is also stated. Every claim in the answer is in the excerpt."
         }

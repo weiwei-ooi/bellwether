@@ -1,0 +1,12 @@
+{
+  "title": "ERC-721: Non-Fungible Token Standard, section \"Rationale\", from \"NFT Identifiers\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L271-L275",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-721.md",
+  "lines": [
+    271,
+    275
+  ],
+  "excerpt": "**NFT Identifiers**\n\nEvery NFT is identified by a unique `uint256` ID inside the ERC-721 smart contract. This identifying number SHALL NOT change for the life of the contract. The pair `(contract address, uint256 tokenId)` will then be a globally unique and fully-qualified identifier for a specific asset on an Ethereum chain. While some ERC-721 smart contracts may find it convenient to start with ID 0 and simply increment by one for each new NFT, callers SHALL NOT assume that ID numbers have any specific pattern to them, and MUST treat the ID as a \"black box\". Also note that NFTs MAY become invalid (be destroyed). Please see the enumeration functions for a supported enumeration interface.\n\nThe choice of `uint256` allows a wide variety of applications because UUIDs and sha3 hashes are directly convertible to `uint256`."
+}

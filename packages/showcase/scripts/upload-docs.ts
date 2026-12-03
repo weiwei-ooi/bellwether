@@ -1,6 +1,6 @@
 // Pins packages/template/policy.md and agreement.md and records their CIDs in
-// packages/template/cids.json. The deploy script substitutes policy into the
-// template's policyURI ("/ipfs/POLICY_CID") and uses agreement as the vault's agreementCid.
+// packages/template/cids.json. dispute-template.json's literal policyURI must equal the policy URI
+// (template/check.ts and ops/lib/template.ts check it); agreement is the vault's agreementCid.
 //   tsx scripts/upload-docs.ts   (set NODE_USE_ENV_PROXY=1 behind the proxy)
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";

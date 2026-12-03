@@ -1,0 +1,12 @@
+{
+  "title": "EIP-712: Typed structured data hashing and signing, section \"Abstract\"",
+  "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L14-L26",
+  "repo": "ethereum/EIPs",
+  "commit": "edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d",
+  "path": "EIPS/eip-712.md",
+  "lines": [
+    14,
+    26
+  ],
+  "excerpt": "## Abstract\n\nThis is a standard for hashing and signing of typed structured data as opposed to just bytestrings. It includes a\n\n* theoretical framework for correctness of encoding functions,\n* specification of structured data similar to and compatible with Solidity structs,\n* safe hashing algorithm for instances of those structures,\n* safe inclusion of those instances in the set of signable messages,\n* an extensible mechanism for domain separation,\n* new RPC call `eth_signTypedData`, and\n* an optimized implementation of the hashing algorithm in EVM.\n\nIt does not include replay protection."
+}

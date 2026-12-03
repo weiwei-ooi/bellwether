@@ -100,8 +100,7 @@ contract BellwetherVaultW1Test is VaultFixture {
         bytes32 late = keccak256("late");
         _buy(0, late); // settled by anyone after the seller's commit, before close
         uint256 e = vault.currentEpoch();
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         assertEq(vault.salesCount(e), 5);
         // sales are frozen once Closed: the seller re-commits over all 5 within the grace
         bytes32 root = StandardMerkleTree.root(leaves);
@@ -128,8 +127,7 @@ contract BellwetherVaultW1Test is VaultFixture {
         vm.prank(seller);
         vm.expectRevert(BellwetherVault.WrongStatus.selector);
         vault.commitResponses(1, bytes32(uint256(1)));
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         // an epoch closed with no sales is Settled: no commit, even inside the grace
         vm.warp(block.timestamp + EPOCH);
         vault.closeEpoch(); // epoch 1, empty
@@ -215,11 +213,10 @@ contract BellwetherVaultW1Test is VaultFixture {
             _equivocate(e);
         vm.expectRevert(BellwetherVault.WrongStatus.selector); // epoch still Open
         vault.proveEquivocation(s.buyer, s.nonce, h1, sig1, h2, sig2);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         vm.deal(buyers[1], 1 ether);
         vm.prank(buyers[1]);
-        vault.openClaim{value: K * COST}(e);
+        vault.openClaim{value: 4 * COST}(e); // v0.1 F4: bond = min(k, n) x cost, n = 4
         assertEq(vault.courtPending(), 1);
         vault.proveEquivocation(s.buyer, s.nonce, h1, sig1, h2, sig2); // no word yet: works
         assertEq(vault.courtPending(), 0);
@@ -229,7 +226,7 @@ contract BellwetherVaultW1Test is VaultFixture {
         vault.release(e);
         assertEq(usdc.balanceOf(seller), 0);
         // the bond stays in the fee pool, withdrawable by the owner now that nothing is pending
-        vault.withdrawFees(payable(address(this)), K * COST);
+        vault.withdrawFees(payable(address(this)), 4 * COST);
     }
 
     function test_F6_equivocationUnclaimedNotCounted() public {
@@ -240,8 +237,7 @@ contract BellwetherVaultW1Test is VaultFixture {
         uint256 e = vault.currentEpoch();
         (BellwetherVault.SaleEntry memory s, bytes32 h1, bytes memory sig1, bytes32 h2, bytes memory sig2) =
             _equivocate(e);
-        vm.prank(seller);
-        vault.closeEpoch();
+        _sellerClose();
         assertEq(vault.courtPending(), 0);
         vault.proveEquivocation(s.buyer, s.nonce, h1, sig1, h2, sig2);
         assertEq(vault.courtPending(), 0); // nothing was counted, nothing underflows

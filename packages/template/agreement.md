@@ -1,6 +1,6 @@
-# Sage Research API: what every buyer is promised
+# Bellwether research sellers (Sage Research API, Atlas Data API): what every buyer is promised
 
-Sage Research API answers short research questions for USDC over x402.
+The seller named in the case answers short research questions for USDC over x402.
 
 1. Every answer cites one real source, by title and permalink, and the text of that source supports the answer's factual claim.
 2. Every response is a JSON file `{"schema":"bellwether.response.v1","seller","question","answer","citation":{"title","url"}}`, serialized with that key order and no trailing newline. Its keccak256 is the response hash.

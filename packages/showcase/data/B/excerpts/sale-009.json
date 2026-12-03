@@ -1,0 +1,12 @@
+{
+  "title": "ERC-3009: Transfer With Authorization, section \"Unique Random Nonce, Instead of Sequential Nonce\"",
+  "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L296-L301",
+  "repo": "ethereum/ERCs",
+  "commit": "d2a890e9f118f2faf784d842fb9b8cc0c9645836",
+  "path": "ERCS/erc-3009.md",
+  "lines": [
+    296,
+    301
+  ],
+  "excerpt": "### Unique Random Nonce, Instead of Sequential Nonce\n\nOne might say transaction ordering is one reason why sequential nonces are preferred. However, sequential nonces do not actually help achieve transaction ordering for meta transactions in practice:\n\n- For native Ethereum transactions, when a transaction with a nonce value that is too-high is submitted to the network, it will stay pending until the transactions consuming the lower unused nonces are confirmed.\n- However, for meta-transactions, when a transaction containing a sequential nonce value that is too high is submitted, instead of staying pending, it will revert and fail immediately, resulting in wasted gas."
+}
