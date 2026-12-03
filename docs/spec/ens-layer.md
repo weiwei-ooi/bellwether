@@ -8,7 +8,7 @@ Written 3 Dec 2026, 20:35 UTC. Background and verified facts: `docs/planning/res
 - Register `bellwether.eth` (1 year, paid in Sepolia MockUSDC `0x240b…14aa`, 60 s commit wait) with `@ensdomains/ensjs@5.4.0` + viem, owner = deployer (Bellwether operator). Subregistry = a UserRegistry proxy (`deploySubregistry`).
 - Seller subnames, one per seller agent: `sage.bellwether.eth` (vault A, Sage Research API) and `atlas.bellwether.eth` (vault B, Atlas Data API). Owner = the seller's address; roleBitmap **without** `ROLE_SET_RESOLVER` and `ROLE_UNREGISTER` (the seller cannot repoint or delete its record).
 - **One PermissionedResolver proxy per seller**, admin = Bellwether operator (a key grant on a shared resolver would cover every name it serves).
-  - `BellwetherENSWriter` (below) gets key-scoped `ROLE_SET_TEXT` for every `eth.bellwether.*` key and `ROLE_SET_ADDRESS` (coin type 2148905262) via `grantSetterRoles`.
+  - `BellwetherENSWriter` (below) gets key-scoped `ROLE_SET_TEXT` for every `eth.bellwether.*` key and `ROLE_SET_ADDRESS` (coin type 2147905262) via `grantSetterRoles`.
   - The seller gets key-scoped `ROLE_SET_TEXT` on `description`, `agent-context`, `agent-endpoint[web]`, `agent-endpoint[x402]` only.
 - Fast-forward vault: not on ENS (it is a demo arbitrator).
 
@@ -21,7 +21,7 @@ Written 3 Dec 2026, 20:35 UTC. Background and verified facts: `docs/planning/res
 | key | example | meaning |
 |---|---|---|
 | `eth.bellwether.harm-rate` | `0.40` | lifetime court-measured harm rate: Σliable / Σdecided over ruled epochs |
-| `eth.bellwether.harm-rate.ci95` | `0.17-0.69` | Wilson 95% interval on the same counts |
+| `eth.bellwether.harm-rate.ci95` | `0.12-0.77` | Wilson 95% interval on the same counts |
 | `eth.bellwether.cases` | `5` | disputes ruled 1 or 2 |
 | `eth.bellwether.epochs` | `1` | epochs that went to court and were ruled |
 | `eth.bellwether.refunded-usdc` | `1.80` | USDC refunded to buyers, lifetime |
@@ -30,7 +30,7 @@ Written 3 Dec 2026, 20:35 UTC. Background and verified facts: `docs/planning/res
 | `eth.bellwether.vault` | `eip155:421614:0x6346…` | the vault (also in the address record) |
 | `eth.bellwether.source` | `https://sepolia.arbiscan.io/tx/0x…` | the Arbitrum tx this write mirrors |
 | `eth.bellwether.updated` | ISO time | |
-| addr coin 2148905262 | vault address | ENSIP-11 payee on Arbitrum Sepolia (ENSIP-31 payee) |
+| addr coin 2147905262 | vault address | ENSIP-11 payee on Arbitrum Sepolia (ENSIP-31 payee) |
 | data `payment-preference` | ERC-7930 USDC on 421614 | ENSIP-31 |
 | `agent-endpoint[x402]`, `agent-context` | seller URL, one-paragraph description | ENSIP-26 (seller-writable) |
 
@@ -47,3 +47,6 @@ Demo beat: a buyer agent with `maxHarmRate 0.2` asks Sage, reads `sage.bellwethe
 
 ## Done when
 `sage.bellwether.eth` resolves (Universal Resolver, viem `getEnsText`) to the real harm rate from class A's court-8 rulings with the source tx; the seller's own key can't change a `eth.bellwether.*` key (tested); the guard refuses Sage at 0.2 and pays Atlas; all rehearsed on a Sepolia fork first.
+
+## Changes after review (3 Dec, 20:50 UTC)
+The adversarial review (`docs/security/ens-review.md`, "Spec deltas") changed §1, §2, §3 and §5: the writer computes the harm rate on chain from monotonic liable/decided counts, the payee is pinned by the owner with `setVault`, sellers hold no registry roles on their name, a `eth.bellwether.failsafe-epochs` key was added, rates round up, and the guard fails closed (`untrusted-name`, `ens-unavailable`, `bad-record`). Where this spec and that section differ, that section wins.

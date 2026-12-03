@@ -1,0 +1,146 @@
+{
+  "network": "sepolia",
+  "parent": "bellwether.eth",
+  "writer": null,
+  "arbBlock": "334780345",
+  "syncedAt": "2026-12-03T20:17:45.646Z",
+  "dryRun": true,
+  "sellers": [
+    {
+      "name": "sage.bellwether.eth",
+      "resolver": null,
+      "vaults": [
+        "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179"
+      ],
+      "record": {
+        "liable": 0,
+        "decided": 0,
+        "harmRate": "n/a",
+        "harmRateBps": 0,
+        "ciLowBps": 0,
+        "ciHighBps": 10000,
+        "ci95": "0.00-1.00",
+        "casesRuled": 0,
+        "epochsRuled": 0,
+        "salesCovered": 0,
+        "refundedMicroUSDC": "0",
+        "refundedUsdc": "0.00",
+        "lastCaseId": "231",
+        "lastCase": "https://v2-testnet.kleros.builders/#/cases/231/overview",
+        "vaultAddress": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+        "vault": "eip155:421614:0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+        "sourceTx": "0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+        "source": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+        "asOfBlock": "334777819"
+      },
+      "desired": {
+        "eth.bellwether.harm-rate": "0.00",
+        "eth.bellwether.harm-rate.ci95": "0.00-1.00",
+        "eth.bellwether.cases": "0",
+        "eth.bellwether.epochs": "0",
+        "eth.bellwether.refunded-usdc": "0.00",
+        "eth.bellwether.sales": "0",
+        "eth.bellwether.last-case": "https://v2-testnet.kleros.builders/#/cases/231/overview",
+        "eth.bellwether.vault": "eip155:421614:0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+        "eth.bellwether.source": "https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456",
+        "eth.bellwether.updated": "2026-12-03T20:03:45Z"
+      },
+      "live": {
+        "eth.bellwether.last-case": null,
+        "eth.bellwether.sales": null,
+        "eth.bellwether.source": null,
+        "eth.bellwether.refunded-usdc": null,
+        "eth.bellwether.epochs": null,
+        "eth.bellwether.vault": null,
+        "eth.bellwether.cases": null,
+        "eth.bellwether.harm-rate": null,
+        "eth.bellwether.updated": null,
+        "eth.bellwether.harm-rate.ci95": null,
+        "addr:2147905262": null
+      },
+      "changed": [
+        "eth.bellwether.harm-rate",
+        "eth.bellwether.harm-rate.ci95",
+        "eth.bellwether.cases",
+        "eth.bellwether.epochs",
+        "eth.bellwether.refunded-usdc",
+        "eth.bellwether.sales",
+        "eth.bellwether.last-case",
+        "eth.bellwether.vault",
+        "eth.bellwether.source",
+        "eth.bellwether.updated",
+        "addr:2147905262"
+      ],
+      "action": "skipped",
+      "error": "no writer in /home/user/bellwether/packages/ens/state/sepolia.json"
+    },
+    {
+      "name": "atlas.bellwether.eth",
+      "resolver": null,
+      "vaults": [
+        "0x505Dd72a254C5bD2d3375c558284b77B609b4734"
+      ],
+      "record": {
+        "liable": 0,
+        "decided": 0,
+        "harmRate": "n/a",
+        "harmRateBps": 0,
+        "ciLowBps": 0,
+        "ciHighBps": 10000,
+        "ci95": "0.00-1.00",
+        "casesRuled": 0,
+        "epochsRuled": 0,
+        "salesCovered": 0,
+        "refundedMicroUSDC": "0",
+        "refundedUsdc": "0.00",
+        "lastCaseId": "234",
+        "lastCase": "https://v2-testnet.kleros.builders/#/cases/234/overview",
+        "vaultAddress": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+        "vault": "eip155:421614:0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+        "sourceTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+        "source": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+        "asOfBlock": "334777863"
+      },
+      "desired": {
+        "eth.bellwether.harm-rate": "0.00",
+        "eth.bellwether.harm-rate.ci95": "0.00-1.00",
+        "eth.bellwether.cases": "0",
+        "eth.bellwether.epochs": "0",
+        "eth.bellwether.refunded-usdc": "0.00",
+        "eth.bellwether.sales": "0",
+        "eth.bellwether.last-case": "https://v2-testnet.kleros.builders/#/cases/234/overview",
+        "eth.bellwether.vault": "eip155:421614:0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+        "eth.bellwether.source": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+        "eth.bellwether.updated": "2026-12-03T20:04:00Z"
+      },
+      "live": {
+        "eth.bellwether.refunded-usdc": null,
+        "eth.bellwether.source": null,
+        "eth.bellwether.harm-rate.ci95": null,
+        "eth.bellwether.updated": null,
+        "eth.bellwether.cases": null,
+        "eth.bellwether.vault": null,
+        "eth.bellwether.epochs": null,
+        "eth.bellwether.last-case": null,
+        "eth.bellwether.harm-rate": null,
+        "eth.bellwether.sales": null,
+        "addr:2147905262": null
+      },
+      "changed": [
+        "eth.bellwether.harm-rate",
+        "eth.bellwether.harm-rate.ci95",
+        "eth.bellwether.cases",
+        "eth.bellwether.epochs",
+        "eth.bellwether.refunded-usdc",
+        "eth.bellwether.sales",
+        "eth.bellwether.last-case",
+        "eth.bellwether.vault",
+        "eth.bellwether.source",
+        "eth.bellwether.updated",
+        "addr:2147905262"
+      ],
+      "action": "skipped",
+      "error": "no writer in /home/user/bellwether/packages/ens/state/sepolia.json"
+    }
+  ]
+}

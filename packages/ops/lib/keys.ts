@@ -1,6 +1,6 @@
 // Testnet keys, read at runtime from the secrets folder. Values are never printed, logged or copied
 // into the repo: only addresses leave this module.
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { english, generateMnemonic, generatePrivateKey, mnemonicToAccount, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import type { Account, Address, Hex } from "viem";
 
@@ -9,7 +9,9 @@ export const DEPLOYER_FILE = `${SECRETS_DIR}testnet-deployer.env`;
 export const KEYS_FILE = `${SECRETS_DIR}bellwether-keys.env`;
 
 const PK_NAMES = ["SELLER_A_PK", "SELLER_B_PK", "SMOKE_SELLER_PK", "WATCHDOG_PK", "FACILITATOR_PK"] as const;
-export type KeyName = (typeof PK_NAMES)[number] | "DEPLOYER_PK";
+/** Keys added after the first generation: appended to an existing bellwether-keys.env by ensureExtraKeys(). */
+const EXTRA_PK_NAMES = ["ENS_KEEPER_PK"] as const;
+export type KeyName = (typeof PK_NAMES)[number] | (typeof EXTRA_PK_NAMES)[number] | "DEPLOYER_PK";
 
 /** Minimal dotenv: KEY=VALUE lines, optional quotes, # comments. */
 function parseEnvFile(path: string): Record<string, string> {
@@ -40,6 +42,20 @@ export function ensureKeysFile(): boolean {
   return true;
 }
 
+/** Appends any missing EXTRA_PK_NAMES to bellwether-keys.env (never rewrites existing lines). Returns the
+ *  names it added. Values are never returned or printed. */
+export function ensureExtraKeys(): string[] {
+  if (!existsSync(KEYS_FILE)) ensureKeysFile();
+  const have = parseEnvFile(KEYS_FILE);
+  const missing = EXTRA_PK_NAMES.filter((n) => !have[n]);
+  if (missing.length === 0) return [];
+  const text = readFileSync(KEYS_FILE, "utf8");
+  const lines = missing.map((n) => `${n}=${generatePrivateKey()}`);
+  appendFileSync(KEYS_FILE, `${text.endsWith("\n") ? "" : "\n"}${lines.join("\n")}\n`);
+  cache = undefined;
+  return [...missing];
+}
+
 let cache: Record<string, string> | undefined;
 function env(): Record<string, string> {
   if (cache) return cache;
@@ -64,6 +80,7 @@ export function buyerAccount(index: number): Account & { address: Address } {
 export function addressBook(): Record<string, Address> {
   const out: Record<string, Address> = { DEPLOYER: account("DEPLOYER_PK").address };
   for (const n of PK_NAMES) out[n.replace(/_PK$/, "")] = account(n).address;
+  for (const n of EXTRA_PK_NAMES) if (env()[n]) out[n.replace(/_PK$/, "")] = account(n).address;
   out.BUYER_0 = buyerAccount(0).address;
   return out;
 }

@@ -1,0 +1,31 @@
+{
+  "name": "@bellwether/ens",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "sync": "tsx scripts/sync.ts",
+    "lookup": "tsx scripts/lookup.ts",
+    "fixture": "tsx scripts/record-fixture.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "setup": "tsx scripts/setup.ts",
+    "prove:fork": "tsx scripts/prove-fork.ts",
+    "guard:rehearse": "tsx scripts/guard-rehearsal.ts"
+  },
+  "dependencies": {
+    "@bellwether/ops": "workspace:*",
+    "@ensdomains/ensjs": "5.4.0",
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}

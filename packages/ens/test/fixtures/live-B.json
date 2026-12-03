@@ -1,0 +1,61 @@
+{
+  "chainId": 421614,
+  "vault": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+  "readAtBlock": "334780363",
+  "deployTx": "0x9056ee9375ac05721bea220d13bcaf3a32fea23aa46eff2bfa0193f9b18b8275",
+  "deployBlock": "334768903",
+  "epochs": [
+    {
+      "id": 0,
+      "status": 3,
+      "liable": 0,
+      "decided": 0,
+      "sales": 60,
+      "revenue": "1200000",
+      "paidOut": "0"
+    },
+    {
+      "id": 1,
+      "status": 1,
+      "liable": 0,
+      "decided": 0,
+      "sales": 0,
+      "revenue": "0",
+      "paidOut": "0"
+    }
+  ],
+  "disputes": [
+    {
+      "disputeId": "232",
+      "epoch": 0,
+      "slot": 0,
+      "ruled": false,
+      "ruling": 0,
+      "tx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+      "block": "334777863",
+      "logIndex": 6
+    },
+    {
+      "disputeId": "233",
+      "epoch": 0,
+      "slot": 1,
+      "ruled": false,
+      "ruling": 0,
+      "tx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+      "block": "334777863",
+      "logIndex": 10
+    },
+    {
+      "disputeId": "234",
+      "epoch": 0,
+      "slot": 2,
+      "ruled": false,
+      "ruling": 0,
+      "tx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+      "block": "334777863",
+      "logIndex": 14
+    }
+  ],
+  "refunds": [],
+  "outcomes": []
+}

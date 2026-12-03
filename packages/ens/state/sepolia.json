@@ -1,0 +1,272 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "steps": {
+    "fund:keeper": {
+      "tx": "0xc66778fe57092323c140e766afd2110cb221b8baaf3dc873ad89215e3b5a4b55",
+      "done": true
+    },
+    "fund:sage": {
+      "tx": "0xd0fa5b2d3324979dd90ded29bc467337e576cb6012249a0b69c9727109392e5b",
+      "done": true
+    },
+    "fund:atlas": {
+      "tx": "0xc0846f245161c20e0b5c16d1f5fbaa89689416a5d1b6993da769e45f448f73f3",
+      "done": true
+    },
+    "usdc:mint": {
+      "tx": "0x312a6e89fc143838aeb5d18b0ab65615bbdf00d5d23b0c09bacbc20db97e5149",
+      "done": true
+    },
+    "usdc:approve": {
+      "tx": "0xeb18a596dcec082314a131193aa9d8cb30f585c3e007f6ae662566950bd19e9d",
+      "done": true
+    },
+    "subregistry": {
+      "tx": "0xfe7941a495780500c54968fdefc67037b1f3b38d5bf0bc2ad5f5317d4f7a1832",
+      "done": true,
+      "address": "0x48C9e39049eb682E536347a8930cF4bF9778153C"
+    },
+    "commit": {
+      "tx": "0xaf0fb3db94aa6e5cdfde1ea16f4853e38491592c3149aa3f0fcef11505a61d2a",
+      "done": true,
+      "commitment": "0x60374bfcafdc5ddbdfd14493c7a727711718953f9a33c5ede831b32df12d9991"
+    },
+    "register": {
+      "tx": "0x0bce45379cdc8cb251bf7fba4a4297c60355ac2533886cf1f267dc8bb846e15e",
+      "done": true
+    },
+    "writer": {
+      "tx": "0xe1fe1c643ef966aa68adeb090abe7e72755ca667fb1b898d530190bad92f8277",
+      "done": true,
+      "address": "0xf5517492143cb64bf3f43c04ea4b055306838b1f"
+    },
+    "resolver:sage": {
+      "tx": "0x9d8109220ae99bfcc58964be64f63ed64d99b15e24ad51d71479f385c1f1d5dc",
+      "done": true,
+      "address": "0x5c7C276bf921709c86eAC7F1C823829c70FbEcfa"
+    },
+    "grants:sage": {
+      "tx": "0x4391eeae78fd6cf699488ca1ba378521f85387c59e0c61fbf87bb923db0123e3",
+      "done": true
+    },
+    "subname:sage": {
+      "tx": "0xa942e1d41bca4f5d5e2083afac47e0711a2d3d97d77ca4961a31c7c33392a431",
+      "done": true
+    },
+    "vault:sage": {
+      "tx": "0xe2d0c952de782cc8ff576d4d14ef3fc1feef390c68a50a7ea5b3c466c074c459",
+      "done": true
+    },
+    "records:sage": {
+      "tx": "0x21e649396dc723b50630450354c2436d73cd3afa75761589071683f2e0157037",
+      "done": true
+    },
+    "seller-records:sage": {
+      "tx": "0xecdda5d1ffcb91e11f71c03fca939b6798298cf2d3b550bbac764fc939d18989",
+      "done": true
+    },
+    "resolver:atlas": {
+      "tx": "0xc99fa7d42d7c7c51df8b490ca1679a4d87d8cd75e7f1cd08dcb9eb2a01f8815c",
+      "done": true,
+      "address": "0x3f3864994bA27bcCB9aE7B0284eaeA09BEC59cF1"
+    },
+    "grants:atlas": {
+      "tx": "0x7bfb58d070f4b0fca3dfa92f1bcec7489d24950a25229e123335a15649d7182d",
+      "done": true
+    },
+    "subname:atlas": {
+      "tx": "0x5c7a06e7664b6f18568a8afe5f6dd1ebbdcc28ff430280ba277573ef0236d58e",
+      "done": true
+    },
+    "vault:atlas": {
+      "tx": "0x8af92dc621cc36f8fc1570cebf60497acd7da52b5507b3629d91dde1b4c88cf2",
+      "done": true
+    },
+    "records:atlas": {
+      "tx": "0xda28fdf2f5ae00340cfd679c7fdfcb114caaa6525db74d61c49c1ab9731d1a0a",
+      "done": true
+    },
+    "seller-records:atlas": {
+      "tx": "0xf6d9447953488b3f080ed71c6faf67cb739e64e24b62158b535d57a6bc480ddb",
+      "done": true
+    }
+  },
+  "resolvers": {
+    "sage": "0x5c7C276bf921709c86eAC7F1C823829c70FbEcfa",
+    "atlas": "0x3f3864994bA27bcCB9aE7B0284eaeA09BEC59cF1"
+  },
+  "gas": [
+    {
+      "step": "fund:keeper",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xc66778fe57092323c140e766afd2110cb221b8baaf3dc873ad89215e3b5a4b55",
+      "gasUsed": "204600",
+      "gasPrice": "54",
+      "costWei": "11048400"
+    },
+    {
+      "step": "fund:sage",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xd0fa5b2d3324979dd90ded29bc467337e576cb6012249a0b69c9727109392e5b",
+      "gasUsed": "204600",
+      "gasPrice": "59",
+      "costWei": "12071400"
+    },
+    {
+      "step": "fund:atlas",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xc0846f245161c20e0b5c16d1f5fbaa89689416a5d1b6993da769e45f448f73f3",
+      "gasUsed": "204600",
+      "gasPrice": "62",
+      "costWei": "12685200"
+    },
+    {
+      "step": "usdc:mint",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x312a6e89fc143838aeb5d18b0ab65615bbdf00d5d23b0c09bacbc20db97e5149",
+      "gasUsed": "140589",
+      "gasPrice": "64",
+      "costWei": "8997696"
+    },
+    {
+      "step": "usdc:approve",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xeb18a596dcec082314a131193aa9d8cb30f585c3e007f6ae662566950bd19e9d",
+      "gasUsed": "128274",
+      "gasPrice": "69",
+      "costWei": "8850906"
+    },
+    {
+      "step": "subregistry",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xfe7941a495780500c54968fdefc67037b1f3b38d5bf0bc2ad5f5317d4f7a1832",
+      "gasUsed": "903322",
+      "gasPrice": "74",
+      "costWei": "66845828"
+    },
+    {
+      "step": "commit",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xaf0fb3db94aa6e5cdfde1ea16f4853e38491592c3149aa3f0fcef11505a61d2a",
+      "gasUsed": "127458",
+      "gasPrice": "72",
+      "costWei": "9176976"
+    },
+    {
+      "step": "register",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x0bce45379cdc8cb251bf7fba4a4297c60355ac2533886cf1f267dc8bb846e15e",
+      "gasUsed": "763917",
+      "gasPrice": "87",
+      "costWei": "66460779"
+    },
+    {
+      "step": "writer",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xe1fe1c643ef966aa68adeb090abe7e72755ca667fb1b898d530190bad92f8277",
+      "gasUsed": "18959363",
+      "gasPrice": "87",
+      "costWei": "1649464581"
+    },
+    {
+      "step": "resolver:sage",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x9d8109220ae99bfcc58964be64f63ed64d99b15e24ad51d71479f385c1f1d5dc",
+      "gasUsed": "791370",
+      "gasPrice": "92",
+      "costWei": "72806040"
+    },
+    {
+      "step": "grants:sage",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x4391eeae78fd6cf699488ca1ba378521f85387c59e0c61fbf87bb923db0123e3",
+      "gasUsed": "3790264",
+      "gasPrice": "102",
+      "costWei": "386606928"
+    },
+    {
+      "step": "subname:sage",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xa942e1d41bca4f5d5e2083afac47e0711a2d3d97d77ca4961a31c7c33392a431",
+      "gasUsed": "385232",
+      "gasPrice": "113",
+      "costWei": "43531216"
+    },
+    {
+      "step": "vault:sage",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xe2d0c952de782cc8ff576d4d14ef3fc1feef390c68a50a7ea5b3c466c074c459",
+      "gasUsed": "855380",
+      "gasPrice": "123",
+      "costWei": "105211740"
+    },
+    {
+      "step": "records:sage",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x21e649396dc723b50630450354c2436d73cd3afa75761589071683f2e0157037",
+      "gasUsed": "152258",
+      "gasPrice": "129",
+      "costWei": "19641282"
+    },
+    {
+      "step": "seller-records:sage",
+      "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+      "tx": "0xecdda5d1ffcb91e11f71c03fca939b6798298cf2d3b550bbac764fc939d18989",
+      "gasUsed": "1610997",
+      "gasPrice": "133",
+      "costWei": "214262601"
+    },
+    {
+      "step": "resolver:atlas",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xc99fa7d42d7c7c51df8b490ca1679a4d87d8cd75e7f1cd08dcb9eb2a01f8815c",
+      "gasUsed": "791370",
+      "gasPrice": "145",
+      "costWei": "114748650"
+    },
+    {
+      "step": "grants:atlas",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x7bfb58d070f4b0fca3dfa92f1bcec7489d24950a25229e123335a15649d7182d",
+      "gasUsed": "3790264",
+      "gasPrice": "159",
+      "costWei": "602651976"
+    },
+    {
+      "step": "subname:atlas",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x5c7a06e7664b6f18568a8afe5f6dd1ebbdcc28ff430280ba277573ef0236d58e",
+      "gasUsed": "274585",
+      "gasPrice": "167",
+      "costWei": "45855695"
+    },
+    {
+      "step": "vault:atlas",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x8af92dc621cc36f8fc1570cebf60497acd7da52b5507b3629d91dde1b4c88cf2",
+      "gasUsed": "854280",
+      "gasPrice": "185",
+      "costWei": "158041800"
+    },
+    {
+      "step": "records:atlas",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xda28fdf2f5ae00340cfd679c7fdfcb114caaa6525db74d61c49c1ab9731d1a0a",
+      "gasUsed": "152270",
+      "gasPrice": "204",
+      "costWei": "31063080"
+    },
+    {
+      "step": "seller-records:atlas",
+      "from": "0x513C7773935ff13BD83f9C37a49835Dea0C6324d",
+      "tx": "0xf6d9447953488b3f080ed71c6faf67cb739e64e24b62158b535d57a6bc480ddb",
+      "gasUsed": "1610985",
+      "gasPrice": "226",
+      "costWei": "364082610"
+    }
+  ],
+  "subregistry": "0x48C9e39049eb682E536347a8930cF4bF9778153C",
+  "secret": "0xecad78627c2f06bf0e5e5381a3499492352274dc3f8d4b2ab96edcbf73ada5ed",
+  "writer": "0xf5517492143cb64bf3f43c04ea4b055306838b1f"
+}
