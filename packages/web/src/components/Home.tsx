@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { epochKey, loadEpoch, totals, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
+import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { SITE, arbiscanEvents, epochHref, sellerHref } from "@/lib/config";
+import { FFWD, FFWD_LABEL, SITE, arbiscanEvents, epochHref, sellerHref, type FfwdVault } from "@/lib/config";
 import { badgeOf, cardText, epochPhase, hasCourt, originText, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
 import { DotGrid } from "./DotGrid";
-import { Badge, DotSkeleton, ErrorBox, Eyebrow, Skeleton, SourceLink, Stat, useAsync } from "./ui";
+import { Badge, DotSkeleton, ErrorBox, Eyebrow, FfwdNote, Skeleton, SourceLink, Stat, useAsync } from "./ui";
 
 const originOf = (e: EpochSummary): Origin => (e.claimant ? "claim" : e.audited ? "audit" : e.wordSet ? "none" : "pending");
 const phaseOf = (e: EpochSummary): Phase => epochPhase(e, originOf(e));
@@ -106,7 +106,53 @@ export function Home() {
           <p className="mt-4 text-sm text-muted">The classes appear once the vaults can be read (see the retry above).</p>
         )}
       </section>
+
+      {FFWD.vaults.map((v) => (
+        <FfwdSection key={v.address} v={v} />
+      ))}
     </div>
+  );
+}
+
+/** The fast-forward demo vault (NOT Kleros), apart from the classes and the counters above. */
+function FfwdSection({ v }: { v: FfwdVault }) {
+  const sum = useAsync(() => vaultSummary(v.address), [v.address]);
+  const epochs = sum.status === "ok" ? sum.data.epochs.filter((e) => e.sales > 0) : [];
+  return (
+    <section aria-labelledby="ffwd-h" className="mt-14">
+      <h2 id="ffwd-h" className="font-serif text-2xl">
+        {FFWD_LABEL}: the whole loop in minutes
+      </h2>
+      <FfwdNote className="mt-4 max-w-3xl" mockArbitrator={v.mockArbitrator} headingLevel={3} />
+      {sum.status === "loading" ? (
+        <Skeleton className="mt-4 h-6 w-2/3" />
+      ) : sum.status === "error" ? (
+        <ErrorBox error={sum.error} onRetry={sum.retry} what="the fast-forward vault" />
+      ) : epochs.length === 0 ? (
+        <p className="mt-4 text-sm text-muted">No sales on the fast-forward vault yet.</p>
+      ) : (
+        <ul className="mt-4 space-y-2 text-sm">
+          {epochs.map((e) => {
+            const phase = phaseOf(e);
+            const text =
+              phase === "refunded" || phase === "distributing"
+                ? `${e.liable} of ${e.decided} ruled not as promised by the Claude juror; every buyer ${phase === "refunded" ? "was" : "is being"} refunded ${percentText(e.liable, e.decided)}`
+                : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor }).replace(/\.$/, "");
+            return (
+              <li key={e.n} className="tnum">
+                <span className="font-medium">
+                  {v.sellerName}, epoch {e.n}:
+                </span>{" "}
+                {e.sales} sale{e.sales === 1 ? "" : "s"}, {text}.{" "}
+                <Link href={epochHref(v.address, e.n)} className="link whitespace-nowrap font-medium">
+                  Open the epoch<span className="sr-only">: fast-forward vault, epoch {e.n}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -15,7 +15,7 @@ import {
 import { arbitrumSepolia } from "viem/chains";
 import { disputeKitAbi, evidenceAbi, klerosCoreAbi, vaultAbi } from "./abi";
 import { cached, isArr, isBig, isNum, isObj, pool } from "./cache";
-import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, knownVault } from "./config";
+import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, ffwdVault, knownVault } from "./config";
 import { mapSlots, type DisputeRuling, type RawSlot, type SampledSale } from "./sample";
 import { parseCaseFile, parseEvidence, type CaseFile } from "./caseFile";
 import { clip } from "./safe";
@@ -275,7 +275,8 @@ export async function vaultSummary(vault: Address): Promise<VaultSummary> {
   return { ...info, epochs, deployBlock: await deployBlockOf(vault) };
 }
 
-/** Every vault in packages/ops/deployments (build time), with live state. */
+/** Every Kleros vault in packages/ops/deployments (build time), with live state. Never the fast-forward demo
+ *  vault (SITE.vaults does not hold it), so it never reaches the counters, the class cards or /me. */
 export async function listVaults(): Promise<VaultSummary[]> {
   return Promise.all(SITE.vaults.map((v) => vaultSummary(v.address)));
 }
@@ -307,6 +308,8 @@ export type TimelineStep = {
 };
 
 export type EpochData = {
+  /** "ffwd": the fast-forward demo vault (MockArbitrator ruled by a Claude juror bot, NOT Kleros). */
+  court: "kleros" | "ffwd";
   info: VaultInfo;
   state: EpochState;
   sales: SaleRow[];
@@ -414,7 +417,10 @@ export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   const filedLogs = ofEpoch(logs, n, "DisputeFiled");
   const fileTxs = new Map<string, TxRef>(filedLogs.map((l) => [String(l.args.disputeId), ref(l)]));
   const ids = state.slots.filter((s) => s.filed).map((s) => s.disputeId.toString());
-  const [rulings, kleros] = await Promise.all([disputeRulings(vault, ids), klerosStatus(ids)]);
+  // A fast-forward vault's dispute ids are MockArbitrator's (0, 1, 2, ...): KlerosCore is never asked about them,
+  // since its disputes with the same numbers are unrelated real cases.
+  const court: EpochData["court"] = ffwdVault(vault) ? "ffwd" : "kleros";
+  const [rulings, kleros] = await Promise.all([disputeRulings(vault, ids), court === "ffwd" ? Promise.resolve(new Map<string, KlerosStatus>()) : klerosStatus(ids)]);
   const sample = mapSlots(state.slots, state.court, rulings);
 
   const claim = ofEpoch(logs, n, "ClaimOpened")[0];
@@ -424,12 +430,13 @@ export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   const distributed = ofEpoch(logs, n, "Distributed");
   const refundLogs = ofEpoch(logs, n, "Refund");
 
-  const timeline = buildTimeline({ state, logs, n, ids, sample, claim, auditedLog, refundLogs, info, kleros });
+  const timeline = buildTimeline({ state, logs, n, ids, sample, claim, auditedLog, refundLogs, info, kleros, court });
   const timeBlock = (s: TimelineStep) => s.atBlock ?? s.txs[0]?.block;
   const times = await blockTimes(timeline.flatMap((s) => (s.time === null && timeBlock(s) !== undefined ? [timeBlock(s)!] : [])));
   for (const s of timeline) if (s.time === null && timeBlock(s) !== undefined) s.time = times.get(timeBlock(s)!.toString()) ?? null;
 
   return {
+    court,
     info,
     state,
     sales,
@@ -459,6 +466,7 @@ function buildTimeline(x: {
   refundLogs: VLog[];
   info: VaultInfo;
   kleros: Map<string, KlerosStatus>;
+  court: EpochData["court"];
 }): TimelineStep[] {
   const { state, logs, n } = x;
   const ev = (name: string) => ofEpoch(logs, n, name);
@@ -500,7 +508,7 @@ function buildTimeline(x: {
   const disc = ev("Disclosed");
   courtStep("disclosure", "Disclosure", disc.length > 0, disc.length ? `the seller disclosed ${disc.length} signed response${disc.length === 1 ? "" : "s"}` : "waiting for the seller's disclosures", uniqTx(disc));
   const filed = ev("DisputeFiled");
-  courtStep("filed", "Filed", filed.length > 0, filed.length ? `${filed.length} dispute${filed.length === 1 ? "" : "s"} filed in Kleros court 8` : "not filed yet", uniqTx(filed));
+  courtStep("filed", "Filed", filed.length > 0, filed.length ? `${filed.length} dispute${filed.length === 1 ? "" : "s"} filed ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, not Kleros)" : "in Kleros court 8"}` : "not filed yet", uniqTx(filed));
   const idSet = new Set(x.ids);
   const rulingLogs = logs.filter((l) => l.eventName === "Ruling" && idSet.has(String(l.args._disputeID)));
   const fin = ev("Finalized")[0] ?? ev("Expired")[0] ?? ev("Equivocation")[0];
@@ -508,7 +516,7 @@ function buildTimeline(x: {
     "ruled",
     "Ruled",
     !!fin,
-    fin ? `court-measured harm rate ${state.liable}/${state.decided}` : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : courtProgress(x.ids, x.kleros),
+    fin ? `${x.court === "ffwd" ? "Claude-juror-measured" : "court-measured"} harm rate ${state.liable}/${state.decided}` : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : x.court === "ffwd" ? "the Claude juror bot is reading the case files" : courtProgress(x.ids, x.kleros),
     [...uniqTx(rulingLogs, () => "ruling"), ...(fin ? [ref(fin, "finalize")] : [])],
   );
   const dist = ev("Distributed")[0];
@@ -581,16 +589,17 @@ export type CaseEvidence = { disputeId: string; caseFile: CaseFile | null; txHas
 
 /** The Case file for each dispute: the earliest Evidence whose fileURI is the slot's disclosed response (anyone can
  *  submit evidence, so a look-alike "Case file" from someone else is ignored). */
-export async function caseFiles(disputes: { id: string; responseCid: string | null }[], fromBlock: bigint): Promise<Map<string, CaseEvidence>> {
+export async function caseFiles(disputes: { id: string; responseCid: string | null }[], fromBlock: bigint, module: Address = EVIDENCE_MODULE): Promise<Map<string, CaseEvidence>> {
   const out = new Map<string, CaseEvidence>();
   if (!disputes.length) return out;
   const ids = disputes.map((d) => d.id);
-  const key = `evid:${[...ids].sort().join(",")}`;
+  // The module is part of the key: the fast-forward module numbers its disputes 0, 1, 2 too.
+  const key = `evid:${module === EVIDENCE_MODULE ? "" : `${module.toLowerCase()}:`}${[...ids].sort().join(",")}`;
   const list = await cached(key, { ttlMs: LOG_TTL, validate: (v) => isArr(v) && v.every(isObj) }, async () => {
     const c = arbClient();
     const to = await latestBlock();
     const raw = await getLogsChunked(
-      (a, b) => c.getLogs({ address: EVIDENCE_MODULE, event: evidenceAbi[0], args: { _externalDisputeID: ids.map(BigInt) } as any, fromBlock: a, toBlock: b }) as Promise<Log[]>,
+      (a, b) => c.getLogs({ address: module, event: evidenceAbi[0], args: { _externalDisputeID: ids.map(BigInt) } as any, fromBlock: a, toBlock: b }) as Promise<Log[]>,
       fromBlock,
       to,
     );

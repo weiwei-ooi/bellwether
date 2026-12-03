@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { arbiscanAddress, arbiscanTx, klerosCase } from "@/lib/config";
 import { safeSourceUrl, shortAddr, shortHash } from "@/lib/safe";
 import { clearCache } from "@/lib/cache";
+import { FFWD_README_URL } from "@/lib/ffwd";
 
 /** External "source" link: only http(s) to the expected hosts; otherwise the label renders as plain text. */
 export function SourceLink({ href, children, className = "", title }: { href: string | null | undefined; children: ReactNode; className?: string; title?: string }) {
@@ -38,6 +39,29 @@ export function CaseLink({ id, children, className }: { id: string; children?: R
     <SourceLink href={klerosCase(id)} className={className}>
       {children ?? `case #${id}`}
     </SourceLink>
+  );
+}
+
+/** The fast-forward demo label and why it exists. Shown wherever the demo vault appears. */
+export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2 }: { mockArbitrator: string; className?: string; headingLevel?: 2 | 3 }) {
+  const H = headingLevel === 2 ? "h2" : "h3";
+  return (
+    <div role="note" className={`rounded-md border border-line bg-sunken p-3 text-sm ${className}`}>
+      <H className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+        <Badge tone="neutral">Fast-forward (not Kleros)</Badge>
+        <span>A demo vault, ruled by a Claude juror bot</span>
+      </H>
+      <p className="mt-2 leading-relaxed">
+        This vault&rsquo;s arbitrator is a <AddrLink address={mockArbitrator}>MockArbitrator</AddrLink> contract. A Claude juror bot reads each case file
+        and rules under the same policy the Kleros jurors get, so the whole loop (sales, audit, sample, case files, rulings, refunds) can be watched in
+        minutes instead of a Kleros court&rsquo;s days. The real cases are on Kleros court 8. Nothing on this vault counts toward the home page&rsquo;s
+        numbers or any ENS record.{" "}
+        <a className="link" href={FFWD_README_URL} target="_blank" rel="noopener noreferrer">
+          How the demo works
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </p>
+    </div>
   );
 }
 

@@ -4,19 +4,20 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
-import { EpochNotFound, caseFiles, justifications, loadEpoch, type EpochData } from "@/lib/chain";
+import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { labelsFor } from "@/lib/groundTruth";
+import { ffwdLabels, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor } from "@/lib/stats";
 import { badgeOf, epochPhase, headline as headlineOf, isFinal } from "@/lib/epochText";
-import { SITE, arbiscanAddress, arbiscanEvents, epochHref, knownVault, sellerHref } from "@/lib/config";
+import { FFWD_LABEL, SITE, arbiscanAddress, arbiscanEvents, epochHref, ffwdVault, knownVault, sellerHref, type FfwdVault } from "@/lib/config";
 import { DotGrid } from "./DotGrid";
 import { HarmGauge } from "./Gauge";
 import { SalePanel } from "./SalePanel";
 import { RulingBadge } from "./RulingBadge";
 import { Timeline } from "./Timeline";
-import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
+import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, FfwdNote, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
   if (!isAddress(vault) || !Number.isInteger(n) || n < 0) {
@@ -70,12 +71,16 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const { state, info, sample } = d;
   const vault = info.address;
   const known = knownVault(vault);
+  // The fast-forward demo vault (NOT Kleros): MockArbitrator, ruled by a Claude juror bot.
+  const ff: FfwdVault | null = d.court === "ffwd" ? (ffwdVault(vault) ?? null) : null;
+  const judge = ff ? "the Claude juror" : "Kleros";
   const [sel, setSel] = useState<number | null>(null);
   const filed = useMemo(() => sample.filter((s) => s.disputeId), [sample]);
   const ids = filed.map((s) => s.disputeId!) as string[];
-  const votes = useAsync(() => justifications(ids, d.fromBlock), [ids.join(",")], "vote:");
-  const evid = useAsync(() => caseFiles(filed.map((s) => ({ id: s.disputeId!, responseCid: s.responseCid })), d.fromBlock), [ids.join(",")], "evid:");
-  const gt = useAsync(() => labelsFor(vault, state.n, state.status, sample), [vault, state.n, state.status, ids.join(",")]);
+  // Kleros juror votes come from DisputeKitClassic; a mock dispute has none (its reasoning is the Claude juror's).
+  const votes = useAsync(() => (ff ? Promise.resolve(new Map<string, Justification[]>()) : justifications(ids, d.fromBlock)), [ids.join(","), ff ? "ffwd" : "kleros"], "vote:");
+  const evid = useAsync(() => caseFiles(filed.map((s) => ({ id: s.disputeId!, responseCid: s.responseCid })), d.fromBlock, ff?.evidenceModule), [ids.join(","), ff?.evidenceModule ?? ""], "evid:");
+  const gt = useAsync(() => (ff ? Promise.resolve(ffwdLabels(isRuled(state.status), sample)) : labelsFor(vault, state.n, state.status, sample)), [vault, state.n, state.status, ids.join(",")]);
   const labels = gt.data ?? new Map();
 
   const phase = epochPhase(state, d.origin);
@@ -107,12 +112,14 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const punch: React.ReactNode =
     phase === "refunded"
       ? d.origin === "audit"
-        ? `${refundWallets.size} buyers never complained; a random audit sent it to court.`
-        : `${neverComplained} of ${refundWallets.size} never complained. Kleros judged ${state.decided}.`
+        ? ff
+          ? `${refundWallets.size} buyers never complained; every fast-forward epoch is audited, so the Claude juror judged ${state.decided}.`
+          : `${refundWallets.size} buyers never complained; a random audit sent it to court.`
+        : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : "Kleros"} judged ${state.decided}.`
       : phase === "distributing"
         ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
         : phase === "in-court" && ruledSoFar + votedIn > 0
-          ? `Kleros has ruled on ${ruledSoFar} of ${counting.length}${votedIn ? `; jurors have voted on ${votedIn} more` : ""}${appealEnd ? `; the appeal window closes ${fmtTime(appealEnd)}` : ""}.`
+          ? `${ff ? "The Claude juror" : "Kleros"} has ruled on ${ruledSoFar} of ${counting.length}${votedIn ? `; jurors have voted on ${votedIn} more` : ""}${appealEnd ? `; the appeal window closes ${fmtTime(appealEnd)}` : ""}.`
           : null;
   const punchTone = phase === "refunded" || phase === "distributing" ? "text-refund-ink" : "text-ink";
 
@@ -122,8 +129,10 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <Link href="/" className="link">
           Classes
         </Link>{" "}
-        / {ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? info.sellerName : "unlisted contract"} / epoch {state.n}
+        / {ff ? FFWD_LABEL : ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? info.sellerName : "unlisted contract"} / epoch {state.n}
       </nav>
+
+      {ff && <FfwdNote className="mt-4 max-w-3xl" mockArbitrator={ff.mockArbitrator} />}
 
       {!known && (
         <div role="note" className="mt-4 max-w-3xl rounded-md border border-liable/50 bg-liable-soft p-3 text-sm">
@@ -137,7 +146,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
 
       <header className="mt-3 max-w-3xl">
         <Eyebrow>
-          {known ? `${info.sellerName} · vault ${info.key}` : "Unlisted contract"} · epoch {state.n}
+          {ff ? `${info.sellerName} · ${FFWD_LABEL}` : known ? `${info.sellerName} · vault ${info.key}` : "Unlisted contract"} · epoch {state.n}
         </Eyebrow>
         <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
         {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
@@ -152,7 +161,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           </div>
           {counting.length > 0 && (
             <div>
-              <dt className="text-xs text-muted">Judged by Kleros</dt>
+              <dt className="text-xs text-muted">Judged by {ff ? "the Claude juror (not Kleros)" : "Kleros"}</dt>
               <dd>
                 {counting.length} of {state.sales}
               </dd>
@@ -176,7 +185,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   "buyer claim"
                 )
               ) : d.origin === "audit" ? (
-                `random audit (${(info.auditBps / 100).toFixed(0)}%)`
+                ff ? `audit (${(info.auditBps / 100).toFixed(0)}%: every fast-forward epoch)` : `random audit (${(info.auditBps / 100).toFixed(0)}%)`
               ) : d.origin === "none" ? (
                 <span className="text-muted">nobody: no claim, not audited</span>
               ) : (
@@ -207,12 +216,13 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               refunds={d.refunds}
               sample={sample}
               kleros={d.kleros}
+              court={d.court}
               onSelect={setSel}
               selectedSlot={sel}
               header={
                 <>
                   <h2 id="grid-h" className="text-balance font-serif text-xl">
-                    {counting.length ? "The court sees only the squares. The refund reaches every dot." : "Every sale in the epoch."}
+                    {counting.length ? `${ff ? "The Claude juror" : "The court"} sees only the squares. The refund reaches every dot.` : "Every sale in the epoch."}
                   </h2>
                   <p className="text-sm text-muted">Every sale in the epoch · one dot per sale</p>
                 </>
@@ -231,7 +241,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <aside className="space-y-6">
           <section aria-labelledby="hr-h" className="rounded-lg border border-line bg-surface p-4">
             <h2 id="hr-h" className="text-sm font-semibold">
-              Court-measured harm rate
+              {ff ? "Harm rate measured by the Claude juror (not Kleros)" : "Court-measured harm rate"}
             </h2>
             {h ? (
               <>
@@ -245,6 +255,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                 <div className="mt-2">
                   <HarmGauge h={h} caption={`Shaded: the range the true rate plausibly lies in, given only ${h.decided} case${h.decided === 1 ? "" : "s"}.`} />
                 </div>
+                {ff && <p className="mt-2 text-xs text-muted">A demo number: it is not written to ENS and is not part of any seller&rsquo;s record, which counts Kleros rulings only.</p>}
               </>
             ) : (
               <>
@@ -283,7 +294,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                     </p>
                     <p className="mt-2 text-sm text-ink">
                       {d.origin === "audit" ? (
-                        "None of them complained: the audit lottery sent this epoch to court."
+                        ff ? "None of them complained: every fast-forward epoch is audited, so it went to the Claude juror." : "None of them complained: the audit lottery sent this epoch to court."
                       ) : (
                         <>
                           {neverComplained} of them never complained
@@ -363,7 +374,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           </h2>
           {agreeable.length > 0 && (
             <p className="text-sm">
-              Court agreed with the planted label{" "}
+              {ff ? "The Claude juror agreed" : "Court agreed"} with the planted label{" "}
               <span className="tnum font-semibold">
                 {agreed}/{agreeable.length}
               </span>
@@ -384,7 +395,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                 <li key={s.slot} className="tnum flex items-start justify-between gap-3 px-3 py-3 text-sm">
                   <div className="min-w-0 space-y-1">
                     <p>
-                      {s.disputeId ? <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
+                      {s.disputeId ? ff ? <span>Mock dispute #{s.disputeId}</span> : <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
                       <span className="text-muted">
                         {" "}
                         · sale {s.saleIndex + 1} of {state.sales}
@@ -397,7 +408,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                     <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                   </div>
                   {s.state !== "unused-spare" && (
-                    <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
+                    <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
                       Open
                     </button>
                   )}
@@ -411,7 +422,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">Slot</th>
                   <th scope="col" className="px-3 py-2 font-medium">Sale</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Kleros case</th>
+                  <th scope="col" className="px-3 py-2 font-medium">{ff ? "Mock dispute (not Kleros)" : "Kleros case"}</th>
                   <th scope="col" className="px-3 py-2 font-medium">Ruling</th>
                   {labels.size > 0 && <th scope="col" className="px-3 py-2 font-medium">Planted label</th>}
                   <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Details</span></th>
@@ -427,7 +438,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       <td className="whitespace-nowrap px-3 py-2">
                         {s.saleIndex + 1} of {state.sales}
                       </td>
-                      <td className="px-3 py-2">{s.disputeId ? <CaseLink id={s.disputeId}>#{s.disputeId}</CaseLink> : <span className="text-muted">—</span>}</td>
+                      <td className="px-3 py-2">{s.disputeId ? ff ? `#${s.disputeId}` : <CaseLink id={s.disputeId}>#{s.disputeId}</CaseLink> : <span className="text-muted">—</span>}</td>
                       <td className="px-3 py-2">
                         <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                       </td>
@@ -436,7 +447,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       )}
                       <td className="px-3 py-2 text-right">
                         {s.state !== "unused-spare" && (
-                          <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, case ${s.disputeId}` : ""}`}>
+                          <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
                             Open
                           </button>
                         )}
@@ -485,6 +496,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           evidence={{ status: evid.status, data: selSlot.disputeId ? evid.data?.get(selSlot.disputeId) : undefined }}
           votes={{ status: votes.status, data: selSlot.disputeId ? votes.data?.get(selSlot.disputeId) : [] }}
           label={selSlot.disputeId ? labels.get(selSlot.disputeId) : undefined}
+          ffwd={ff ? { mockArbitrator: ff.mockArbitrator, ruling: ffwdRulingFor(vault, state.n, selSlot) } : null}
           onClose={() => setSel(null)}
           onRetry={() => {
             votes.retry();

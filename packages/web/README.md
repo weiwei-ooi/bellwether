@@ -46,6 +46,14 @@ NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build
 
 `next/link` and every fetch of a `public/` file (`ground-truth.json`, `theme-init.js`) respect the base path. `trailingSlash: true` makes every route a directory with `index.html`, which Pages serves directly. A `postbuild` step copies the RSC payload of routes whose last segment contains a dot (`sage.bellwether.eth`) to the file name Next's client router asks for. To check a base-path build locally: `NEXT_PUBLIC_BASE_PATH=/bellwether node scripts/serve.mjs 3150`, then open `http://127.0.0.1:3150/bellwether/`. Any static host works (Vercel, Netlify, S3) the same way, without a base path at the root.
 
+## The fast-forward demo vault (not Kleros)
+
+`packages/ffwd` runs a separate vault, "Sage Research API ffwd" ([`0xe7E4…810d`](https://sepolia.arbiscan.io/address/0xe7E47d5B726e790918D22D41C877D7E31cAc810d)), whose arbitrator is a `MockArbitrator` ([`0xb305…DC4F`](https://sepolia.arbiscan.io/address/0xb3058eC876E29484F493eA6Da0DCDA87Ea63DC4F)) ruled by a Claude juror bot, so the whole loop can be watched in minutes. The dashboard keeps it apart from the Kleros vaults:
+
+- `scripts/sync-data.ts` writes it to `src/generated/ffwd.json` (from `packages/ffwd/deployments/arbitrumSepolia.json`), never to `site.json`. `SITE.vaults`, and so the home counters, the class cards, the hero, `/me` and the seller pages, hold only the Kleros vaults. The home page shows it in its own section, labelled "Fast-forward (not Kleros)".
+- Its epoch view carries the same label and an explanation, reads its case files from its own `FfwdEvidenceModule`, never asks KlerosCore or DisputeKitClassic about its dispute ids (MockArbitrator numbers them 0, 1, 2, which are unrelated real Kleros cases), and shows "Mock dispute #N" with no Kleros link.
+- The Claude juror's reasoning is published in `packages/ffwd/data/ffwd-rulings.json`, not on chain. `sync-data.ts` copies it into `ffwd.json`, and the sale panel shows a record only when its ruling equals the vault's on-chain ruling for that dispute (`src/lib/ffwd.ts`, tested in `test/ffwd.test.ts`). The planted honest/cheat labels come from `packages/ffwd/data/ffwd-sales.json`, matched by response hash, and appear only once the epoch is ruled.
+
 ## Data sources
 
 All in `src/lib/`:
@@ -62,7 +70,7 @@ Contract addresses: vaults from the deployments file; KlerosCore `0xE844…3479`
 
 ## QA sweep
 
-`scripts/qa-sweep.cjs` loads every page (home, the night-1 epochs and class C, both sellers, `/me`, `/mechanism`) at 375×812 and 1440×900 in light and dark, saves full-page screenshots, and reports console errors, failed requests, horizontal scroll and axe-core violations (WCAG 2.1 AA + best practices). Playwright and axe-core are not dependencies of this package; point at them:
+`scripts/qa-sweep.cjs` loads every page (home, the night-1 epochs, class C, the fast-forward epoch, both sellers, `/me`, `/mechanism`) at 375×812 and 1440×900 in light and dark, saves full-page screenshots, and reports console errors, failed requests, horizontal scroll and axe-core violations (WCAG 2.1 AA + best practices). Playwright and axe-core are not dependencies of this package; point at them:
 
 ```sh
 pnpm --filter @bellwether/web serve 3150 &

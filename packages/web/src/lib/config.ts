@@ -1,6 +1,7 @@
 // Network constants. Vault addresses are NOT here: they come from packages/ops/deployments at build time
 // (src/generated/site.json, written by scripts/sync-data.ts). Kleros addresses match packages/ops/lib/config.ts.
 import site from "@/generated/site.json";
+import ffwdData from "@/generated/ffwd.json";
 
 export const ARB_CHAIN_ID = 421614;
 export const SEPOLIA_CHAIN_ID = 11155111;
@@ -60,7 +61,40 @@ export type SiteData = { generatedAt: string; chainId: number; vaults: SiteVault
 
 export const SITE = site as SiteData;
 
+/** The FAST-FORWARD demo vault(s) (packages/ffwd): arbitrator MockArbitrator, ruled by a Claude juror bot, NOT
+ *  Kleros. Kept apart from SITE.vaults so they never enter the home counters, the class cards, /me or any ENS
+ *  number; only the epoch view and the home page's separate fast-forward section read them. */
+export type FfwdVault = SiteVault & { mockArbitrator: `0x${string}`; mockArbitratorTx: `0x${string}`; evidenceModule: `0x${string}` };
+export type FfwdRuling = {
+  vault: string;
+  epoch: number;
+  disputeId: string;
+  ruling: number;
+  justification: string;
+  model: string;
+  caseFile: string;
+  samplePosition: string;
+  evidenceTx: string;
+  rulingTx: string;
+  at: string;
+};
+export type FfwdData = { vaults: FfwdVault[]; rulings: FfwdRuling[]; labels: { responseHash: string; label: "honest" | "cheat" }[] };
+export const FFWD = ffwdData as FfwdData;
+export const FFWD_LABEL = "Fast-forward (not Kleros)";
+
+export function ffwdVault(addr: string): FfwdVault | undefined {
+  const a = addr.toLowerCase();
+  return FFWD.vaults.find((v) => v.address.toLowerCase() === a);
+}
+
+/** A Bellwether vault this site was built with: a Kleros vault or the fast-forward demo vault. */
 export function knownVault(addr: string): SiteVault | undefined {
+  const a = addr.toLowerCase();
+  return SITE.vaults.find((v) => v.address.toLowerCase() === a) ?? ffwdVault(addr);
+}
+
+/** A Kleros vault only (never the fast-forward demo vault). */
+export function knownKlerosVault(addr: string): SiteVault | undefined {
   const a = addr.toLowerCase();
   return SITE.vaults.find((v) => v.address.toLowerCase() === a);
 }

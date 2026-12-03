@@ -1,11 +1,15 @@
 "use client";
 // Side panel for one sampled sale: the question, the seller's answer, the cited excerpt (from the Case file
-// evidence on chain), and each juror's justification (DisputeKitClassic VoteCast). Everything is text.
+// evidence on chain), and each juror's justification (DisputeKitClassic VoteCast). Everything is text. On the
+// fast-forward demo vault (NOT Kleros) the dispute is MockArbitrator's and the reasoning is the Claude juror bot's,
+// published in the repo and shown only when it matches the on-chain ruling.
 import { useEffect, useRef, useState } from "react";
 import type { CaseEvidence, Justification, KlerosStatus, SaleRow } from "@/lib/chain";
 import { RULING_TEXT, type SampledSale } from "@/lib/sample";
 import { MiniMarkdown, firstParagraph } from "@/lib/miniMarkdown";
 import type { Label } from "@/lib/groundTruth";
+import type { FfwdRuling } from "@/lib/config";
+import { FFWD_RULINGS_URL } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { ipfsGatewayUrl, safeCitationUrl } from "@/lib/safe";
 import { formatUsdc } from "@/lib/stats";
@@ -22,13 +26,15 @@ type Props = {
   evidence: { status: "loading" | "ok" | "error"; data?: CaseEvidence | undefined };
   votes: { status: "loading" | "ok" | "error"; data?: Justification[] };
   label: Label | undefined;
+  /** Set on the fast-forward demo vault only. */
+  ffwd?: { mockArbitrator: string; ruling: FfwdRuling | null } | null;
   onClose: () => void;
   onRetry: () => void;
 };
 
 export function SalePanel(p: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
@@ -69,15 +75,17 @@ export function SalePanel(p: Props) {
   const [showAll, setShowAll] = useState(false);
   // The verdict: the first paragraph of a justification that chose the ruling (or, in court, any vote so far).
   const vs = p.votes.data ?? [];
+  const ff = p.ffwd ?? null;
+  const ffr = ff?.ruling ?? null;
   const lead = vs.find((v) => s.ruling !== null && v.choice === s.ruling && v.justification) ?? vs.find((v) => v.justification);
-  const pull = lead ? firstParagraph(lead.justification) : null;
+  const pull = ffr ? firstParagraph(ffr.justification) : lead ? firstParagraph(lead.justification) : null;
   const tone = (s.state === "liable" || (s.state === "in-court" && lead?.choice === 1)) ? "border-liable" : "border-ink";
   const longExcerpt = (cf?.excerpt?.length ?? 0) > 600;
 
   return (
     <>
       <div className="fixed inset-0 z-30 bg-ink/30" aria-hidden onClick={p.onClose} />
-      <aside
+      <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -90,8 +98,9 @@ export function SalePanel(p: Props) {
               Sale {s.saleIndex + 1} of {p.totalSales} · {pos}
             </p>
             <h2 id="panel-title" className="mt-1 font-serif text-xl">
-              {s.disputeId ? <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
+              {s.disputeId ? ff ? `Mock dispute #${s.disputeId}` : <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
             </h2>
+            {ff && <p className="mt-1 text-xs text-muted">Fast-forward (not Kleros): MockArbitrator, ruled by a Claude juror bot</p>}
           </div>
           <button ref={closeRef} type="button" onClick={p.onClose} className="shrink-0 rounded border border-line px-2.5 py-1 text-sm hover:bg-sunken">
             Close
@@ -107,11 +116,22 @@ export function SalePanel(p: Props) {
               {p.label && (
                 <Badge tone="neutral">
                   planted label: {p.label}
-                  {agree === null ? "" : agree ? " · court agreed" : " · court disagreed"}
+                  {agree === null ? "" : `${ff ? " · Claude juror" : " · court"} ${agree ? "agreed" : "disagreed"}`}
                 </Badge>
               )}
             </div>
-            {p.votes.status === "loading" ? (
+            {ff ? (
+              ffr && pull ? (
+                <blockquote className={`mt-3 border-l-4 ${tone} pl-3 font-serif text-lg leading-snug`}>
+                  {pull}
+                  <footer className="mt-1 font-sans text-xs text-muted">
+                    Claude juror bot ({ffr.model}), ruled {RULING_TEXT[ffr.ruling] ?? ffr.ruling}
+                  </footer>
+                </blockquote>
+              ) : (
+                <p className="mt-2 text-muted">{s.state === "in-court" ? "The Claude juror has not ruled yet." : "No published reasoning matches this on-chain ruling."}</p>
+              )
+            ) : p.votes.status === "loading" ? (
               <Skeleton className="mt-3 h-12 w-full" />
             ) : pull ? (
               <blockquote className={`mt-3 border-l-4 ${tone} pl-3 font-serif text-lg leading-snug`}>
@@ -185,9 +205,29 @@ export function SalePanel(p: Props) {
 
           <section aria-labelledby="j-h">
             <h3 id="j-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-              Juror reasoning
+              {ff ? "Claude juror reasoning" : "Juror reasoning"}
             </h3>
-            {p.votes.status === "loading" ? (
+            {ff ? (
+              ffr ? (
+                <div className="mt-2 rounded border border-line p-3">
+                  <p className="text-xs text-muted">
+                    Claude juror bot · {ffr.model} · chose <span className="font-medium text-ink">{RULING_TEXT[ffr.ruling] ?? ffr.ruling}</span> · ruling{" "}
+                    <TxLink hash={ffr.rulingTx} />
+                  </p>
+                  <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">{ffr.justification}</p>
+                  <p className="mt-2 text-xs text-muted">
+                    The bot&rsquo;s reasoning is published in the repo (
+                    <a className="link" href={FFWD_RULINGS_URL} target="_blank" rel="noopener noreferrer">
+                      ffwd-rulings.json
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                    ), not on chain. It is shown because it matches the vault&rsquo;s on-chain ruling for this dispute.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-muted">{s.state === "in-court" ? "The Claude juror has not ruled yet." : "No published reasoning matches this on-chain ruling."}</p>
+              )
+            ) : p.votes.status === "loading" ? (
               <Skeleton className="mt-2 h-10 w-full" />
             ) : p.votes.status === "error" ? (
               <p className="mt-1">
@@ -227,6 +267,14 @@ export function SalePanel(p: Props) {
               On-chain record
             </h3>
             <dl className="tnum mt-2 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
+              {ff && (
+                <>
+                  <dt className="text-muted">Arbitrator</dt>
+                  <dd className="min-w-0">
+                    <AddrLink address={ff.mockArbitrator}>MockArbitrator</AddrLink> (not Kleros)
+                  </dd>
+                </>
+              )}
               <dt className="text-muted">Buyer</dt>
               <dd className="min-w-0 truncate">{p.sale ? <AddrLink address={p.sale.buyer} /> : "…"}</dd>
               <dt className="text-muted">Paid</dt>
@@ -255,12 +303,20 @@ export function SalePanel(p: Props) {
                   </dd>
                 </>
               )}
+              {ffr && (
+                <>
+                  <dt className="text-muted">Ruling</dt>
+                  <dd>
+                    <TxLink hash={ffr.rulingTx} />
+                  </dd>
+                </>
+              )}
               <dt className="text-muted">Response</dt>
               <dd>{responseUrl ? <SourceLink href={responseUrl}>signed file on IPFS</SourceLink> : s.disclosed ? "disclosed" : "not disclosed (counts as liable)"}</dd>
             </dl>
           </section>
         </div>
-      </aside>
+      </div>
     </>
   );
 }

@@ -26,6 +26,8 @@ type Props = {
   compact?: boolean;
   /** Card heading, rendered left of the Replay button. */
   header?: ReactNode;
+  /** "ffwd": the fast-forward demo vault, whose disputes are MockArbitrator's (not Kleros cases). */
+  court?: "kleros" | "ffwd";
 };
 
 const rulingAttr = (s: SampledSale) =>
@@ -44,7 +46,8 @@ const REVEAL_GAP = 250;
 const WAVE_MAX = 2500;
 const FILL_MS = 600;
 
-export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header }: Props) {
+export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header, court = "kleros" }: Props) {
+  const caseNoun = court === "ffwd" ? "mock dispute" : "Kleros case";
   const bySale = useMemo(() => {
     const m = new Map<number, SampledSale>();
     // A sale drawn into a slot that was never filed (unused spare) is not marked.
@@ -220,7 +223,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
               </span>
             </li>
           );
-        const label = `Sale ${s.index + 1}${smp ? `, sampled${smp.disputeId ? `, Kleros case ${smp.disputeId}` : ""}, ${stateText(smp, voted)}` : ""}${rf ? `, refunded ${formatUsdc(rf.amount)} USDC` : ""}`;
+        const label = `Sale ${s.index + 1}${smp ? `, sampled${smp.disputeId ? `, ${caseNoun} ${smp.disputeId}` : ""}, ${stateText(smp, voted)}` : ""}${rf ? `, refunded ${formatUsdc(rf.amount)} USDC` : ""}`;
         return (
           <li key={s.index}>
             {smp && onSelect ? (
@@ -273,7 +276,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
       {grid}
       {animated && <WaveCounter events={waveEvents} start={waveStart} stage={stage} totalWallets={totalWallets} totalAmount={totalAmount} />}
       {chips.length > 0 && onSelect && (
-        <ul className="mt-4 flex list-none flex-wrap gap-2 p-0" aria-label="The sampled sales and their Kleros cases">
+        <ul className="mt-4 flex list-none flex-wrap gap-2 p-0" aria-label={`The sampled sales and their ${caseNoun}s`}>
           {chips.map((s) => (
             <li key={s.slot}>
               <button
@@ -302,7 +305,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
             {hs ? ` · sampled: ${stateText(hs, hs.disputeId ? votedRuling(kleros?.get(hs.disputeId)) : null)}` : ""}
           </>
         ) : (
-          "Hover a dot for its sale. Squares are the sampled sales: open one, or a case above, for the Kleros case."
+          `Hover a dot for its sale. Squares are the sampled sales: open one, or a case above, for the ${caseNoun}.`
         )}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">

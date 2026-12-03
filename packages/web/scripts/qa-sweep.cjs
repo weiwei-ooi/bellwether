@@ -19,12 +19,15 @@ const A = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179";
 const B = "0x505Dd72a254C5bD2d3375c558284b77B609b4734";
 const S = "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9";
 const BUYER = "0xfb4a0d5ed3b9b218644d7316e572294336cc9d95";
+// The fast-forward demo vault (not Kleros), from packages/ffwd/deployments/arbitrumSepolia.json.
+const FF = "0xe7E47d5B726e790918D22D41C877D7E31cAc810d";
 const PAGES = [
   ["home", "/"],
   ["epoch-smoke0", `/vault/${S}/epoch/0/`],
   ["epoch-A0", `/vault/${A}/epoch/0/`],
   ["epoch-B0", `/vault/${B}/epoch/0/`],
   ["epoch-A1", `/vault/${A}/epoch/1/`],
+  ["epoch-ffwd0", `/vault/${FF}/epoch/0/`],
   ["seller-sage", "/seller/sage.bellwether.eth/"],
   ["seller-atlas", "/seller/atlas.bellwether.eth/"],
   ["me", `/me/?address=${BUYER}`],

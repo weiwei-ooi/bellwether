@@ -14,6 +14,12 @@ const REPO = join(WEB, "..", "..");
 const OUT = join(WEB, "src", "generated", "site.json");
 const DEPLOYMENTS = join(REPO, "packages", "ops", "deployments", "arbitrumSepolia.json");
 const ENS_STATUS = join(REPO, "packages", "ens", "data", "ens-status.json");
+// FAST-FORWARD demo (NOT Kleros): its own deployments file, the Claude juror's rulings file and the planted
+// honest/cheat plan of its six sales. Written to a separate file so it can never be mistaken for a Kleros vault.
+const FFWD_OUT = join(WEB, "src", "generated", "ffwd.json");
+const FFWD_DEPLOYMENTS = join(REPO, "packages", "ffwd", "deployments", "arbitrumSepolia.json");
+const FFWD_RULINGS = join(REPO, "packages", "ffwd", "data", "ffwd-rulings.json");
+const FFWD_SALES = join(REPO, "packages", "ffwd", "data", "ffwd-sales.json");
 
 /** Night-1 epochs plus class C (A epoch 1), used only when neither the chain nor a previous run is available. */
 const DEFAULT_EPOCHS: Record<string, number[]> = { smoke: [0, 1], A: [0, 1, 2], B: [0, 1] };
@@ -63,10 +69,75 @@ async function main() {
       epochs: merged,
     });
   }
+  const ffwd = await ffwdData(client);
+
   const site = { generatedAt: new Date().toISOString(), chainId: dep.chainId, vaults, sellers };
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(site, null, 2) + "\n");
-  console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}`);
+  writeFileSync(FFWD_OUT, JSON.stringify(ffwd, null, 2) + "\n");
+  console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}; fast-forward (not Kleros): ${ffwd.vaults.length ? `${ffwd.vaults[0].address} epochs ${ffwd.vaults[0].epochs.join(",")}, ${ffwd.rulings.length} Claude juror rulings` : "none"}`);
+}
+
+type FfwdDep = {
+  label: string;
+  mockArbitrator: { address: string; tx: string };
+  evidenceModule: { address: string };
+  vault: { address: string; tx: string; block: string; sellerName: string; config: { k: number; spares: number; auditBps: number; route: string } };
+};
+type FfwdRulingRec = { label?: string; vault: string; arbitrator: string; disputeId: string; epoch: string; ruling: number; justification: string; model: string; caseFile: string; samplePosition: string; evidenceTx: string; rulingTx: string; at: string };
+
+/** The fast-forward vault (if deployed on Arbitrum Sepolia), the Claude juror's published rulings for it and the
+ *  planted labels by response hash. Routing and published text only: the page checks each ruling against the chain. */
+const TX = /^0x[0-9a-fA-F]{64}$/;
+
+async function ffwdData(client: ReturnType<typeof createPublicClient>) {
+  const empty = { vaults: [], rulings: [], labels: [] };
+  if (!existsSync(FFWD_DEPLOYMENTS)) return empty;
+  const d = JSON.parse(readFileSync(FFWD_DEPLOYMENTS, "utf8")) as FfwdDep;
+  if (!/not Kleros/i.test(d.label ?? "") || !d.vault?.address || !d.mockArbitrator?.address) return empty;
+  const address = getAddress(d.vault.address);
+  const prev = existsSync(FFWD_OUT) ? (JSON.parse(readFileSync(FFWD_OUT, "utf8")) as { vaults: { address: string; epochs: number[] }[] }) : null;
+  let epochs: number[] = prev?.vaults.find((v) => v.address.toLowerCase() === address.toLowerCase())?.epochs ?? [0];
+  try {
+    const cur = await client.readContract({ address, abi: vaultAbi, functionName: "currentEpoch" });
+    epochs = [...new Set([...epochs, ...Array.from({ length: Number(cur) + 1 }, (_, i) => i)])].sort((a, b) => a - b);
+  } catch (e) {
+    console.warn(`sync-data: could not read currentEpoch of ffwd (${(e as Error).message.split("\n")[0]}); keeping known epochs`);
+  }
+  const vault = {
+    key: "ffwd",
+    address,
+    deployBlock: d.vault.block,
+    deployTx: d.vault.tx,
+    sellerName: d.vault.sellerName,
+    k: d.vault.config.k,
+    spares: d.vault.config.spares,
+    auditBps: d.vault.config.auditBps,
+    route: d.vault.config.route,
+    epochs,
+    mockArbitrator: getAddress(d.mockArbitrator.address),
+    mockArbitratorTx: d.mockArbitrator.tx,
+    evidenceModule: getAddress(d.evidenceModule.address),
+  };
+  const recs = existsSync(FFWD_RULINGS) ? (JSON.parse(readFileSync(FFWD_RULINGS, "utf8")) as FfwdRulingRec[]) : [];
+  const rulings = recs
+    .filter((r) => r.vault?.toLowerCase() === address.toLowerCase() && r.arbitrator?.toLowerCase() === vault.mockArbitrator.toLowerCase() && (r.ruling === 1 || r.ruling === 2) && TX.test(r.rulingTx) && TX.test(r.evidenceTx))
+    .map((r) => ({
+      vault: address,
+      epoch: Number(r.epoch),
+      disputeId: String(r.disputeId),
+      ruling: r.ruling,
+      justification: String(r.justification).slice(0, 4000),
+      model: String(r.model).slice(0, 60),
+      caseFile: String(r.caseFile).slice(0, 80),
+      samplePosition: String(r.samplePosition).slice(0, 80),
+      evidenceTx: r.evidenceTx,
+      rulingTx: r.rulingTx,
+      at: r.at,
+    }));
+  const sales = existsSync(FFWD_SALES) ? (JSON.parse(readFileSync(FFWD_SALES, "utf8")) as { sales: { responseHash: string; cheat: boolean }[] }).sales : [];
+  const labels = sales.map((s) => ({ responseHash: s.responseHash.toLowerCase(), label: s.cheat ? "cheat" : "honest" }));
+  return { vaults: [vault], rulings, labels };
 }
 
 main().catch((e) => {

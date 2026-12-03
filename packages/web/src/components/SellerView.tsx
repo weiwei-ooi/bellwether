@@ -7,7 +7,7 @@ import { readSeller, sellerLabel, type EnsRecord } from "@/lib/ens";
 import { isRuled, statusText, vaultInfo, vaultSummary, type VaultSummary } from "@/lib/chain";
 import { guardDecision } from "@/lib/guard";
 import { harmRate } from "@/lib/stats";
-import { SITE, arbiscanAddress, ensAppName, epochHref, knownVault, sellerHref } from "@/lib/config";
+import { SITE, arbiscanAddress, ensAppName, epochHref, knownKlerosVault, sellerHref } from "@/lib/config";
 import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl } from "@/lib/safe";
 import { AddrLink, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, ago, useAsync } from "./ui";
 
@@ -15,7 +15,7 @@ export function SellerView({ name }: { name: string }) {
   const valid = sellerLabel(name) !== null;
   const rec = useAsync(() => (valid ? readSeller(name) : Promise.reject(new Error(`${name} is not a direct subname of bellwether.eth`))), [name], "ens:");
   // The seller's name as its vault states it, only for a trusted record pointing at a known Bellwether vault.
-  const payee = rec.status === "ok" && rec.data.trusted && rec.data.payee && knownVault(rec.data.payee) ? rec.data.payee : null;
+  const payee = rec.status === "ok" && rec.data.trusted && rec.data.payee && knownKlerosVault(rec.data.payee) ? rec.data.payee : null;
   const vinfo = useAsync(() => (payee ? vaultInfo(payee) : Promise.resolve(null)), [payee ?? ""]);
   return (
     <div>
