@@ -1,0 +1,43 @@
+{
+  "network": "arbitrumSepolia",
+  "label": "FAST-FORWARD (not Kleros)",
+  "steps": {
+    "setTemplateId": "0xcb6c379d580ef27ba72155739cc52e6d136ff242386390d30ced9ab824688e01",
+    "addConsumer": "0x3c8fd75930d7b1c42cda15432f41330b64c26fb5037988f6913ae7fb85b3383e"
+  },
+  "mockArbitrator": {
+    "address": "0xb3058eC876E29484F493eA6Da0DCDA87Ea63DC4F",
+    "owner": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "cost": "1000000000",
+    "tx": "0x4e6dea906d837cac3a16be775e145fbfc6177aecf0a830dd20e6b2b469c40c4e",
+    "block": "334812112"
+  },
+  "evidenceModule": {
+    "address": "0x30E33078055C6DD9cb0Cfa7B49a61a81210bA1bF",
+    "tx": "0xa498716e1deb2e8799d2246dc3b911587afac4e4434783f913759f3586f3b868",
+    "block": "334812115"
+  },
+  "vault": {
+    "address": "0xe7E47d5B726e790918D22D41C877D7E31cAc810d",
+    "seller": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "signer": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "sellerName": "Sage Research API ffwd",
+    "tx": "0x7772f75f4ff599c18a5e3aebbe0700a8baf526ea874f2bde191fd793f09e98f7",
+    "block": "334812119",
+    "config": {
+      "name": "ffwd",
+      "sellerName": "Sage Research API ffwd",
+      "sellerKey": "SELLER_A_PK",
+      "k": 3,
+      "spares": 1,
+      "auditBps": 10000,
+      "epochDuration": 120,
+      "holdback": 300,
+      "disclosureWindow": 60,
+      "route": "audit",
+      "buyerBase": 5000
+    }
+  },
+  "vrfSubId": "51303945332969936018202199920133407561493878239523391368113686902525713857674",
+  "templateId": "205"
+}

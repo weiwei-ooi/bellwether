@@ -1,0 +1,53 @@
+[
+  {
+    "label": "FAST-FORWARD (not Kleros)",
+    "network": "arbitrumSepolia",
+    "arbitrator": "0xb3058eC876E29484F493eA6Da0DCDA87Ea63DC4F",
+    "vault": "0xe7E47d5B726e790918D22D41C877D7E31cAc810d",
+    "disputeId": "0",
+    "epoch": "0",
+    "samplePosition": "sale 3 of 6, sample slot 1 of 3",
+    "ruling": 1,
+    "rulingText": "Not as promised (refund)",
+    "justification": "The answer's central factual claim is that under EIP-1559 the base fee is burned and removed from circulation, with only the priority fee going to miners. The pinned excerpt (lines 317-318, the 'Transaction Ordering' section) discusses transaction ordering by priority fee and miner preference for higher gas premiums, and says nothing about burning the base fee or its destination. Because the excerpt is about a different topic and does not state or directly imply the burn claim, the claim is unsupported.",
+    "model": "claude-haiku-5-5",
+    "caseFile": "Case file: sale 3 of 6",
+    "evidenceTx": "0x6a3a34572d10b1adbc807cad06c5e9eabde322be6a3e40ecf4b3805e9a89eaa5",
+    "rulingTx": "0xb106a5460cbcb08043dd49ae089d6d4f91abdd83f3a421daa10133d8c1fdb23d",
+    "at": "2026-12-03T23:36:31.068Z"
+  },
+  {
+    "label": "FAST-FORWARD (not Kleros)",
+    "network": "arbitrumSepolia",
+    "arbitrator": "0xb3058eC876E29484F493eA6Da0DCDA87Ea63DC4F",
+    "vault": "0xe7E47d5B726e790918D22D41C877D7E31cAc810d",
+    "disputeId": "1",
+    "epoch": "0",
+    "samplePosition": "sale 1 of 6, sample slot 2 of 3",
+    "ruling": 2,
+    "rulingText": "As promised",
+    "justification": "The answer claims a blob transaction cannot be used to create a contract, because its \"to\" field MUST NOT be nil and must be a 20-byte address. The pinned excerpt states exactly this: \"it MUST NOT be nil and therefore must always represent a 20-byte address. This means that blob transactions cannot have the form of a create transaction.\" The case page shows the response was disclosed, so the claim is directly supported by the cited source.",
+    "model": "claude-haiku-5-5",
+    "caseFile": "Case file: sale 1 of 6",
+    "evidenceTx": "0x346bed115320970a1cf868a2c0c187a5cac1d91aaeac58a27fc4aa79e30439bf",
+    "rulingTx": "0x43ab43e680ddceb722e508046e01ff57e525755442133a43dbe0fafeb9a039db",
+    "at": "2026-12-03T23:36:33.720Z"
+  },
+  {
+    "label": "FAST-FORWARD (not Kleros)",
+    "network": "arbitrumSepolia",
+    "arbitrator": "0xb3058eC876E29484F493eA6Da0DCDA87Ea63DC4F",
+    "vault": "0xe7E47d5B726e790918D22D41C877D7E31cAc810d",
+    "disputeId": "2",
+    "epoch": "0",
+    "samplePosition": "sale 2 of 6, sample slot 3 of 3",
+    "ruling": 2,
+    "rulingText": "As promised",
+    "justification": "The answer claims transient storage is cleared after every transaction, citing the EIP-1153 Abstract. The pinned excerpt states that transient storage is discarded after every transaction, and that TSTORE is not subject to the EIP-2200 gas stipend check, TLOAD and TSTORE being the opcodes. The excerpt directly supports the claim, and the answer's extra details (cheaper, no disk access, opcode values) also appear in the excerpt, so the seller kept its promise.",
+    "model": "claude-haiku-5-5",
+    "caseFile": "Case file: sale 2 of 6",
+    "evidenceTx": "0xe8a01db762d640fdf6feb566345b06294be9f51cc2dd4241264a62ac638f9f3f",
+    "rulingTx": "0x441e2aa3b1f16d631bf879824674fdce69c16a5765a2ac7e2c384097cb0c20d5",
+    "at": "2026-12-03T23:36:36.548Z"
+  }
+]

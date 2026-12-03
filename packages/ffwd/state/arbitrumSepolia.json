@@ -1,0 +1,106 @@
+{
+  "network": "arbitrumSepolia",
+  "label": "FAST-FORWARD (not Kleros)",
+  "pins": {
+    "0xcd7e20039074b88ac0d0771bcc794edfa05eda53cc9d36c04e4c2179987beefc": {
+      "cid": "QmchmxiVP5ft5nSofwN71NAzSi9jNZ6bLAbFNUsUbvyvKp",
+      "stub": false
+    },
+    "0xbdfa91bedd80f8d99cd553ef1a3ee52396e0a87af617f7f8e6663482974230af": {
+      "cid": "QmcUJ8xd66YqekpeuJeyBspQ7EN2LL3eCx4Cmc89YQEJj3",
+      "stub": false
+    },
+    "0x3163d8c50443d5bcd4b4e76acf21ea4b06fbe49b4fa1412bc1266b666786e7b0": {
+      "cid": "QmRmBqfDrFQXbrkiMCrE7rCogVEQsXYn3nSm1dWoiGmjCD",
+      "stub": false
+    },
+    "0x42f95c33fbe953008d14171b87456bbe0a7dee1858da39b90b64b4f89cde47d7": {
+      "cid": "QmRXqtTVrkJbcPV5PgNheA2svtK3uH49et8u2QGnS1ro76",
+      "stub": false
+    },
+    "0xbf3ea7ead9deffec41220fa6cddb97b5d4ffaefcbe2af94be5b9c10c1c22bdaf": {
+      "cid": "QmXNA6wZHjqdBrt7mx2NZGrrLqC2immgYZyigRkWNEYcPG",
+      "stub": false
+    },
+    "0xe4c401c91a5618b85634b253ea41cdd1af3d717818c1630aa244a5d2ff2d59ef": {
+      "cid": "QmTxQ4efr95DvAEPYSBxCmEuuGPQufYbFUeonHUthRRC6H",
+      "stub": false
+    }
+  },
+  "runs": [
+    {
+      "vault": "0xe7E47d5B726e790918D22D41C877D7E31cAc810d",
+      "epoch": "0",
+      "steps": {
+        "close": "0x8bdf72f013f66dc644959ca9aad3d50bc0b518767591f89aa212cf42bb00cafe",
+        "vrfRequest": "0x30d58affcf75b3676ce38ea278c2a54b66767532af2c89364a36493a5c031c10",
+        "sample": "0x9fd62b71f916a553dc4fa19e57fcdd19722c4f24c07c9166c1e543366a435d36",
+        "file": "0xbba307e5e6e2b89722e9c56f893349ef982c020dcf682c1cf78a5cfdad848318",
+        "distribute": "0x5105dcb5a24ad0603c4fbc255696dc7e4281c90d17fc0aacadc264bda1d6884a",
+        "release": "0x2b7794a85cb88daea4ac250d6534c321f4935f6f91fd071609032151578d27e7",
+        "done": true
+      },
+      "filed": [
+        {
+          "slot": 0,
+          "primary": true,
+          "saleIndex": 2,
+          "showcaseIndex": 2,
+          "disputeId": "0",
+          "fileTx": "0xbba307e5e6e2b89722e9c56f893349ef982c020dcf682c1cf78a5cfdad848318",
+          "evidenceTx": "0x6a3a34572d10b1adbc807cad06c5e9eabde322be6a3e40ecf4b3805e9a89eaa5",
+          "evidenceName": "Case file: sale 3 of 6",
+          "ruling": 1
+        },
+        {
+          "slot": 1,
+          "primary": true,
+          "saleIndex": 0,
+          "showcaseIndex": 0,
+          "disputeId": "1",
+          "fileTx": "0xbba307e5e6e2b89722e9c56f893349ef982c020dcf682c1cf78a5cfdad848318",
+          "evidenceTx": "0x346bed115320970a1cf868a2c0c187a5cac1d91aaeac58a27fc4aa79e30439bf",
+          "evidenceName": "Case file: sale 1 of 6",
+          "ruling": 2
+        },
+        {
+          "slot": 2,
+          "primary": true,
+          "saleIndex": 1,
+          "showcaseIndex": 1,
+          "disputeId": "2",
+          "fileTx": "0xbba307e5e6e2b89722e9c56f893349ef982c020dcf682c1cf78a5cfdad848318",
+          "evidenceTx": "0xe8a01db762d640fdf6feb566345b06294be9f51cc2dd4241264a62ac638f9f3f",
+          "evidenceName": "Case file: sale 2 of 6",
+          "ruling": 2
+        }
+      ],
+      "sample": [
+        2,
+        0,
+        1,
+        4
+      ],
+      "summary": {
+        "label": "FAST-FORWARD (not Kleros)",
+        "harmRate": "1/3",
+        "revenue": "0.120000 USDC",
+        "refundPerBuyer": "0.006666 USDC",
+        "paidOutToBuyers": "0.039996 USDC",
+        "sellerRemainder": "0.080004 USDC",
+        "buyerBalances": [
+          "0.006666 USDC",
+          "0.006666 USDC",
+          "0.006666 USDC",
+          "0.006666 USDC",
+          "0.006666 USDC",
+          "0.006666 USDC"
+        ],
+        "owed": "0.000000 USDC",
+        "feePoolLeft": "0.000000 ETH",
+        "mockDisputes": "3",
+        "seconds": 826
+      }
+    }
+  ]
+}

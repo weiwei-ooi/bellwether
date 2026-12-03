@@ -5998,5 +5998,375 @@
     "gasPrice": "20014000",
     "costWei": "1591993616000",
     "at": "2026-12-03T22:54:55.626Z"
+  },
+  {
+    "step": "ffwd-deploy",
+    "label": "deploy MockArbitrator (ffwd)",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x4e6dea906d837cac3a16be775e145fbfc6177aecf0a830dd20e6b2b469c40c4e",
+    "gasUsed": "663425",
+    "gasPrice": "20062000",
+    "costWei": "13309632350000",
+    "at": "2026-12-03T23:22:58.515Z"
+  },
+  {
+    "step": "ffwd-deploy",
+    "label": "deploy FfwdEvidenceModule",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa498716e1deb2e8799d2246dc3b911587afac4e4434783f913759f3586f3b868",
+    "gasUsed": "162088",
+    "gasPrice": "20306000",
+    "costWei": "3291358928000",
+    "at": "2026-12-03T23:22:59.615Z"
+  },
+  {
+    "step": "ffwd-deploy",
+    "label": "deploy vault ffwd",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x7772f75f4ff599c18a5e3aebbe0700a8baf526ea874f2bde191fd793f09e98f7",
+    "gasUsed": "6636830",
+    "gasPrice": "20236000",
+    "costWei": "134302891880000",
+    "at": "2026-12-03T23:23:01.581Z"
+  },
+  {
+    "step": "ffwd-deploy",
+    "label": "setTemplateId ffwd",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xcb6c379d580ef27ba72155739cc52e6d136ff242386390d30ced9ab824688e01",
+    "gasUsed": "78817",
+    "gasPrice": "20004000",
+    "costWei": "1576655268000",
+    "at": "2026-12-03T23:23:03.119Z"
+  },
+  {
+    "step": "ffwd-deploy",
+    "label": "addConsumer ffwd",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x3c8fd75930d7b1c42cda15432f41330b64c26fb5037988f6913ae7fb85b3383e",
+    "gasUsed": "90193",
+    "gasPrice": "20000000",
+    "costWei": "1803860000000",
+    "at": "2026-12-03T23:23:05.122Z"
+  },
+  {
+    "step": "ffwd-fees",
+    "label": "fundFees ffwd 4000000000 wei",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xaac6d919c0b75b78d85572f586b3ff33f3f3a43b4cd9c8aff99dc73158c2b845",
+    "gasUsed": "53277",
+    "gasPrice": "20154000",
+    "costWei": "1073744658000",
+    "at": "2026-12-03T23:23:07.161Z"
+  },
+  {
+    "step": "ffwd-fees",
+    "label": "ffwd gas top-up seller to 0.000500 ETH",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x87c154cbee48e8904de170836cebfe9d8d35c9eb485efefd1776e2a455c98763",
+    "gasUsed": "28962",
+    "gasPrice": "20000000",
+    "costWei": "579240000000",
+    "at": "2026-12-03T23:23:09.103Z"
+  },
+  {
+    "step": "ffwd-fund",
+    "label": "ffwd fund buyer #0",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x5155a838861c84a83a4bf40bb813d60a157252e25282b7d72222b72cb3bbbd5c",
+    "gasUsed": "74247",
+    "gasPrice": "20012000",
+    "costWei": "1485830964000",
+    "at": "2026-12-03T23:23:11.977Z"
+  },
+  {
+    "step": "ffwd-fund",
+    "label": "ffwd fund buyer #1",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x9d6416b90e07990dcdb297111794f1e739d0f6a2aa46e651e304ef5be5d98f3b",
+    "gasUsed": "74247",
+    "gasPrice": "20012000",
+    "costWei": "1485830964000",
+    "at": "2026-12-03T23:23:11.979Z"
+  },
+  {
+    "step": "ffwd-fund",
+    "label": "ffwd fund buyer #2",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x383cdea0e088b4f3c7b02d668a352ead823417c11d814265550a654378a18729",
+    "gasUsed": "74235",
+    "gasPrice": "20012000",
+    "costWei": "1485590820000",
+    "at": "2026-12-03T23:23:11.981Z"
+  },
+  {
+    "step": "ffwd-fund",
+    "label": "ffwd fund buyer #3",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xcf2f0eef751ebcf0f60d072ee3af6c2d91b295eea5e089b58e60af2bc2a8628e",
+    "gasUsed": "74247",
+    "gasPrice": "20012000",
+    "costWei": "1485830964000",
+    "at": "2026-12-03T23:23:11.983Z"
+  },
+  {
+    "step": "ffwd-fund",
+    "label": "ffwd fund buyer #4",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xfb3e1ac51020434c5c0cedca03d690b07d005ecb6ee45ec08a4c38764750880b",
+    "gasUsed": "74254",
+    "gasPrice": "20000000",
+    "costWei": "1485080000000",
+    "at": "2026-12-03T23:23:11.985Z"
+  },
+  {
+    "step": "ffwd-fund",
+    "label": "ffwd fund buyer #5",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x18551ef7171dd5f2506574e4980f1d0881ed46bfb1efc0b69f90d733e213cb4b",
+    "gasUsed": "74254",
+    "gasPrice": "20000000",
+    "costWei": "1485080000000",
+    "at": "2026-12-03T23:23:11.986Z"
+  },
+  {
+    "step": "ffwd-settle",
+    "label": "ffwd settleX402 #0",
+    "from": "0xfbB91F5C0C193E2c66B5a74c601B1e53C0b28A87",
+    "tx": "0x3a32682de26c9298b4156c08cf07871d42dc17d7d645891af50c37b0e7826d46",
+    "gasUsed": "295659",
+    "gasPrice": "20000000",
+    "costWei": "5913180000000",
+    "at": "2026-12-03T23:23:14.413Z"
+  },
+  {
+    "step": "ffwd-settle",
+    "label": "ffwd settleX402 #1",
+    "from": "0xfbB91F5C0C193E2c66B5a74c601B1e53C0b28A87",
+    "tx": "0xc738b927cbbc036e631b48547392c0a190432543e88e5797195e22e69da57053",
+    "gasUsed": "226659",
+    "gasPrice": "20050000",
+    "costWei": "4544512950000",
+    "at": "2026-12-03T23:23:14.415Z"
+  },
+  {
+    "step": "ffwd-settle",
+    "label": "ffwd settleX402 #2",
+    "from": "0xfbB91F5C0C193E2c66B5a74c601B1e53C0b28A87",
+    "tx": "0x5a1262892ce3d190ac42b00914f46b4388f9e3456ce9b429d7bf7ab2b3e4a17b",
+    "gasUsed": "227164",
+    "gasPrice": "20050000",
+    "costWei": "4554638200000",
+    "at": "2026-12-03T23:23:14.417Z"
+  },
+  {
+    "step": "ffwd-settle",
+    "label": "ffwd settleX402 #3",
+    "from": "0xfbB91F5C0C193E2c66B5a74c601B1e53C0b28A87",
+    "tx": "0xd1951fb21315af09275d379680f61a17d963b5b541582fc0219187c7191ec3c3",
+    "gasUsed": "226651",
+    "gasPrice": "20050000",
+    "costWei": "4544352550000",
+    "at": "2026-12-03T23:23:14.418Z"
+  },
+  {
+    "step": "ffwd-settle",
+    "label": "ffwd settleX402 #4",
+    "from": "0xfbB91F5C0C193E2c66B5a74c601B1e53C0b28A87",
+    "tx": "0x9a83e481d817760db7225d461802968fdb3e0cd3aa4ac1e090b49b2ab7dfad1b",
+    "gasUsed": "227164",
+    "gasPrice": "20050000",
+    "costWei": "4554638200000",
+    "at": "2026-12-03T23:23:14.420Z"
+  },
+  {
+    "step": "ffwd-settle",
+    "label": "ffwd settleX402 #5",
+    "from": "0xfbB91F5C0C193E2c66B5a74c601B1e53C0b28A87",
+    "tx": "0xa5ce6bd5defc0559fcf113daeaa1cf77f382fec3980defedf4f956982aa0010f",
+    "gasUsed": "227316",
+    "gasPrice": "20050000",
+    "costWei": "4557685800000",
+    "at": "2026-12-03T23:23:14.422Z"
+  },
+  {
+    "step": "ffwd-commit",
+    "label": "ffwd commitResponses",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0xf8b56f5217328ed40b250cbde9ddcbdc64b5b19689d791e20fcaa8c90781612b",
+    "gasUsed": "62994",
+    "gasPrice": "20114000",
+    "costWei": "1267061316000",
+    "at": "2026-12-03T23:23:16.545Z"
+  },
+  {
+    "step": "ffwd-close",
+    "label": "ffwd closeEpoch",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0x8bdf72f013f66dc644959ca9aad3d50bc0b518767591f89aa212cf42bb00cafe",
+    "gasUsed": "115434",
+    "gasPrice": "20000000",
+    "costWei": "2308680000000",
+    "at": "2026-12-03T23:23:19.441Z"
+  },
+  {
+    "step": "ffwd-vrf",
+    "label": "ffwd requestRandomness",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x30d58affcf75b3676ce38ea278c2a54b66767532af2c89364a36493a5c031c10",
+    "gasUsed": "151503",
+    "gasPrice": "20032000",
+    "costWei": "3034908096000",
+    "at": "2026-12-03T23:33:29.718Z"
+  },
+  {
+    "step": "ffwd-sample",
+    "label": "ffwd drawSample",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x9fd62b71f916a553dc4fa19e57fcdd19722c4f24c07c9166c1e543366a435d36",
+    "gasUsed": "191474",
+    "gasPrice": "20032000",
+    "costWei": "3835607168000",
+    "at": "2026-12-03T23:36:14.364Z"
+  },
+  {
+    "step": "ffwd-disclose",
+    "label": "ffwd disclose slot 0",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0xcb5c91308e3d93d6c49507c9e92962938831ba2b8236c676a36b5fb377be4ee5",
+    "gasUsed": "184935",
+    "gasPrice": "20000000",
+    "costWei": "3698700000000",
+    "at": "2026-12-03T23:36:15.613Z"
+  },
+  {
+    "step": "ffwd-disclose",
+    "label": "ffwd disclose slot 1",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0x1596e653a6b6092ea3f13055931af84ec926a08e58231b730c0a05751bb17ae8",
+    "gasUsed": "202198",
+    "gasPrice": "20000000",
+    "costWei": "4043960000000",
+    "at": "2026-12-03T23:36:16.682Z"
+  },
+  {
+    "step": "ffwd-disclose",
+    "label": "ffwd disclose slot 2",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0x4dcd1b84b7d535cf637223b7b9dc41b2a3a3ebe335f82e2ce4ba97a9334dce79",
+    "gasUsed": "182156",
+    "gasPrice": "20014000",
+    "costWei": "3645670184000",
+    "at": "2026-12-03T23:36:18.587Z"
+  },
+  {
+    "step": "ffwd-disclose",
+    "label": "ffwd disclose slot 3",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0xddf1ba4ac004631ff844dfdc5847e3b10d89ad06eff0e9952b18f56763f19c0a",
+    "gasUsed": "184905",
+    "gasPrice": "20108000",
+    "costWei": "3718069740000",
+    "at": "2026-12-03T23:36:20.521Z"
+  },
+  {
+    "step": "ffwd-file",
+    "label": "ffwd fileDisputes",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xbba307e5e6e2b89722e9c56f893349ef982c020dcf682c1cf78a5cfdad848318",
+    "gasUsed": "413085",
+    "gasPrice": "20010000",
+    "costWei": "8265830850000",
+    "at": "2026-12-03T23:36:22.519Z"
+  },
+  {
+    "step": "ffwd-evidence",
+    "label": "ffwd submitEvidence #0",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x6a3a34572d10b1adbc807cad06c5e9eabde322be6a3e40ecf4b3805e9a89eaa5",
+    "gasUsed": "165213",
+    "gasPrice": "20018000",
+    "costWei": "3307233834000",
+    "at": "2026-12-03T23:36:24.065Z"
+  },
+  {
+    "step": "ffwd-evidence",
+    "label": "ffwd submitEvidence #1",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x346bed115320970a1cf868a2c0c187a5cac1d91aaeac58a27fc4aa79e30439bf",
+    "gasUsed": "176714",
+    "gasPrice": "20000000",
+    "costWei": "3534280000000",
+    "at": "2026-12-03T23:36:26.028Z"
+  },
+  {
+    "step": "ffwd-evidence",
+    "label": "ffwd submitEvidence #2",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xe8a01db762d640fdf6feb566345b06294be9f51cc2dd4241264a62ac638f9f3f",
+    "gasUsed": "155345",
+    "gasPrice": "20006000",
+    "costWei": "3107832070000",
+    "at": "2026-12-03T23:36:27.987Z"
+  },
+  {
+    "step": "ffwd-juror",
+    "label": "ffwd giveRuling(0, 1) [FAST-FORWARD (not Kleros)]",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xb106a5460cbcb08043dd49ae089d6d4f91abdd83f3a421daa10133d8c1fdb23d",
+    "gasUsed": "97445",
+    "gasPrice": "20262000",
+    "costWei": "1974430590000",
+    "at": "2026-12-03T23:36:31.066Z"
+  },
+  {
+    "step": "ffwd-juror",
+    "label": "ffwd giveRuling(1, 2) [FAST-FORWARD (not Kleros)]",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x43ab43e680ddceb722e508046e01ff57e525755442133a43dbe0fafeb9a039db",
+    "gasUsed": "97565",
+    "gasPrice": "20000000",
+    "costWei": "1951300000000",
+    "at": "2026-12-03T23:36:33.718Z"
+  },
+  {
+    "step": "ffwd-juror",
+    "label": "ffwd giveRuling(2, 2) [FAST-FORWARD (not Kleros)]",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x441e2aa3b1f16d631bf879824674fdce69c16a5765a2ac7e2c384097cb0c20d5",
+    "gasUsed": "97565",
+    "gasPrice": "20000000",
+    "costWei": "1951300000000",
+    "at": "2026-12-03T23:36:36.546Z"
+  },
+  {
+    "step": "ffwd-payout",
+    "label": "ffwd finalize",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa54c85cc7cfd10cfd91f5419cdacf75801e3b217896fc9ec00f23863ba621765",
+    "gasUsed": "67540",
+    "gasPrice": "20026000",
+    "costWei": "1352556040000",
+    "at": "2026-12-03T23:36:38.789Z"
+  },
+  {
+    "step": "ffwd-payout",
+    "label": "ffwd distribute",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x5105dcb5a24ad0603c4fbc255696dc7e4281c90d17fc0aacadc264bda1d6884a",
+    "gasUsed": "327163",
+    "gasPrice": "20000000",
+    "costWei": "6543260000000",
+    "at": "2026-12-03T23:36:40.744Z"
+  },
+  {
+    "step": "ffwd-payout",
+    "label": "ffwd release",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2b7794a85cb88daea4ac250d6534c321f4935f6f91fd071609032151578d27e7",
+    "gasUsed": "86116",
+    "gasPrice": "20002000",
+    "costWei": "1722492232000",
+    "at": "2026-12-03T23:36:42.696Z"
   }
 ]
