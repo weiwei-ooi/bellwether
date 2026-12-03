@@ -1,0 +1,335 @@
+{
+  "network": "arbitrumSepolia",
+  "cls": "B",
+  "vault": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+  "epoch": "0",
+  "steps": {
+    "commit": "0xb9fb67006ab619a507e1e09ea5e81f69c774a3be348b03483bad4f038f1b69fd",
+    "close": "0xaf7c9c373b3915172063fe42a2ab446e4c3761b22b39d0be0c4883048adc0126",
+    "vrfRequest": "0x766f2bc8a04dfb021ce310eaa67ce4b4565a6284dfc24611c03f95dfb6e125d9",
+    "sample": "0xbd7bbf129166474c04a5ec947d7318ffcfdc71d64aeb1a4a6710780cff905edf",
+    "file": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375"
+  },
+  "pins": {
+    "0": {
+      "cid": "QmYJ9X8nr6bHsYja6HY5khp3ji2CTDjZdnEMihmPtYEqBd",
+      "stub": false
+    },
+    "1": {
+      "cid": "Qmau8nUom2uGaBytqfFjFo2HpEKxcJ2EUDKdGnGYe4vRpt",
+      "stub": false
+    },
+    "2": {
+      "cid": "QmZtMyL85J7oSdx1DxyZJQNmjijDHiLzAsmLaP3s9M1RWC",
+      "stub": false
+    },
+    "3": {
+      "cid": "QmNzgkddvejeHtwV2v1g2QgrmZFc7NSD4kiYoTZHH7N84z",
+      "stub": false
+    },
+    "4": {
+      "cid": "QmeXxtpck5xLwXn48UNXLya9TwYA7xW2AuLkyyUCpPHfMf",
+      "stub": false
+    },
+    "5": {
+      "cid": "QmYtWDdHF7dMkZ5UQBt5SvXnKd1oZ8hiLWgGbYbTQ99Kjh",
+      "stub": false
+    },
+    "6": {
+      "cid": "QmUxDcsudLmw8jwKtVdoqDuDCU3c4VRpA5YLeDmFXR1E51",
+      "stub": false
+    },
+    "7": {
+      "cid": "QmetVGGQhBcqBM3YEqrAQVvARYqs1uLDPTzXvvMv4X7j8u",
+      "stub": false
+    },
+    "8": {
+      "cid": "Qmf4TohajPtcYYiZhcArBA7vbNTzcCDrhMSoSEL7s3ZjZG",
+      "stub": false
+    },
+    "9": {
+      "cid": "QmTqtLfL6VUpyp5fFbmDLeFR7EcUS5qkCVNX1Qofddx3ec",
+      "stub": false
+    },
+    "10": {
+      "cid": "QmRagj6MJJY4d285EnVTYsurcSq4UwX7puHZ7MRGuN7ota",
+      "stub": false
+    },
+    "11": {
+      "cid": "QmWWMbjWMdRumz3tppVxuHgfknkS8jGi7bxxCK4Z9hRi27",
+      "stub": false
+    },
+    "12": {
+      "cid": "QmVD7hdBvPZH9ViYPg1xxrmiju2Gbdjm79zGAMJntYFzeW",
+      "stub": false
+    },
+    "13": {
+      "cid": "QmRRyrV9WPKtgRZceYaq7QCtjXYcVYyJRcdkQRCNW89PzE",
+      "stub": false
+    },
+    "14": {
+      "cid": "QmQfK4GKbbMGmzuLAAkm8T7uJSRBEjN1Cd67ws7GMrj3gh",
+      "stub": false
+    },
+    "15": {
+      "cid": "QmXrkjBQtTgU9GcUwbazSLBQjoyvsn6Nm6RpPXVNBE1tqj",
+      "stub": false
+    },
+    "16": {
+      "cid": "QmZ7P4FrKKxaUfSMoFANaKiuJugBKwUNeoS2AirirokWPE",
+      "stub": false
+    },
+    "17": {
+      "cid": "QmXmDmmrDr6W5rMnPJXdM68NpqXuG8jkxRzJtReDrACAyx",
+      "stub": false
+    },
+    "18": {
+      "cid": "QmaPoCrZqqnNwcUkGSabDTmMzKmdPNHgkBK4rJ26zjp2qX",
+      "stub": false
+    },
+    "19": {
+      "cid": "QmbbyW38S3GKQyrLRq5oo5bQPoRE9C7RhNhiMWz6HwWM57",
+      "stub": false
+    },
+    "20": {
+      "cid": "QmUrJzszVjgtG9Q45tGzbpQPVofssXmzMayXFCZTLLYQny",
+      "stub": false
+    },
+    "21": {
+      "cid": "QmQ9mtArB7YabKGZajX2NEzpZuuFtLDssJp1qPcUyzBTXg",
+      "stub": false
+    },
+    "22": {
+      "cid": "QmWeoNyP9FhV5nray1vA7DARRJkRv5ztz67PgiGKrFfvRd",
+      "stub": false
+    },
+    "23": {
+      "cid": "QmeTYRxjPbtXmNnDUVxad8CtvG8brKVw8iTffbmDnNwp1f",
+      "stub": false
+    },
+    "24": {
+      "cid": "Qmb9ydcACoqKAqy2LJxF1RXhvtpg7TYHjPK3iSUhc45SD1",
+      "stub": false
+    },
+    "25": {
+      "cid": "QmVf8jVP4DLYrod91K8GnjphULYkYtu3Kr3ZUKBUG36fhy",
+      "stub": false
+    },
+    "26": {
+      "cid": "QmWtsPfc7MHQNiUNC3rE5Qqdvgi4uUzwELgQ3WuhejTD3C",
+      "stub": false
+    },
+    "27": {
+      "cid": "QmTFiUdJrvUdZ4a7MC5TdQP8Pv3B5NoZNRfRNjFSjXCMzU",
+      "stub": false
+    },
+    "28": {
+      "cid": "Qmbh8DYASPyGrZsRs24161wG42VdQKStH9wyRYE4fQ5bZw",
+      "stub": false
+    },
+    "29": {
+      "cid": "QmNYpEBFhcAsRdo8AgVdToUo4z5o37fgbrvbBk2fLEewxz",
+      "stub": false
+    },
+    "30": {
+      "cid": "QmSEmqhuH3kr7CeZRi29ZCCr1E15WWN5CnQetULRdSxnbQ",
+      "stub": false
+    },
+    "31": {
+      "cid": "QmTm3J8y3V5huPjnzmqonBnsZ8kcoA56jEEd9PEhsvzkJE",
+      "stub": false
+    },
+    "32": {
+      "cid": "QmWinnkewvBbDnoxcsVDYQHoRaSDLGZFv42jYG68UbUrgZ",
+      "stub": false
+    },
+    "33": {
+      "cid": "QmaLXvexsKCukNKL2bB9RbxaBwxwUCuKjxkmHRwZTECjkQ",
+      "stub": false
+    },
+    "34": {
+      "cid": "QmekYMkj4oCxpRFiqNgHXFdPPpUp39uXwYdmgQHUCpHmP1",
+      "stub": false
+    },
+    "35": {
+      "cid": "QmaDVRLDCD25stM6mmZe5zKSWq48TY7U4iVgXfFiZCitJn",
+      "stub": false
+    },
+    "36": {
+      "cid": "QmUf3b5FQegVAzcKv8sGsCJMxRA4gGmLiW4nwPmwLDPsj8",
+      "stub": false
+    },
+    "37": {
+      "cid": "QmYcNbvi7UEvwq7yzKXw3g215xTY9zLUDE1SmGCe4beXLR",
+      "stub": false
+    },
+    "38": {
+      "cid": "QmYEZYQxMuMLqjVjYNsmYZYaDdpySBCReoHUzyknr6nD7M",
+      "stub": false
+    },
+    "39": {
+      "cid": "QmS47cJGvtaNaic845EaLqZPAcpFAb7gv4hmipbiXpiaAJ",
+      "stub": false
+    },
+    "40": {
+      "cid": "QmSPfgVLW454izngV2AkSNQiwCsE47xVFkaFDCefMTBQmB",
+      "stub": false
+    },
+    "41": {
+      "cid": "Qmf85Wy4m65t6N7gxqMpNG5548gKesDonjiqn3GcTauDwX",
+      "stub": false
+    },
+    "42": {
+      "cid": "QmeiC3C7dFnNCoydvWmpbh4jc1C2mrayu1KvHKZagLDds3",
+      "stub": false
+    },
+    "43": {
+      "cid": "QmPpi3omMGFXbf8czvDtjhJDaH1JxFaeAJXadkWXSwmraM",
+      "stub": false
+    },
+    "44": {
+      "cid": "QmU1WGeVtEMoj1kKJaUxg1Xu5nhA6LGS4rJSockaPygBfZ",
+      "stub": false
+    },
+    "45": {
+      "cid": "QmYAmDatkKEiZP59f6ahbUNTWX5jxNjmDJHgPowb8tHiRG",
+      "stub": false
+    },
+    "46": {
+      "cid": "QmYiYQDRPkvaCq5s3mJFb45KX4waGRkfBA1kJNaLmU54hP",
+      "stub": false
+    },
+    "47": {
+      "cid": "QmZGhGyKRRb3G3qEeYRfkiFzkgMgCU5VX5n3tm3wSw3WtJ",
+      "stub": false
+    },
+    "48": {
+      "cid": "QmYJipv7HUwwFxioBXEZfMaDwePdqJu1gpMKiqFgg7zoMZ",
+      "stub": false
+    },
+    "49": {
+      "cid": "QmXFeWrPZSDB9uau1Tai4TxzKJSN2rGhxR7fu8zLc21GTU",
+      "stub": false
+    },
+    "50": {
+      "cid": "QmUuZgs5oUxSQ8cTYE3tLXMvhS4tAzohu243Cjzb8EQnGD",
+      "stub": false
+    },
+    "51": {
+      "cid": "QmY2b6GvGWrgAWJE9zkCCxKya7E9QkJUMCBu8DJs6Mnv21",
+      "stub": false
+    },
+    "52": {
+      "cid": "QmXXnuW7LSCpZDZMe8Rc7J788tN7MGHJtPcBR4ZNZxzEn1",
+      "stub": false
+    },
+    "53": {
+      "cid": "QmaeckHuFiTQDP64pVVNyMVb62cRgoWruZfdqMS3XzdGoL",
+      "stub": false
+    },
+    "54": {
+      "cid": "QmRAXX65MBwMJmuXechArGinXTNNUA8j6ki9zbNC8PMMW6",
+      "stub": false
+    },
+    "55": {
+      "cid": "QmQHxMZzVpLd9HBdp6wYhJqG4LxUpKu73rYDeiNWbPH6i8",
+      "stub": false
+    },
+    "56": {
+      "cid": "QmWWMbjWMdRumz3tppVxuHgfknkS8jGi7bxxCK4Z9hRi27",
+      "stub": false
+    },
+    "57": {
+      "cid": "QmTFm4ey8CeZAw4TtGDjXg59qBC93otqDRug4aK5L6d98N",
+      "stub": false
+    },
+    "58": {
+      "cid": "QmRN5V59CZrhTFMRHceLVunMAowwfTwMwEDTSX9zGH5pXQ",
+      "stub": false
+    },
+    "59": {
+      "cid": "QmSHowHoQEhM9Aoqdtf7hFsbBLij12W6NUhyi7xoEV7TSy",
+      "stub": false
+    }
+  },
+  "filed": [
+    {
+      "slot": 0,
+      "primary": true,
+      "saleIndex": 3,
+      "showcaseIndex": 3,
+      "cheat": false,
+      "questionId": "erc8004-selffeedback",
+      "disputeId": "232",
+      "fileTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+      "evidenceTx": "0x8458cf868989e020f8222156b2b4a1215725a8f64645b70cd20fd3225ed39180",
+      "evidenceName": "Case file: sale 4 of 60"
+    },
+    {
+      "slot": 1,
+      "primary": true,
+      "saleIndex": 40,
+      "showcaseIndex": 40,
+      "cheat": false,
+      "questionId": "eip191-0x45",
+      "disputeId": "233",
+      "fileTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+      "evidenceTx": "0x1e2c0d5f48330a0488756b5b859f6c0c0afa6ab22fafa08fb62c465ea865c3be",
+      "evidenceName": "Case file: sale 41 of 60"
+    },
+    {
+      "slot": 2,
+      "primary": true,
+      "saleIndex": 33,
+      "showcaseIndex": 33,
+      "cheat": false,
+      "questionId": "erc8004-selffeedback",
+      "disputeId": "234",
+      "fileTx": "0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
+      "evidenceTx": "0xefd110f1f52f83775f693ea349f8b0e173f21382b40739b11fde3fbb7f27a065",
+      "evidenceName": "Case file: sale 34 of 60"
+    }
+  ],
+  "sample": [
+    3,
+    40,
+    33,
+    53,
+    54
+  ],
+  "checks": {
+    "file": {
+      "topic0": "0x8bd32f430ff060e6bd204709b3790c9807987263d3230c580dc80b5f89e27186",
+      "disputeRequests": [
+        {
+          "arbitrator": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+          "disputeID": "232",
+          "externalID": "232",
+          "templateId": "205",
+          "templateUri": ""
+        },
+        {
+          "arbitrator": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+          "disputeID": "233",
+          "externalID": "233",
+          "templateId": "205",
+          "templateUri": ""
+        },
+        {
+          "arbitrator": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+          "disputeID": "234",
+          "externalID": "234",
+          "templateId": "205",
+          "templateUri": ""
+        }
+      ],
+      "allExternalEqualsDispute": true,
+      "allTemplateIdOk": true,
+      "arbitratorOk": true,
+      "feePoolDelta": "2430000000000000",
+      "coreBalanceDelta": "2430000000000000",
+      "expected": "2430000000000000",
+      "exactCostPaid": true
+    }
+  }
+}

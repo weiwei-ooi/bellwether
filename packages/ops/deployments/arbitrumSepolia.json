@@ -1,0 +1,78 @@
+{
+  "network": "arbitrumSepolia",
+  "chainId": 421614,
+  "vaults": {
+    "smoke": {
+      "address": "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9",
+      "seller": "0x0Fda83b0010D45C3Fe53E36b79Af107Eb5CbE6C0",
+      "signer": "0x0Fda83b0010D45C3Fe53E36b79Af107Eb5CbE6C0",
+      "tx": "0xd15ccbbf2513f7542ca9fddacc9962ad453a710612a451b171ae551e06b9ae0a",
+      "block": "334768893",
+      "config": {
+        "name": "smoke",
+        "sellerName": "Sage Research API",
+        "sellerKey": "SMOKE_SELLER_PK",
+        "k": 1,
+        "spares": 1,
+        "auditBps": 10000,
+        "epochDuration": 600,
+        "holdback": 900,
+        "disclosureWindow": 300,
+        "route": "audit",
+        "buyerBase": 1000
+      }
+    },
+    "A": {
+      "address": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "seller": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+      "signer": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+      "tx": "0x930fafb8e6088aac2c2abbf7a2dca9a31d4b88ca559f8735f49a6cd55d997347",
+      "block": "334768898",
+      "config": {
+        "name": "A",
+        "sellerName": "Sage Research API",
+        "sellerKey": "SELLER_A_PK",
+        "k": 5,
+        "spares": 2,
+        "auditBps": 0,
+        "epochDuration": 3600,
+        "holdback": 7200,
+        "disclosureWindow": 600,
+        "route": "claim",
+        "buyerBase": 0
+      }
+    },
+    "B": {
+      "address": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
+      "seller": "0x513C7773935ff13BD83f9C37a49835Dea0C6324d",
+      "signer": "0x513C7773935ff13BD83f9C37a49835Dea0C6324d",
+      "tx": "0x9056ee9375ac05721bea220d13bcaf3a32fea23aa46eff2bfa0193f9b18b8275",
+      "block": "334768903",
+      "config": {
+        "name": "B",
+        "sellerName": "Atlas Data API",
+        "sellerKey": "SELLER_B_PK",
+        "k": 3,
+        "spares": 2,
+        "auditBps": 10000,
+        "epochDuration": 3600,
+        "holdback": 900,
+        "disclosureWindow": 600,
+        "route": "audit",
+        "buyerBase": 2000
+      }
+    }
+  },
+  "steps": {
+    "createSubscription": {
+      "tx": "0x5207eb65dd1deab90e73a74ca0d7b5bbe5e160ae5578c2fba5bf1e971c871727",
+      "gasUsed": "195354"
+    }
+  },
+  "vrfSubId": "51303945332969936018202199920133407561493878239523391368113686902525713857674",
+  "agreementCid": "QmYJMW4saX7NTEF39VKSJGr5YNFupMAQGVq9d7PSGSNj4m",
+  "templateId": "205",
+  "templateTag": "bellwether-v0",
+  "templateTx": "0x2418b01a2712115a99a094970ef90984177617a84500d3ed1e09d5b53bc22bba",
+  "policyUri": "/ipfs/QmWioXQo2iJDHYuBYRNAkHSDhQdR2NDWv6e3qMrVVwYJjp"
+}

@@ -1,0 +1,66 @@
+{
+  "network": "arbitrumSepolia",
+  "cls": "smoke",
+  "vault": "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9",
+  "epoch": "0",
+  "steps": {
+    "commit": "0x70d0f1b5df6e65dc18d761bc379c0a1425a6f4c4a2ed28afdcb7a3804265fcbd",
+    "close": "0x5f8252cf25bbb9bf7f31a1e074825f9b17db004fde12f70c5b8d14bf16e3990e",
+    "vrfRequest": "0x3c6c10c24ee978d7d7024c5332ddf2bc58b8b9fd2d5e5bf9f73290723c3fc7a2",
+    "sample": "0x7b068ef909385a37b43bf03ec977011fe311bd54ac743367ad4d646c416bca2f",
+    "file": "0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e"
+  },
+  "pins": {
+    "0": {
+      "cid": "QmUCKeSQamoxjChaKsr288wJC3czKLUqd6UZTigoQam46y",
+      "stub": false
+    },
+    "1": {
+      "cid": "QmPX3X6HxDZMciqemtcxgkMtzg8ip3L7Zf8d84Drsh4ZDS",
+      "stub": false
+    },
+    "2": {
+      "cid": "QmNyAH3ieEL3eXdbLBGC196acbdkQs1qBSDzoBZAR8EdMn",
+      "stub": false
+    }
+  },
+  "filed": [
+    {
+      "slot": 0,
+      "primary": true,
+      "saleIndex": 0,
+      "showcaseIndex": 0,
+      "cheat": true,
+      "questionId": "eip1153-lifetime",
+      "disputeId": "226",
+      "fileTx": "0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e",
+      "evidenceTx": "0x4f0da73a9ab70ae7c0cfdb00d90437ad5a47e05b9883fe94ca144aa2fd44c559",
+      "evidenceName": "Case file: sale 1 of 3"
+    }
+  ],
+  "sample": [
+    0,
+    1
+  ],
+  "checks": {
+    "file": {
+      "topic0": "0x8bd32f430ff060e6bd204709b3790c9807987263d3230c580dc80b5f89e27186",
+      "disputeRequests": [
+        {
+          "arbitrator": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+          "disputeID": "226",
+          "externalID": "226",
+          "templateId": "205",
+          "templateUri": ""
+        }
+      ],
+      "allExternalEqualsDispute": true,
+      "allTemplateIdOk": true,
+      "arbitratorOk": true,
+      "feePoolDelta": "810000000000000",
+      "coreBalanceDelta": "810000000000000",
+      "expected": "810000000000000",
+      "exactCostPaid": true
+    }
+  }
+}
