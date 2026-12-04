@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
+import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, displaySellerName, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
 import { pickFeatured, watchdogClaimNote } from "@/lib/watchdog";
 import { conversionTotals, formatEth } from "@/lib/uniswap";
 import { badgeOf, cardText, epochPhase, failSafeCard, hasCourt, isFailSafe, originText, type Outcome, type Origin, type Phase } from "@/lib/epochText";
@@ -55,12 +55,11 @@ function UniswapLine() {
 export function Home() {
   const t = useAsync(() => totals(), []);
   const names = useAsync(() => namesByVault(SITE.sellers), []);
-  const top = t.data?.topRefundVault ? arbiscanEvents(t.data.topRefundVault) : null;
   return (
     <div>
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr),minmax(0,1fr)] lg:items-center">
         <div>
-          <Eyebrow>Bellwether · live on Arbitrum Sepolia</Eyebrow>
+          <Eyebrow>Bellwether · live on Arbitrum Sepolia testnet · test USDC</Eyebrow>
           <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-4xl lg:text-[2.4rem] lg:leading-[1.15]">
             Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court found bad,{" "}
             <span className="text-refund-ink">including the ones who never complained.</span>
@@ -78,9 +77,9 @@ export function Home() {
         ) : (
           <>
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4">
-              <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained` : undefined} href={top} tone="refund" />
-              <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} txs` : undefined} href={top} tone="refund" />
-              <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros cases, court 8 (testnet)" />
+              <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained (test wallets)` : undefined} tone="refund" />
+              <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} txs` : undefined} tone="refund" />
+              <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros testnet cases, court 8; one AI juror cast every vote" />
               <Counter label="Sales covered by a ruling" value={t.data?.salesCovered} sub="in epochs with a final harm rate" />
             </div>
             <p className="mt-3 text-xs text-muted">
@@ -103,8 +102,8 @@ export function Home() {
         </h2>
         <ol className="mt-4 grid gap-6 md:grid-cols-3">
           {[
-            ["Pay", "Buyer agents pay per call over x402. The USDC goes into the seller's vault, not the seller's wallet, and is held for a while after the epoch closes."],
-            ["Sample", "If a buyer claims, or the audit lottery picks the epoch, Chainlink VRF draws k sales. Each becomes a Kleros case: did this answer keep the seller's promise?"],
+            ["Pay", "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs (fixed sales windows). The money goes into the seller's vault, not the seller's wallet, and stays there for a while after the epoch closes: the holdback."],
+            ["Sample", "If a buyer claims, or the audit lottery picks the epoch, Chainlink VRF picks a few of its sales at random. Each becomes a Kleros case: did this answer keep the seller's promise?"],
             ["Refund", "The share ruled not as promised is the harm rate. Every buyer in the epoch gets that share of what they paid back, from the holdback. Nobody has to complain."],
           ].map(([h, p], i) => (
             <li key={h} className="border-t border-line pt-3">
@@ -123,9 +122,12 @@ export function Home() {
 
       <section aria-labelledby="cls-h" className="mt-14">
         <h2 id="cls-h" className="font-serif text-2xl">
-          Classes
+          Refund classes
         </h2>
-        <p className="mt-1 text-sm text-muted">Each card is one epoch of one seller&rsquo;s vault: refunded classes first, then the ones in court.</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          A class is everyone who bought from one seller in one epoch. As in a class action, one court ruling covers the whole class: every buyer in it gets the
+          same share back. Each card is one class; refunded classes first, then the ones in court.
+        </p>
         {t.status === "loading" ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
@@ -173,7 +175,7 @@ function FfwdSection({ v }: { v: FfwdVault }) {
             return (
               <li key={e.n} className="tnum">
                 <span className="font-medium">
-                  {v.sellerName}, epoch {e.n}:
+                  {displaySellerName(v.sellerName)} (demo vault), epoch {e.n}:
                 </span>{" "}
                 {e.sales} sale{e.sales === 1 ? "" : "s"}, {text}.{" "}
                 <Link href={epochHref(v.address, e.n)} className="link whitespace-nowrap font-medium">
@@ -228,7 +230,8 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
               <>{failSafeCard(fs)} </>
             ) : (
               <>
-                Kleros judged the {f.e.decided} square{f.e.decided === 1 ? "" : "s"}; {f.e.liable} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
+                Kleros judged the {f.e.decided} ringed sale{f.e.decided === 1 ? "" : "s"}; {f.e.liable}
+                {f.e.liable > 0 ? " (ringed in red)" : ""} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
               </>
             )}
             {fs ? null : f.phase === "refunded" ? (

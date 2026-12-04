@@ -14,14 +14,39 @@ import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl }
 import { AddrLink, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLink, ago, useAsync } from "./ui";
 import { ConversionLine } from "./Uniswap";
 
+/** Vault A (Sage Research API). Its epoch 0 claim came from the watchdog's wallet, but a night-1 ops script opened
+ *  it, not the watchdog agent (docs/live-demo.md: class A "is real but filed by scripts"). Its epoch 1 is the class
+ *  the agents ran, whose refunds the refund signer converted to ETH with the watchdog's key. */
+const VAULT_A = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179";
+const SCRIPT_FILED_CLAIMS: { vault: string; epoch: number }[] = [{ vault: VAULT_A, epoch: 0 }];
+
+/** True for a claim that a script opened from the watchdog's wallet (not the agent). Only these exact epochs, so a
+ *  claim the agent opens later is never labelled this way before the site is rebuilt. */
+export function scriptFiledClaim(vault: string, epoch: number): boolean {
+  return SCRIPT_FILED_CLAIMS.some((c) => c.vault.toLowerCase() === vault.toLowerCase() && c.epoch === epoch);
+}
+
+/** Whether the page shows a name as an agent: the live record decides once it is read; until then (or if the read
+ *  fails) the static list of known agents does, so the watchdog is never shown as a seller while ENS loads. */
+export function showAsAgent(status: "loading" | "ok" | "error", recordIsAgent: boolean, knownAgent: boolean): boolean {
+  return status === "ok" ? recordIsAgent : knownAgent;
+}
+
+/** The outcome shown in an epoch row, worded as the home and epoch pages word it. */
+export function epochRowOutcome(e: Parameters<typeof lapsedEpoch>[0] & { liable: number }): string {
+  if (lapsedEpoch(e)) return "lapsed (not a harm datapoint)";
+  if (isRuled(e.status) && e.decided > 0) return `${e.liable} of ${e.decided} judged not as promised`;
+  return statusText(e.status);
+}
+
 export function SellerView({ name }: { name: string }) {
   const valid = sellerLabel(name) !== null;
   const rec = useAsync(() => (valid ? readSeller(name) : Promise.reject(new Error(`${name} is not a direct subname of bellwether.eth`))), [name], "ens:");
   // The seller's name as its vault states it, only for a trusted record pointing at a known Bellwether vault.
   const payee = rec.status === "ok" && rec.data.trusted && rec.data.payee && knownKlerosVault(rec.data.payee) ? rec.data.payee : null;
   const vinfo = useAsync(() => (payee ? vaultInfo(payee) : Promise.resolve(null)), [payee ?? ""]);
-  const agent = rec.status === "ok" && isAgentRecord(rec.data);
   const known = AGENTS.find((a) => a.name === name);
+  const agent = showAsAgent(rec.status, rec.status === "ok" && isAgentRecord(rec.data), !!known);
   return (
     <div>
       <nav aria-label="Sellers and agents" className="flex flex-wrap gap-2 text-sm">
@@ -42,11 +67,13 @@ export function SellerView({ name }: { name: string }) {
               : "This name has no Bellwether seller record and its address is not a Bellwether vault, so it has no harm rate. Below is what its ENS record says."}
           </p>
         ) : (
-          <p className="mt-2 text-muted">The court measures, ENS remembers. A seller can redeploy its vault but not its name: the harm rate the court measured, with its interval and the money already refunded, lives here, and buyer agents read it before they pay.</p>
+          <p className="mt-2 text-muted">The court measures, ENS remembers. A seller can redeploy its vault but not its name: the harm rate the court measured, with its interval and the money already refunded, lives here, where a guarded buyer agent can read it before it pays.</p>
         )}
       </header>
       <div className="mt-8">
-        {rec.status === "loading" ? (
+        {!valid ? (
+          <NotBellwetherName name={name} />
+        ) : rec.status === "loading" ? (
           <LoadingBlock label="Reading ENS" />
         ) : rec.status === "error" ? (
           <ErrorBox error={rec.error} onRetry={rec.retry} what="ENS" />
@@ -97,6 +124,8 @@ function AgentBody({ r }: { r: EnsRecord }) {
   );
   const converted = [...(conv.data?.values() ?? [])].filter((c) => c.kind === "converted");
   const matchesNotes = !!(known?.address && wallet && known.address.toLowerCase() === wallet.toLowerCase());
+  const va = knownVault(VAULT_A);
+  const vaultAName = va ? `${va.sellerName}, ${vaultLabel(va.key)}` : "vault A";
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr),24rem]">
       <section aria-labelledby="rec-h" className="min-w-0 rounded-lg border border-line bg-surface p-4">
@@ -111,28 +140,41 @@ function AgentBody({ r }: { r: EnsRecord }) {
         <dl className="mt-3">
           <Row k="role">{known?.role === "watchdog" ? "Buyer agent (watchdog): audits the answers it buys, opens claims" : <span className="text-muted">not a seller (no vault)</span>}</Row>
           <Row k="description">{t["description"] ?? <span className="text-muted">not set</span>}</Row>
-          <Row k="addr (coin 2147905262)" mono>
-            {wallet ? <AddrLink address={wallet}>{wallet}</AddrLink> : <span className="text-muted">not set</span>}
-            {matchesNotes && <span className="ml-1 font-sans text-muted">(the wallet that signed the watchdog&rsquo;s published notes)</span>}
+          <Row k="addr (coin 2147905262)" hint="Wallet address on Arbitrum Sepolia" mono>
+            {wallet ? <AddrLink address={wallet}>{wallet}</AddrLink> : <span className="text-muted">not set</span>}{" "}
+            {matchesNotes && <span className="font-sans text-muted">(the wallet that signed the watchdog&rsquo;s published notes)</span>}
           </Row>
-          <Row k="payment-preference (ENSIP-31)">
+          <Row k="payment-preference (ENSIP-31)" hint="What it accepts as payment">
             <Preference r={r} />
           </Row>
           {(t["agent-endpoint[x402]"] ?? t["agent-endpoint[web]"]) !== null && (
-            <Row k="agent-endpoint[x402]" mono>
+            <Row k="agent-endpoint[x402]" hint="Where buyers call it" mono>
               <Endpoint value={t["agent-endpoint[x402]"] ?? t["agent-endpoint[web]"]} />
             </Row>
           )}
-          {t["agent-context"] && <Row k="agent-context">{t["agent-context"]}</Row>}
-          <Row k="resolver" mono>
+          {t["agent-context"] && (
+            <Row k="agent-context" hint="Its own description for agents">
+              {t["agent-context"]}
+            </Row>
+          )}
+          <Row k="resolver" hint="Contract that serves this record" mono>
             {r.resolver ? <SourceLink href={`https://sepolia.etherscan.io/address/${r.resolver}`}>{r.resolver}</SourceLink> : <span className="text-muted">not set</span>}{" "}
             {r.trusted ? <Badge tone="neutral">registered by bellwether.eth</Badge> : <Badge tone="liable">not the registered resolver</Badge>}
           </Row>
         </dl>
         <p className="mt-4 border-t border-line pt-3 text-sm text-muted">
-          The vault always pays a refund in USDC. Bellwether&rsquo;s refund signer (packages/uniswap) then reads this preference, only if the name&rsquo;s
-          address record is the wallet, to choose the asset the refund is converted to through the Uniswap v4 converter.
-          {known?.role === "watchdog" ? " For the watchdog's class C refunds it read ETH from this record; the orders were signed by that script with the watchdog's key, not by the watchdog agent itself." : ""}
+          The vault always pays a refund in USDC. Bellwether&rsquo;s refund signer, a script in the repo (packages/uniswap), then reads this preference, only if the
+          name&rsquo;s address record is the wallet, to choose the asset the refund is converted to through the Uniswap v4 converter.
+          {known?.role === "watchdog" ? (
+            <>
+              {" "}For the watchdog&rsquo;s refunds from{" "}
+              <Link href={epochHref(VAULT_A, 1)} className="link">
+                {vaultAName}, epoch 1
+              </Link>
+              , the refund signer read ETH from this record and signed the conversion orders with the watchdog&rsquo;s key; the watchdog agent itself did not
+              sign them.
+            </>
+          ) : null}
         </p>
       </section>
 
@@ -165,7 +207,11 @@ function AgentBody({ r }: { r: EnsRecord }) {
                         epoch {c.epoch}
                       </Link>{" "}
                       · <TxLink hash={c.txHash} />
-                      {note ? <span className="text-muted"> · its verdicts are on the epoch page</span> : null}
+                      {note ? (
+                        <span className="text-muted"> · its verdicts are on the epoch page</span>
+                      ) : known?.role === "watchdog" && scriptFiledClaim(c.vault, c.epoch) ? (
+                        <span className="text-muted"> · opened by a Bellwether ops script using this wallet, not by the watchdog agent</span>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -175,11 +221,21 @@ function AgentBody({ r }: { r: EnsRecord }) {
               <details className="mt-3 text-sm">
                 <summary className="cursor-pointer text-xs font-medium">Uniswap v4 conversions ({conv.data.size})</summary>
                 <ul className="mt-2 space-y-2">
-                  {[...conv.data.values()].map((c) => (
-                    <li key={`${c.txHash}-${c.logIndex}`} className="tnum border-t border-line pt-2 text-xs leading-5 text-muted">
-                      <span className="font-medium text-ink">Sale {c.index + 1}</span> · <ConversionLine c={c} />
-                    </li>
-                  ))}
+                  {[...conv.data.values()].map((c) => {
+                    const v = knownVault(c.vault);
+                    return (
+                      <li key={`${c.txHash}-${c.logIndex}`} className="tnum border-t border-line pt-2 text-xs leading-5 text-muted">
+                        <span className="font-medium text-ink">
+                          {v ? `${v.sellerName} (${vaultLabel(v.key)})` : "A vault"} ·{" "}
+                          <Link href={epochHref(c.vault, c.epoch)} className="link">
+                            epoch {c.epoch}
+                          </Link>{" "}
+                          · sale {c.index + 1}
+                        </span>{" "}
+                        · <ConversionLine c={c} />
+                      </li>
+                    );
+                  })}
                 </ul>
               </details>
             )}
@@ -195,10 +251,14 @@ function AgentBody({ r }: { r: EnsRecord }) {
   );
 }
 
-function Row({ k, children, mono }: { k: string; children: React.ReactNode; mono?: boolean }) {
+/** One record row: a plain-language label (hint) above the raw ENS key, which stays visible for judges. */
+function Row({ k, hint, children, mono }: { k: string; hint?: string; children: React.ReactNode; mono?: boolean }) {
   return (
     <div className="grid grid-cols-1 gap-1 border-b border-line py-2 last:border-0 sm:grid-cols-[13rem,1fr] sm:gap-4">
-      <dt className="font-mono text-xs text-muted">{k}</dt>
+      <dt className="text-xs">
+        {hint && <span className="block font-sans text-ink">{hint}</span>}
+        <span className="block break-words font-mono text-muted">{k}</span>
+      </dt>
       <dd className={`min-w-0 break-words ${mono ? "font-mono text-xs" : "tnum"}`}>{children}</dd>
     </div>
   );
@@ -238,10 +298,10 @@ function SellerBody({ r }: { r: EnsRecord }) {
           <GuardBox r={r} />
         </div>
         <dl className="mt-4">
-          <Row k="eth.bellwether.refunded-usdc">{t["eth.bellwether.refunded-usdc"] !== null ? `${t["eth.bellwether.refunded-usdc"]} USDC` : show(null)}</Row>
-          <Row k="eth.bellwether.sales">{show(t["eth.bellwether.sales"])}</Row>
-          <Row k="eth.bellwether.last-case">{lastCase ? <SourceLink href={lastCase} title={lastCase}>{klerosCaseLabel(lastCase) ?? hostPath(lastCase)}</SourceLink> : show(t["eth.bellwether.last-case"])}</Row>
-          <Row k="eth.bellwether.source" mono>
+          <Row k="eth.bellwether.refunded-usdc" hint="Refunded to buyers so far">{t["eth.bellwether.refunded-usdc"] !== null ? `${t["eth.bellwether.refunded-usdc"]} USDC` : show(null)}</Row>
+          <Row k="eth.bellwether.sales" hint="Sales covered by ruled epochs">{show(t["eth.bellwether.sales"])}</Row>
+          <Row k="eth.bellwether.last-case" hint="Latest Kleros case">{lastCase ? <SourceLink href={lastCase} title={lastCase}>{klerosCaseLabel(lastCase) ?? hostPath(lastCase)}</SourceLink> : show(t["eth.bellwether.last-case"])}</Row>
+          <Row k="eth.bellwether.source" hint="Arbitrum transaction this record mirrors" mono>
             {source ? (
               <SourceLink href={source} title={source}>
                 {arbiscanTxLabel(source) ?? hostPath(source)}
@@ -250,22 +310,26 @@ function SellerBody({ r }: { r: EnsRecord }) {
               show(t["eth.bellwether.source"])
             )}
           </Row>
-          <Row k="eth.bellwether.updated">{show(t["eth.bellwether.updated"])}</Row>
-          <Row k="eth.bellwether.failsafe-epochs">{show(t["eth.bellwether.failsafe-epochs"])}</Row>
-          <Row k="addr (coin 2147905262)" mono>
+          <Row k="eth.bellwether.updated" hint="Last updated">{show(t["eth.bellwether.updated"])}</Row>
+          <Row k="eth.bellwether.failsafe-epochs" hint="Epochs refunded in full by a fail-safe instead of a court ruling (counted as harm)">{show(t["eth.bellwether.failsafe-epochs"])}</Row>
+          <Row k="addr (coin 2147905262)" hint="Vault buyers pay (address on Arbitrum Sepolia)" mono>
             {r.payee ? <AddrLink address={r.payee}>{r.payee}</AddrLink> : show(null)}
           </Row>
-          <Row k="eth.bellwether.vault" mono>
+          <Row k="eth.bellwether.vault" hint="Same vault, with its chain ID" mono>
             {show(t["eth.bellwether.vault"])}
           </Row>
-          <Row k="agent-endpoint[x402]" mono>
+          <Row k="agent-endpoint[x402]" hint="Where buyers call the seller" mono>
             <Endpoint value={endpoint} />
           </Row>
-          <Row k="payment-preference (ENSIP-31)">
+          <Row k="payment-preference (ENSIP-31)" hint="What it accepts as payment">
             <Preference r={r} />
           </Row>
-          {t["agent-context"] && <Row k="agent-context">{t["agent-context"]}</Row>}
-          <Row k="resolver" mono>
+          {t["agent-context"] && (
+            <Row k="agent-context" hint="The seller's own description for agents">
+              {t["agent-context"]}
+            </Row>
+          )}
+          <Row k="resolver" hint="Contract that serves this record" mono>
             {r.resolver ? <SourceLink href={`https://sepolia.etherscan.io/address/${r.resolver}`}>{r.resolver}</SourceLink> : show(null)}{" "}
             {r.trusted ? <Badge tone="neutral">registered by bellwether.eth</Badge> : <Badge tone="liable">not the registered resolver</Badge>}
           </Row>
@@ -279,7 +343,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
         </div>
         <section aria-labelledby="ep-h" className="rounded-lg border border-line bg-surface p-4">
           <h2 id="ep-h" className="text-sm font-semibold">
-            Epochs of the vault this name pays
+            Epochs of this seller&rsquo;s vault
           </h2>
           {vault.status === "loading" ? (
             <LoadingBlock label="Reading the vault" />
@@ -293,7 +357,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
                     Epoch {e.n}
                   </Link>
                   <span className="tnum text-muted">
-                    {e.sales} sale{e.sales === 1 ? "" : "s"} · {lapsedEpoch(e) ? "lapsed (not a harm datapoint)" : isRuled(e.status) && e.decided > 0 ? `${e.liable}/${e.decided} liable` : statusText(e.status)}
+                    {e.sales} sale{e.sales === 1 ? "" : "s"} · {epochRowOutcome(e)}
                   </span>
                 </li>
               ))}
@@ -337,7 +401,7 @@ function GuardBox({ r }: { r: EnsRecord }) {
       <h2 id={`${id}-h`} className="text-sm font-semibold">
         What a buyer agent sees
       </h2>
-      <p className="mt-1 text-sm text-muted">The guard (packages/ens guardedFetch) reads this name before it pays and refuses above its max harm rate.</p>
+      <p className="mt-1 text-sm text-muted">The guard (packages/ens guardedFetch) reads this name before it pays and refuses above its max harm rate. This panel runs the guard on the live record; the demo&rsquo;s scripted buyers did not run it.</p>
       <label htmlFor={`${id}-max`} className="mt-4 block text-sm">
         Max harm rate: <span className="tnum font-semibold">{max.toFixed(2)}</span>
       </label>
@@ -360,6 +424,27 @@ function GuardBox({ r }: { r: EnsRecord }) {
         <p className="mt-1 font-mono text-xs text-muted">reason: {d.reason}</p>
       </div>
     </section>
+  );
+}
+
+function NotBellwetherName({ name }: { name: string }) {
+  return (
+    <div className="max-w-3xl rounded-lg border border-line bg-surface p-4">
+      <h2 className="font-serif text-2xl">Not a Bellwether seller name</h2>
+      <p className="mt-2 break-words text-sm text-muted">
+        {name} is not a direct subname of bellwether.eth, so it has no court-measured harm rate. A buyer agent&rsquo;s guard refuses to pay a name like this.
+        Known sellers:{" "}
+        {SITE.sellers.map((s, i) => (
+          <span key={s}>
+            {i > 0 && ", "}
+            <Link href={sellerHref(s)} className="link">
+              {s}
+            </Link>
+          </span>
+        ))}
+        .
+      </p>
+    </div>
   );
 }
 

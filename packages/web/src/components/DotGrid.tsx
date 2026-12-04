@@ -318,7 +318,11 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
             {hs ? ` · sampled: ${stateText(hs, hs.disputeId ? votedRuling(kleros?.get(hs.disputeId)) : null)}` : ""}
           </>
         ) : (
-          `Hover a dot for its sale. Squares are the sampled sales: open one, or a case above, for the ${caseNoun}.`
+          <>
+            <span className="[@media(hover:none)]:hidden">Hover a dot for its sale.</span>
+            <span className="hidden [@media(hover:none)]:inline">Tap a dot to see its sale on Arbiscan.</span>
+            {` Squares are the sampled sales: open one, or a case above, for the ${caseNoun}.`}
+          </>
         )}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">

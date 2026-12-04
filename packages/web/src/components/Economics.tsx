@@ -6,7 +6,7 @@ import { encodeAbiParameters, formatEther, parseAbi } from "viem";
 import { arbClient } from "@/lib/chain";
 import { cached, isBig } from "@/lib/cache";
 import { KLEROS_CORE, KLEROS_COURT_ID, arbiscanAddress } from "@/lib/config";
-import { breakEven } from "@/lib/stats";
+import { BREAK_EVEN_MAX_K, breakEven } from "@/lib/stats";
 import { chainlinkNow, usd } from "@/lib/uniswap";
 import { SourceLink, useAsync } from "./ui";
 
@@ -25,7 +25,7 @@ async function liveInputs(): Promise<{ feeWei: bigint; ethUsd: number | null }> 
 
 const fmt = (x: number, d = 2) => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-function Num({ id, label, value, onChange, step, min, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; step: string; min: string; hint?: string }) {
+function Num({ id, label, value, onChange, step, min, max, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; step: string; min: string; max?: string; hint?: string }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-xs text-muted">
@@ -37,6 +37,7 @@ function Num({ id, label, value, onChange, step, min, hint }: { id: string; labe
         inputMode="decimal"
         step={step}
         min={min}
+        max={max}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="tnum mt-1 w-full rounded border border-muted/70 bg-bg px-2 py-1 text-sm"
@@ -73,39 +74,58 @@ export function BreakEvenCard() {
         {live.status === "loading"
           ? "Reading the court fee from KlerosCore and the ETH price from Chainlink…"
           : live.status === "error"
-            ? "The live court fee could not be read; type a fee per case to use the card."
+            ? (
+              <>
+                The court fee and the ETH price could not be read live (public RPCs rate-limit). Type a fee per case (ETH) and an ETH price (USD) to use the
+                card, or{" "}
+                <button type="button" className="link underline" onClick={live.retry}>
+                  retry
+                </button>
+                .
+              </>
+            )
             : (
               <>
                 Fee per case read live: <span className="tnum text-ink">{liveFee} ETH</span> from{" "}
-                <SourceLink href={arbiscanAddress(KLEROS_CORE)}>KlerosCore</SourceLink> <code className="font-mono text-xs">arbitrationCost</code> for testnet court {KLEROS_COURT_ID} with {JURORS.toString()} jurors
+                <SourceLink href={arbiscanAddress(KLEROS_CORE)}>KlerosCore</SourceLink> <code className="font-mono text-xs">arbitrationCost</code> for testnet court {KLEROS_COURT_ID} with {JURORS.toString()} juror seats
                 {liveEth ? (
                   <>
                     ; ETH at <span className="tnum text-ink">${liveEth}</span> (Chainlink ETH/USD on Arbitrum Sepolia)
                   </>
-                ) : null}
+                ) : (
+                  <>
+                    ; the ETH price could not be read from Chainlink, so type one in USD (
+                    <button type="button" className="link underline" onClick={live.retry}>
+                      retry
+                    </button>
+                    )
+                  </>
+                )}
                 . Change any input.
               </>
             )}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <Num id={`${id}-k`} label="k (cases per epoch)" value={k} onChange={setK} step="1" min="1" />
+        <Num id={`${id}-k`} label="k (cases per epoch)" value={k} onChange={setK} step="1" min="1" max={String(BREAK_EVEN_MAX_K)} />
         <Num id={`${id}-fee`} label="fee per case (ETH)" value={feeV} onChange={setFee} step="0.00001" min="0" />
         <Num id={`${id}-eth`} label="ETH price (USD)" value={ethV} onChange={setEth} step="1" min="0" />
         <Num id={`${id}-p`} label="price per sale (USD)" value={price} onChange={setPrice} step="0.01" min="0" />
-        <Num id={`${id}-x`} label="court cost target (%)" value={pct} onChange={setPct} step="1" min="0" />
+        <Num id={`${id}-x`} label="court cost target (%)" value={pct} onChange={setPct} step="1" min="0" max="100" />
       </div>
-      <div aria-live="polite" className="mt-4 border-t border-line pt-3">
+      <div aria-live="polite" className="mt-4 break-words border-t border-line pt-3">
         {r ? (
           <>
             <p className="tnum">
-              One judged epoch costs {k} × {feeV} ETH = <span className="font-semibold">{fmt(Number(k) * Number(feeV), 5)} ETH</span>, about ${fmt(r.courtUsd)}.
+              One judged epoch costs {Number(k)} × {Number(feeV)} ETH = <span className="font-semibold">{fmt(Number(k) * Number(feeV), 5)} ETH</span>, about ${fmt(r.courtUsd)}.
             </p>
             <p className="tnum mt-1 font-serif text-xl leading-snug">
-              For that to be {pct}% of the epoch&rsquo;s revenue, the epoch must take in ${usd(r.revenueUsd)}: {r.sales.toLocaleString("en-US")} sales at ${price}.
+              For that to be {Number(pct)}% of the epoch&rsquo;s revenue, the epoch must take in ${usd(r.revenueUsd)}: {r.sales.toLocaleString("en-US")} {r.sales === 1 ? "sale" : "sales"} at ${Number(price)}.
             </p>
           </>
         ) : (
-          <p className="text-muted">Every input must be a number above zero.</p>
+          <p className="text-muted">
+            Every input must be a number above zero; k is a whole number from 1 to {BREAK_EVEN_MAX_K} (the vault&rsquo;s limit), the target is at most 100%, and absurdly large or small values are not shown.
+          </p>
         )}
         <p className="mt-2 text-xs text-muted">
           Testnet fees, not a mainnet quote. A mainnet Kleros court sets its own fee per juror, so read <code className="font-mono">arbitrationCost</code> on the

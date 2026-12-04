@@ -143,8 +143,9 @@ export function withPrice(l: ConverterLog, chainlink: number | null, time: numbe
   };
 }
 
-/** The epoch timeline's "Converted (Uniswap v4)" step, inserted after "Distributed", when any refund of the epoch
- *  was later taken in ETH (or tried and fell back). Its time is the first conversion's block time. */
+/** The epoch timeline's "Converted (Uniswap v4)" step, inserted after "Distributed" (and after any later step that
+ *  happened before it, such as "Released"), when any refund of the epoch was later taken in ETH (or tried and fell
+ *  back). Its time is the first conversion's block time. */
 export function withConversionStep(steps: TimelineStep[], conv: Conversion[]): TimelineStep[] {
   if (!conv.length) return steps;
   const rows = [...conv].sort((a, b) => (a.block === b.block ? a.logIndex - b.logIndex : a.block < b.block ? -1 : 1));
@@ -158,13 +159,28 @@ export function withConversionStep(steps: TimelineStep[], conv: Conversion[]): T
     (done.length
       ? `${done.length} refund${done.length === 1 ? "" : "s"} (${wallets} wallet${wallets === 1 ? "" : "s"}) taken in ETH after the USDC refund: ${formatUsdc(usdcIn)} USDC to ${formatEth(ethOut)} ETH through the v4 pool; a relayer paid the gas`
       : "no refund was converted") + (fell ? `; ${fell} order${fell === 1 ? "" : "s"} fell back and kept USDC` : "");
-  const seen = new Set<string>();
-  const txs = rows.flatMap((r) => (seen.has(r.txHash) ? [] : (seen.add(r.txHash), [{ hash: r.txHash, block: r.block, label: r.kind === "converted" ? `sale ${r.index + 1}` : `sale ${r.index + 1} fell back` }])));
+  // One link per transaction, labelled by everything it carried: a relayer batches many orders into one tx.
+  const byTx = new Map<string, Conversion[]>();
+  for (const r of rows) byTx.set(r.txHash, [...(byTx.get(r.txHash) ?? []), r]);
+  const txs = [...byTx.values()].map((g) => ({ hash: g[0].txHash, block: g[0].block, label: convTxLabel(g) }));
   const step: TimelineStep = { key: "converted", label: "Converted (Uniswap v4)", state: "done", detail, time: times.length ? Math.min(...times) : null, txs };
-  const at = steps.findIndex((s) => s.key === "distributed");
+  const d = steps.findIndex((s) => s.key === "distributed");
+  let at = d === -1 ? steps.length : d + 1;
+  // Keep the timeline in time order: a buyer may convert hours after the seller's remainder was released.
+  if (step.time !== null) while (at < steps.length && steps[at].time !== null && (steps[at].time as number) <= step.time) at++;
   const out = [...steps];
-  out.splice(at === -1 ? out.length : at + 1, 0, step);
+  out.splice(at, 0, step);
   return out;
+}
+
+/** The label of one conversion transaction: "sale 1", "sale 6 fell back", or for a batch "9 refunds" /
+ *  "8 refunds, 1 fell back" / "3 orders fell back". */
+export function convTxLabel(g: Pick<Conversion, "kind" | "index">[]): string {
+  if (g.length === 1) return g[0].kind === "converted" ? `sale ${g[0].index + 1}` : `sale ${g[0].index + 1} fell back`;
+  const conv = g.filter((x) => x.kind === "converted").length;
+  const fb = g.length - conv;
+  const parts = [conv ? `${conv} refund${conv === 1 ? "" : "s"}` : "", fb ? `${fb} ${conv ? "" : fb === 1 ? "order " : "orders "}fell back` : ""];
+  return parts.filter(Boolean).join(", ");
 }
 
 // ---------------------------------------------------------------- chain reads

@@ -23,8 +23,10 @@ import {
   WATCHDOG,
   arbiscanAddress,
   arbiscanEvents,
+  displaySellerName,
   epochHref,
   ffwdVault,
+  isNotAVault,
   knownVault,
   sellerHref,
   vaultLabel,
@@ -40,17 +42,24 @@ import { Timeline } from "./Timeline";
 import { EpochConversions } from "./Uniswap";
 import { conversionsForEpoch, withConversionStep, type Conversion } from "@/lib/uniswap";
 import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, FfwdNote, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
+import { scriptFiledClaim } from "./SellerView";
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
-  if (!isAddress(vault) || !Number.isInteger(n) || n < 0) {
+  // strict: false accepts any letter case (a hand-edited or lowercase address); getAddress below normalises it.
+  // isSafeInteger: a huge epoch number would otherwise be rounded and shown as a different number.
+  if (!isAddress(vault, { strict: false }) || !Number.isSafeInteger(n) || n < 0) {
     return (
       <div className="max-w-3xl">
         <h1 className="mb-4 font-serif text-3xl">Epoch</h1>
-        <ErrorBox error={new Error("This link needs a vault address (0x…) and an epoch number.")} what="this link" />
+        <p className="rounded-md border border-line bg-sunken p-4 text-sm">
+          This page shows one epoch of one vault. Its link needs a vault address (0x followed by 40 letters and digits) and an epoch number, like{" "}
+          <code className="break-all font-mono">/epoch/?vault=0x…&amp;n=1</code>.
+        </p>
         <p className="mt-4 text-muted">
           <Link className="link" href="/">
-            See every class
-          </Link>
+            Pick a class on the home page
+          </Link>{" "}
+          to open one of its epochs.
         </p>
       </div>
     );
@@ -61,12 +70,14 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
 function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
   const ep = useAsync(() => loadEpoch(vault, n), [vault, n]);
   const names = useAsync(() => namesByVault(SITE.sellers), []);
-  if (ep.status === "loading") return <EpochSkeleton label={`Reading epoch ${n} of ${knownVault(vault)?.sellerName ?? "the vault"} from Arbitrum Sepolia`} />;
+  const kv = knownVault(vault);
+  const shownName = kv ? displaySellerName(kv.sellerName) : null;
+  if (ep.status === "loading") return <EpochSkeleton label={`Reading epoch ${n} of ${shownName ?? "the vault"} from Arbitrum Sepolia`} />;
   if (ep.status === "error") {
     if (ep.error instanceof EpochNotFound)
       return (
         <div className="max-w-3xl">
-          <Eyebrow>{knownVault(vault)?.sellerName ?? "Vault"} · epoch {n}</Eyebrow>
+          <Eyebrow>{shownName ?? "Vault"} · epoch {n}</Eyebrow>
           <h1 className="mt-2 font-serif text-3xl">This epoch does not exist yet.</h1>
           <p className="mt-3 text-muted">
             {ep.error.message}.{" "}
@@ -77,10 +88,22 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
           </p>
         </div>
       );
+    // Not a vault (no contract, a wallet, or another contract): a retry cannot help, so no Retry and no RPC hint.
+    if (isNotAVault(ep.error))
+      return (
+        <div className="max-w-3xl">
+          <Eyebrow>Epoch {n}</Eyebrow>
+          <h1 className="mt-2 font-serif text-3xl">No vault at this address.</h1>
+          <p className="mt-3 text-muted">
+            There is no Bellwether vault at <span className="break-all font-mono">{vault}</span> on Arbitrum Sepolia. Check the address in the
+            link, or <Link className="link" href="/">see every class</Link>.
+          </p>
+        </div>
+      );
     return (
       <div className="max-w-3xl">
         <h1 className="mb-4 font-serif text-3xl">
-          {knownVault(vault)?.sellerName ?? "Vault"} · epoch {n}
+          {shownName ?? "Vault"} · epoch {n}
         </h1>
         <ErrorBox error={ep.error} onRetry={ep.retry} />
       </div>
@@ -172,7 +195,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
       ? d.origin === "audit"
         ? ff
           ? `${refundWallets.size} buyers never complained; every fast-forward epoch is audited, so the Claude juror judged ${state.decided}.`
-          : `${refundWallets.size} buyers never complained; a random audit sent it to court.`
+          : `${refundWallets.size} buyers never complained; the audit lottery sent it to court.`
         : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : external ? "The external arbitrator" : "Kleros"} judged ${state.decided}.`
       : phase === "distributing"
         ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
@@ -185,7 +208,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
     <div>
       <nav aria-label="Breadcrumb" className="text-xs text-muted">
         <Link href="/" className="link">
-          Classes
+          Refund classes
         </Link>{" "}
         / {ff ? FFWD_LABEL : ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? info.sellerName : "unlisted contract"} / epoch {state.n}
       </nav>
@@ -204,7 +227,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
 
       <header className="mt-3 max-w-3xl">
         <Eyebrow>
-          {ff ? `${info.sellerName} · ${FFWD_LABEL}` : known ? `${info.sellerName} · ${vaultLabel(info.key)}` : "Unlisted contract"} · epoch {state.n}
+          {ff ? `${displaySellerName(info.sellerName)} · ${FFWD_LABEL}` : known ? `${info.sellerName} · ${vaultLabel(info.key)}` : "Unlisted contract"} · epoch {state.n}
         </Eyebrow>
         <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
         {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
@@ -245,7 +268,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   "buyer claim"
                 )
               ) : d.origin === "audit" ? (
-                ff ? `audit (${(info.auditBps / 100).toFixed(0)}%: every fast-forward epoch)` : `random audit (${(info.auditBps / 100).toFixed(0)}%)`
+                ff ? `audit (${(info.auditBps / 100).toFixed(0)}%: every fast-forward epoch)` : `audit lottery (this vault audits ${(info.auditBps / 100).toFixed(0)}% of epochs)`
               ) : d.origin === "none" ? (
                 <span className="text-muted">nobody: no claim, not audited</span>
               ) : (
@@ -362,9 +385,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
             </h2>
             {phase === "refunded" || phase === "distributing" ? (
               <>
-                <p className="tnum mt-1 font-serif text-5xl leading-none text-refund-ink">
-                  {formatUsdc(perBuyer)}
-                  <span className="ml-1 font-sans text-base text-muted">USDC back per {formatUsdc(price)} sale</span>
+                <p className="tnum mt-1 flex flex-wrap items-baseline gap-x-1 font-serif text-5xl leading-none text-refund-ink">
+                  <span>{formatUsdc(perBuyer)}</span>
+                  <span className="font-sans text-base leading-snug text-muted">USDC back per {formatUsdc(price)} sale</span>
                 </p>
                 {phase === "refunded" ? (
                   <>
@@ -380,7 +403,8 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                           {neverComplained} of them never complained
                           {state.claimant ? (
                             <>
-                              ; one buyer (<AddrLink address={state.claimant} />) opened the claim.
+                              ; one buyer (<AddrLink address={state.claimant} />) opened the claim
+                              {!wdNote && scriptFiledClaim(vault, state.n) ? " (the watchdog's wallet, used here by a Bellwether ops script, not the watchdog agent)" : ""}.
                             </>
                           ) : (
                             "."
@@ -478,9 +502,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   (labelsEarly ? (
                     <>
                       {" "}
-                      These labels were in the public repo for about 78 minutes before the rulings (
+                      These labels were in the public repo for about 78 minutes before the rulings (see our{" "}
                       <a className="link" href={NIGHT2_REVIEW_URL} target="_blank" rel="noopener noreferrer">
-                        N2-M5<span className="sr-only"> (opens in a new tab)</span>
+                        security review, item N2-M5<span className="sr-only"> (opens in a new tab)</span>
                       </a>
                       ).
                     </>
@@ -493,7 +517,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           )}
         </div>
         {sample.length === 0 ? (
-          <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if a buyer claims or the audit lottery picks the epoch.</p>
+          <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if{" "}
+            {info.auditBps > 0 ? "a buyer claims or the audit lottery picks the epoch" : "a buyer claims (this vault runs no audit lottery)"}.
+          </p>
         ) : (
           <>
           {/* Phones: one card per slot, so the ruling and the label are never cut off by a scrolling table. */}

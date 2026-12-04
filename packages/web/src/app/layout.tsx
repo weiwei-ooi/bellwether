@@ -41,8 +41,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="border-t border-line">
           <div className="mx-auto max-w-page px-4 py-6 text-xs text-muted">
             Read-only. Every number on this site is read live when the page loads, from Arbitrum Sepolia (the vaults, KlerosCore, DisputeKitClassic,
-            EvidenceModule, the BellwetherRefundConverter, the Uniswap v4 StateView and Chainlink ETH/USD) or from Sepolia ENS. Copied from the repo at build
-            time: the planted labels of ruled cases, the fast-forward juror&rsquo;s reasoning, the watchdog&rsquo;s notes and the Chainlink price at each past conversion&rsquo;s block. Built for ETHGlobal Agentic
+            EvidenceModule, the BellwetherRefundConverter, the Uniswap v4 StateView and Chainlink ETH/USD) or from Sepolia ENS. The buyers are test wallets run by our scripts and the USDC is test money. Copied from the repo at
+            build time: the planted labels of ruled cases, the fast-forward juror&rsquo;s reasoning, the watchdog&rsquo;s notes and the Chainlink price at each past conversion&rsquo;s block. Built for ETHGlobal Agentic
             Markets.
           </div>
         </footer>

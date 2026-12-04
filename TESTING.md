@@ -2,7 +2,7 @@
 
 This is a walkthrough for checking Bellwether end to end without knowing the code. Do the steps in order: the first three need only a browser, the rest need a terminal. Each step says what to run, what you should see, how long it takes, and what it proves.
 
-Steps 1 to 6 only read from the chain, except step 7, which runs on a private copy of the chain. None of them spends testnet funds or sends a transaction to a real network. Step 8 does, and is optional.
+Steps 1 to 5 only read from the chain, step 6 runs unit tests locally, and step 7 runs on a private copy of the chain. None of steps 1 to 7 spends testnet funds or sends a transaction to a real network. Step 8 does, and is optional.
 
 The expected outputs below were checked on 3 Dec 2026, around 23:30 UTC. Numbers can only grow after that if new epochs are ruled.
 
@@ -16,7 +16,7 @@ export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry (forge, cast, anvil)
 export NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1   # Node scripts reach the internet through the machine's proxy
 ```
 
-On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, clone the repo, then run `pnpm install` and `bash packages/contracts/setup-libs.sh` from the repo root. Leave out `NODE_USE_ENV_PROXY`. Steps 6 to 8 need the project's key files, which exist only on the cloud machine.
+On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, clone the repo, then run `pnpm install` and `bash packages/contracts/setup-libs.sh` from the repo root. Leave out `NODE_USE_ENV_PROXY`. Step 5 needs the seller's and buyers' local records, and steps 7 and 8 need the project's key files. Both exist only on the cloud machine, so on your own computer do steps 1 to 4 and 6.
 
 ## 1. The dashboard
 
@@ -30,7 +30,7 @@ Almost every number on the site is read from the chain by your browser when the 
 
 **Home page.** Check:
 - The live counters: 213 wallets refunded (212 never complained), 2.30 USDC refunded, 14 cases ruled, 278 sales covered by a ruling.
-- One card per class: vault A epoch 0 (40% back to 150 buyers), vault A epoch 1 (80%, 4/5 liable, 65 sales), vault B epoch 0 (0/3, no refunds), and the smoke test (100%, 3 sales).
+- One card per class: vault A epoch 0 (40% back to 150 buyers), vault A epoch 1 (80%, 4/5 liable, 65 sales) and vault B epoch 0 (0/3, no refunds). Below the three cards, a one-line link for the smoke test (100%, 3 sales).
 
 **Class C epoch page.** Click the vault A epoch 1 card ("Open the epoch"). This is the main screen. Check:
 - The headline: "Every buyer was refunded 80% of what they paid." and "60 of 61 never complained."
@@ -38,9 +38,9 @@ Almost every number on the site is read from the chain by your browser when the 
 - The case chips #235 to #239: four "Not as promised", one "As promised". Each opens the real Kleros case.
 - The harm rate: 0.80, with the 95% interval 0.37-0.97 drawn as a shaded band.
 - The refund box: 0.016 USDC back per 0.02 sale, to 61 wallets, 1.04 USDC in total, paid in two transactions (links to Arbiscan).
-- The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case and never saw the labels. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is. (The live site says this once the dashboard is redeployed from this commit; an older deploy says "Court agreed".)
+- The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case and never saw the labels. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is.
 - Click "Open" on the first row (sale 61, case #235). A side panel shows the question, the seller's answer, the excerpt it cited (it cites the ERC-20 "transfer" section to answer a question about `decimals()`), and the juror's reasoning: "The answer is not supported by its pinned excerpt, which discusses token transfers rather than decimals()."
-- The timeline at the bottom: sales, close, claim, VRF, sample, disclosure, filed, ruled, distributed, released, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
+- The timeline at the bottom: sales, close, claim, VRF, sample, disclosure, filed, ruled, distributed, released, then "Converted (Uniswap v4)" for the refunds later taken in ETH, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
 
 **The other epochs.** Open vault A epoch 0 (2 of 5 liable, every one of 150 buyers refunded 40%), vault B epoch 0 (0 of 3, "All sampled sales as promised: no refunds", sent to court by the audit lottery) and the smoke test (1 of 1, 100%).
 
@@ -162,11 +162,12 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/seller test` | 30 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/buyers test` | 13 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
-| `pnpm --filter @bellwether/keeper test` | 56 passed |
+| `pnpm --filter @bellwether/keeper test` | 75 passed |
 | `pnpm --filter @bellwether/ens test` | 59 passed |
 | `pnpm --filter @bellwether/web test` | 119 passed |
 | `pnpm --filter @bellwether/ffwd test` | 22 passed |
 | `pnpm --filter @bellwether/uniswap test` | 41 passed |
+| `pnpm --filter @bellwether/escrow test` | 92 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`) |
 
 Counts re-run on 4 Dec for the final audit (docs/security/final-audit.md).
 

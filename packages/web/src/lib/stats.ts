@@ -96,12 +96,20 @@ export function shownRate(liable: number, decided: number): { text: string; stor
   return { text: exact ? stored : (liable / decided).toFixed(3), stored, exact };
 }
 
+/** The vault's MAX_SAMPLE (BellwetherVault.sol): no epoch can draw more cases than this. */
+export const BREAK_EVEN_MAX_K = 32;
+
 /** Court cost as a share of an epoch's revenue: k cases x fee (ETH) x ETH price, over sales x price. And the epoch
  *  revenue (and sales) at which the court costs `targetPct` of it. Inputs as numbers (an illustration, not money). */
 export function breakEven(o: { k: number; feeEth: number; ethUsd: number; pricePerSale: number; targetPct: number }): { courtUsd: number; revenueUsd: number; sales: number } | null {
   const { k, feeEth, ethUsd, pricePerSale, targetPct } = o;
   if (![k, feeEth, ethUsd, pricePerSale, targetPct].every((x) => Number.isFinite(x) && x > 0)) return null;
+  // k: whole cases, at most the vault's MAX_SAMPLE (BellwetherVault.sol); a share above 100% means nothing here.
+  if (!Number.isInteger(k) || k > BREAK_EVEN_MAX_K || targetPct > 100) return null;
   const courtUsd = k * feeEth * ethUsd;
   const revenueUsd = courtUsd / (targetPct / 100);
-  return { courtUsd, revenueUsd, sales: Math.ceil(revenueUsd / pricePerSale - 1e-9) };
+  const sales = Math.ceil(revenueUsd / pricePerSale - 1e-9);
+  // Absurd inputs (1e308 ETH, a 1e-300 price) would print Infinity or a 300-digit number: refuse them instead.
+  if (![courtUsd, revenueUsd, sales].every((x) => Number.isFinite(x) && x < 1e12)) return null;
+  return { courtUsd, revenueUsd, sales };
 }

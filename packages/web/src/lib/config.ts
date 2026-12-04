@@ -181,6 +181,42 @@ export function sellerHref(name: string): string {
   return SITE.sellers.includes(name) || AGENTS.some((a) => a.name === name) ? `/seller/${name}/` : `/seller/?name=${encodeURIComponent(name)}`;
 }
 
+/** A seller name as a visitor should read it: the fast-forward demo vault's on-chain name ends in " ffwd", a repo
+ *  abbreviation. Use only for labels; quote the contract's name verbatim where the page says it is the contract's. */
+export const displaySellerName = (name: string) => name.replace(/ ffwd$/, "");
+
+/** True when loading an epoch failed because the address is not a Bellwether vault (src/lib/chain.ts throws an error
+ *  named "NotAVault"; a raw viem "returned no data" error means the same). Retrying cannot help there. Matched by
+ *  name so this does not depend on the class itself. */
+export function isNotAVault(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  return e.name === "NotAVault" || /returned no data \("0x"\)/.test(e.message);
+}
+
+/** For the 404 page: a link to the live route for a path that was not built (an epoch opened after the build, a
+ *  lowercase vault address, a seller name the build did not know). `pathname` is window.location.pathname, which
+ *  includes the base path; the returned href does not (next/link adds it). */
+export function notFoundHint(pathname: string, basePath: string = BASE_PATH): { href: string; label: string } | null {
+  const p = basePath && pathname.startsWith(basePath) ? pathname.slice(basePath.length) : pathname;
+  const v = p.match(/^\/vault\/(0x[0-9a-fA-F]{40})\/epoch\/(\d+)\/?$/);
+  if (v) {
+    const n = Number(v[2]);
+    if (!Number.isSafeInteger(n)) return null;
+    return { href: epochHref(v[1], n), label: `Read epoch ${n} of this vault live from the chain` };
+  }
+  const s = p.match(/^\/seller\/([^/]+)\/?$/);
+  if (s) {
+    let name: string;
+    try {
+      name = decodeURIComponent(s[1]);
+    } catch {
+      return null;
+    }
+    return { href: `/seller/?name=${encodeURIComponent(name)}`, label: `Look up ${name} from its live ENS record` };
+  }
+  return null;
+}
+
 /** The watchdog agent's published notes (packages/watchdog/data/notes, copied at build time by sync-data.ts): its
  *  verdict on each of its own purchases and the claim it opened. Published text, not chain data. */
 export type WatchdogPurchase = {

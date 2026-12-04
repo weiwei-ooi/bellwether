@@ -103,18 +103,19 @@ export default function Page() {
 
       <H id="sampling">Sampling</H>
       <p className="mt-2">
-        Sales are paid over x402 into the seller&rsquo;s vault and grouped into epochs. When an epoch closes its money is held back. If a buyer opens a claim (posting
+        Sales are paid over x402 into the seller&rsquo;s vault and grouped into epochs. Everyone who bought in one epoch forms a class, and a ruling refunds the whole class at once. When an epoch closes its money is held back. If a buyer opens a claim (posting
         the court fees), or the audit lottery picks the epoch, Chainlink VRF draws <em>k</em> sales plus a few spares after the epoch is closed, so nobody can
         choose which sales are judged. The seller must disclose the signed response for each drawn sale; an undisclosed sale goes to court with no Case file, and the policy tells jurors to rule it not as promised.
       </p>
       <p className="mt-2">
-        Each drawn sale becomes a real Kleros case in court 8: &ldquo;did this answer keep the seller&rsquo;s promise?&rdquo; Jurors read the question, the answer, and a
-        pinned excerpt of the source the answer cites. A refused case is replaced by a spare, and if every case is refused the epoch is ruled fully liable. In v0 that replacement is also a gap: a juror who refuses an undisclosed case lets a spare take its place, so a withheld cheat can drop out of the estimate (v1: count an undisclosed slot ruled 0 as liable).
+        Each drawn sale becomes a real Kleros case in court 8: &ldquo;did this answer keep the seller&rsquo;s promise?&rdquo; Jurors (here, one AI juror account on the Kleros testnet) read the question, the
+        answer, and a pinned excerpt of the source the answer cites. A refused case is replaced by a spare, and if every case is refused the epoch is ruled fully liable. In v0 that replacement is also a gap: a juror who refuses an undisclosed case lets a spare take its place, so a withheld cheat can drop out of the estimate (v1: count an undisclosed slot ruled 0 as liable).
       </p>
 
-      <H id="why-k">Why k disputes, not 150</H>
+      <H id="why-k">Why k disputes, not every sale</H>
       <p className="mt-2">
-        A dispute in testnet court 8 costs 0.00081 ETH for three jurors (read live in the card below), many times the price of a $0.02 sale. Judging every sale
+        A dispute in testnet court 8 costs 0.00081 ETH for three juror seats (read live in the card below; in this demo one testnet AI juror held all three, see{" "}
+        <a href="#limits" className="link">Honest limits</a>), many times the price of a $0.02 sale. Judging every sale
         would cost more than the sales.
         Judging five, chosen at random, gives an unbiased estimate of the share the court would find bad across all of them: r̂ = liable / decided. That share is
         the <strong>court-measured harm rate</strong>, and each buyer is refunded r̂ × what they paid (multiply first, round down), pushed from the holdback.
@@ -189,8 +190,8 @@ export default function Page() {
         </dl>
       </div>
       <p className="mt-4">
-        A buyer claim makes <em>q</em> = 1 for that epoch; the audit lottery sets a floor for the rest. The record on ENS adds a second cost: buyer agents read the
-        harm rate before paying, and a seller can redeploy its vault but not its name.
+        A buyer claim makes <em>q</em> = 1 for that epoch; the audit lottery sets a floor for the rest. The record on ENS adds a second cost: a guarded buyer agent reads
+        the harm rate before paying, and a seller can redeploy its vault but not its name.
       </p>
 
       <H id="uniswap">Refund in your asset (Uniswap v4)</H>
@@ -222,13 +223,18 @@ export default function Page() {
           cover sales in the epoch; weighting by verified buyers is future work.
         </li>
         <li>
+          <strong>Demo buyers.</strong> Every buyer wallet in these numbers is a test wallet we funded and ran from our own scripts, and the watchdog agent
+          that opened the claim on Sage Research API epoch 1 is ours too. &ldquo;Never complained&rdquo; means the wallet opened no claim, not that an outside user was
+          satisfied.
+        </li>
+        <li>
           <strong>Scaled down.</strong> The demo classes cost more in court fees than they refund. At these fees an epoch needs thousands of sales to pay for its
           own audit.
         </li>
         <li>
           <strong>Converted after, not paid in.</strong> Taking a refund in ETH is a second, opt-in step after the vault paid it in USDC;{" "}
           <code className="font-mono text-sm">distribute</code> itself never swaps. At demo scale a conversion costs the relayer about as much gas as the ETH it
-          delivers, and the demo buyers that converted are operator-held wallets whose orders were signed by a script.
+          delivers, and the converting wallets&rsquo; orders were signed by a script.
         </li>
         <li>
           <strong>Testnet.</strong> Everything here runs on Arbitrum Sepolia, the Kleros v2 testnet court and Sepolia ENS, with test USDC.

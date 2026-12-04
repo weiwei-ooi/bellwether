@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
-  { href: "/", label: "Classes" },
+  { href: "/", label: "Refund classes", short: "Classes" },
   { href: "/seller/sage.bellwether.eth/", label: "Sellers" },
   { href: "/me/", label: "Buyer lookup" },
   { href: "/mechanism/", label: "How it works" },
@@ -29,7 +29,14 @@ export function Nav() {
               aria-current={active(l.href) ? "page" : undefined}
               className={`whitespace-nowrap rounded px-2 py-1 ${active(l.href) ? "bg-sunken text-ink" : "text-muted hover:text-ink"}`}
             >
-              {l.label}
+              {"short" in l && l.short ? (
+                <>
+                  <span className="sm:hidden">{l.short}</span>
+                  <span className="hidden sm:inline">{l.label}</span>
+                </>
+              ) : (
+                l.label
+              )}
             </Link>
           ))}
         </nav>

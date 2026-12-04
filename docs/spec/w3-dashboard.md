@@ -13,7 +13,7 @@ Written 3 Dec 2026, 21:40 UTC. The dashboard is what judges see first and what t
 2. **Epoch view `/vault/[address]/epoch/[n]`** (the hero screen): a grid of dots, one per sale. Sampled dots are marked and link to the **real Kleros case page**; ruling badges (Not as promised / As promised / refused→spare); the harm-rate gauge with its Wilson 95% interval; "every buyer refunded X% of what they paid" with the refund wave (dots turning to refunded, each linked to its Arbiscan tx); claim or audit origin; timeline (sales → close → claim/audit → VRF → sample → disclosure → filed → ruled → distributed → released) with tx links. A side panel opens a sampled sale: question, answer, cited excerpt (from the Case file evidence on-chain), the juror's justification.
 3. **Seller `/seller/[ens-name]`**: the live ENS record (harm rate, CI, cases, refunded, last case, source tx, payee, endpoint), epochs list, and "what a buyer agent sees": the guard's decision at a chosen max harm rate.
 4. **Buyer lookup `/me`**: paste an address (no wallet connection needed) → "You were refunded $0.008 from 1 class. You never complained."
-5. **How it works `/mechanism`**: the economics on one screen: sampling, why k disputes not 150, the interval, holdback, deterrence (q·price ≥ the seller's saving), honest limits (small k, wash buying), credits.
+5. **How it works `/mechanism`**: the economics on one screen: sampling, why k disputes, not every sale, the interval, holdback, deterrence (q·price ≥ the seller's saving), honest limits (small k, wash buying), credits.
 6. **Fast-forward** clearly labelled "fast-forward (not Kleros)" if shown at all.
 
 ## Design direction

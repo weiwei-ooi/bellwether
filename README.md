@@ -135,7 +135,7 @@ Requirements: Node 22, pnpm 9, Foundry 1.5.1 (solc 0.8.30).
 pnpm install
 bash packages/contracts/setup-libs.sh                # forge-std 1.11.0 and OpenZeppelin 5.4.0 into lib/
 (cd packages/contracts && forge test)                # 283 passed, 51 fork tests skipped (4 Dec): unit, fuzz, invariant
-pnpm --filter @bellwether/keeper test                # likewise facilitator, seller, buyers, watchdog, ens, web, ffwd
+pnpm --filter @bellwether/keeper test                # likewise facilitator, seller, buyers, watchdog, ens, web, ffwd, uniswap, escrow
 bash packages/keeper/scripts/e2e-agents-fork.sh      # every agent on a fresh anvil fork of Arbitrum Sepolia
 ```
 

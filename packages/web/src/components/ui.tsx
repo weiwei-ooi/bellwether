@@ -128,13 +128,25 @@ export function EpochSkeleton({ label }: { label: string }) {
   );
 }
 
-export function ErrorBox({ error, onRetry, what = "the chain" }: { error: unknown; onRetry?: () => void; what?: string }) {
+/** A failed read. The rate-limit hint shows only with a Retry button: a bad link or a non-vault address is not fixed by
+ *  retrying, so those callers pass no onRetry (or hint={null}). */
+export function ErrorBox({
+  error,
+  onRetry,
+  what = "the chain",
+  hint = "Public RPCs rate-limit; a retry usually works.",
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  what?: string;
+  hint?: string | null;
+}) {
   const msg = error instanceof Error ? error.message.split("\n")[0] : String(error);
   return (
     <div role="alert" className="rounded-md border border-liable/50 bg-liable-soft p-4 text-sm">
       <p className="font-semibold text-liable-ink">Could not read {what}.</p>
       <p className="mt-1 break-words text-ink/80">{msg.slice(0, 300)}</p>
-      <p className="mt-1 text-muted">Public RPCs rate-limit; a retry usually works.</p>
+      {onRetry && hint && <p className="mt-1 text-muted">{hint}</p>}
       {onRetry && (
         <button type="button" onClick={onRetry} className="mt-3 rounded border border-line bg-surface px-3 py-1.5 font-medium hover:bg-sunken">
           Retry

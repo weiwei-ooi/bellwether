@@ -4,13 +4,20 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import { buyerReport, demoBuyers, type BuyerReport } from "@/lib/chain";
-import { AGENTS, epochHref, sellerHref, vaultLabel } from "@/lib/config";
+import { AGENTS, FFWD, epochHref, sellerHref, vaultLabel } from "@/lib/config";
 import { readSeller } from "@/lib/ens";
 import { isOwedRefund } from "@/lib/epochText";
 import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, convKey, formatEth } from "@/lib/uniswap";
 import { ErrorBox, LoadingBlock, TxLink, useAsync } from "./ui";
 import { ConversionLine } from "./Uniswap";
+
+/** The error for a lookup input that is not an address. An ENS name gets a hint: this page takes 0x addresses only. */
+export function lookupError(v: string): string {
+  return /\.eth$/i.test(v.trim())
+    ? "This lookup takes a 0x buyer address, not an ENS name. Paste the address. A seller's ENS name has its own page under Sellers."
+    : "That is not an address: 0x followed by 40 hex characters.";
+}
 
 export function BuyerLookup() {
   const id = useId();
@@ -33,7 +40,16 @@ export function BuyerLookup() {
 
   function lookup(v: string) {
     if (!isAddress(v, { strict: false })) {
-      setErr("That is not an address: 0x followed by 40 hex characters.");
+      setErr(lookupError(v));
+      // Clear the previous result and its ?address= so it is not read as the answer for what was just typed.
+      setAddr(null);
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.delete("address");
+        window.history.replaceState(null, "", u.toString());
+      } catch {
+        /* ignore */
+      }
       return;
     }
     setErr(null);
@@ -61,7 +77,8 @@ export function BuyerLookup() {
   return (
     <div className="max-w-3xl">
       <h1 className="font-serif text-3xl sm:text-4xl">Were you refunded?</h1>
-      <p className="mt-2 text-muted">Paste a buyer address. No wallet connection: this only reads the vaults&rsquo; public Refund events.</p>
+      <p className="mt-2 text-muted">Paste a buyer address. No wallet connection: this only reads the Kleros-court vaults&rsquo; public Refund events (the fast-forward demo vault is not
+        counted).</p>
       <form onSubmit={submit} className="mt-6" noValidate>
         <label htmlFor={`${id}-a`} className="block text-sm font-medium">
           Buyer address
@@ -71,7 +88,7 @@ export function BuyerLookup() {
             id={`${id}-a`}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="0x…"
+            placeholder="0x… (buyer wallet address)"
             spellCheck={false}
             autoComplete="off"
             aria-invalid={err ? true : undefined}
@@ -168,7 +185,23 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
       ) : r.purchases.length ? (
         <p className="font-serif text-2xl">No refunds for this address: its classes were found as promised or are not ruled yet.</p>
       ) : (
-        <p className="font-serif text-2xl">This address has not bought from a Bellwether vault.</p>
+        <>
+          <p className="font-serif text-2xl">This address has not bought from a Kleros-court Bellwether vault.</p>
+          <p className="mt-1 text-sm text-muted">
+            The fast-forward demo vault (a mock arbitrator, not Kleros) is left out of this lookup. Its refunds are listed on its epoch pages:{" "}
+            {FFWD.vaults.flatMap((v) =>
+              v.epochs.map((n, i) => (
+                <span key={`${v.address}-${n}`}>
+                  {i > 0 && ", "}
+                  <Link href={epochHref(v.address, n)} className="link">
+                    epoch {n}
+                  </Link>
+                </span>
+              )),
+            )}
+            .
+          </p>
+        </>
       )}
       {ens.data && (
         <p className="mt-2 text-sm">

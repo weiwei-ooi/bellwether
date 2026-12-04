@@ -2,6 +2,8 @@
 // Everything the dashboard shows comes through here, in the browser, at page load. Read-only: no wallet, no
 // signing, no transaction is ever built.
 import {
+  BaseError,
+  ContractFunctionZeroDataError,
   createPublicClient,
   fallback,
   getAddress,
@@ -72,7 +74,7 @@ export async function deployBlockOf(vault: Address): Promise<bigint> {
     const c = arbClient();
     let hi = await latestBlock();
     const code = await c.getCode({ address: vault, blockNumber: hi });
-    if (!code || code === "0x") throw new Error(`no contract at ${vault} on Arbitrum Sepolia`);
+    if (!code || code === "0x") throw new NotAVault(vault);
     let lo = 0n;
     while (lo < hi) {
       const mid = (lo + hi) / 2n;
@@ -272,6 +274,26 @@ export class EpochNotFound extends Error {
   }
 }
 
+/** No vault at this address (no contract code, or a contract that returns no data for the vault's getters): not a
+ *  read failure either, so the page says so instead of "retry". Never thrown for an RPC or network error. */
+export class NotAVault extends Error {
+  constructor(public readonly vault: Address) {
+    super(`There is no Bellwether vault at ${vault} on Arbitrum Sepolia`);
+    this.name = "NotAVault";
+  }
+}
+
+/** True for viem's "returned no data (0x)" error, which a call to an address without the function gives. */
+export const isZeroDataError = (e: unknown) => e instanceof BaseError && !!e.walk((x) => x instanceof ContractFunctionZeroDataError);
+
+/** The Close step's detail while the epoch is open: when anyone may close it (the seller can sooner, at k sales). */
+export function openEpochDetail(openedAt: number, epochDuration: number, now: number): string {
+  if (!openedAt) return "epoch still open";
+  const at = openedAt + epochDuration;
+  const when = new Date(at * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  return at * 1000 <= now ? `epoch still open; anyone could close it since ${when}, nobody has yet` : `epoch still open; anyone can close it from ${when}`;
+}
+
 // ---------------------------------------------------------------- vault list (home, seller)
 
 export type EpochSummary = EpochState & { vault: Address };
@@ -437,7 +459,9 @@ function uniqTx(ls: VLog[], label?: (l: VLog, i: number) => string): TxRef[] {
 }
 
 export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
-  const [info, state, logs] = await Promise.all([vaultInfo(vault), epochState(vault, n), vaultLogs(vault)]);
+  const [info, state, logs] = await Promise.all([vaultInfo(vault), epochState(vault, n), vaultLogs(vault)]).catch((e) => {
+    throw isZeroDataError(e) ? new NotAVault(vault) : e;
+  });
   if (n > info.currentEpoch) throw new EpochNotFound(n, info.currentEpoch);
 
   // Sales: the Sale events carry the tx hash; amounts and buyers are cross-checked by count with salesCount.
@@ -540,7 +564,7 @@ function buildTimeline(x: {
   const sales = ev("Sale");
   push("sales", "Sales", sales.length > 0, `${state.sales} sale${state.sales === 1 ? "" : "s"} paid into the vault (x402)`, sales.length ? [ref(sales[0], "first sale"), ...(sales.length > 1 ? [ref(sales[sales.length - 1], "last sale")] : [])] : [], state.openedAt || null);
   const closed = ev("EpochClosed")[0];
-  push("close", "Close", !!closed, closed ? "epoch closed; holdback starts" : "epoch still open", closed ? [ref(closed)] : [], state.closedAt || null);
+  push("close", "Close", !!closed, closed ? "epoch closed; holdback starts" : openEpochDetail(state.openedAt, x.info.epochDuration, Date.now()), closed ? [ref(closed)] : [], state.closedAt || null);
   const req = ev("RandomnessRequested");
   const ful = ev("RandomnessFulfilled");
   // The VRF step's time is when the word arrived (the fulfilment), not when it was requested.
@@ -588,7 +612,7 @@ function buildTimeline(x: {
     "ruled",
     failSafe ? "Fail-safe" : "Ruled",
     !!fin,
-    fin ? rulingDetail : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : x.court === "ffwd" ? "the Claude juror bot is reading the case files" : x.court === "external" ? "waiting for the vault's arbitrator" : courtProgress(x.ids, x.kleros),
+    fin ? rulingDetail : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : !filed.length ? "after the cases are filed" : x.court === "ffwd" ? "the Claude juror bot is reading the case files" : x.court === "external" ? "waiting for the vault's arbitrator" : courtProgress(x.ids, x.kleros),
     [...uniqTx(rulingLogs, () => "ruling"), ...(fin ? [ref(fin, finLabel)] : [])],
   );
   const dist = ev("Distributed")[0];
@@ -607,7 +631,7 @@ function buildTimeline(x: {
       : x.refundLogs.length
         ? `refunds being paid: ${x.refundLogs.length} of ${state.sales} sales so far`
         : "after the ruling",
-    x.refundLogs.length || dist ? uniqTx([...x.refundLogs, ...(dist ? [dist] : [])], (_l, i) => (i === 0 ? "refunds" : "")) : [],
+    x.refundLogs.length || dist ? uniqTx([...x.refundLogs, ...(dist ? [dist] : [])], (_l, i) => (i === 0 ? (paid.length ? "refunds" : "distribute") : "")) : [],
   );
   if (dist) steps[steps.length - 1].atBlock = dist.blockNumber;
   const rel = ev("Released")[0];
