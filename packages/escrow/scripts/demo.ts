@@ -111,14 +111,19 @@ const keeper = new EscrowKeeper({
   epochs: (e) => e === 0n,
 });
 // 3. close epoch 0 now (commit + close by the signer), then two buyers pay into epoch 1 before any time passes.
-await keeper.tick();
+// The keeper isolates step failures (escrow review R4) and reports them in `errors`; the acceptance gate wants none.
+const strict = (r: Awaited<ReturnType<typeof keeper.tick>>) => {
+  if (r.errors.length) throw new Error(`keeper tick errors: ${r.errors.join(" | ")}`);
+  return r;
+};
+strict(await keeper.tick());
 const phase2 = [await buy(nBuyers), await buy(nBuyers + 1)];
 
 // ---------------------------------------------------------------- 4. keeper drives epoch 0 (fork time warps)
 const epoch0 = () => Object.values(keeper.state.payments).filter((p) => p.epoch === "0");
 let warped = 0;
 for (let i = 0; i < 80 && !(epoch0().length === nBuyers && epoch0().every((p) => p.state !== "Held")); i++) {
-  const r = await keeper.tick();
+  const r = strict(await keeper.tick());
   if (r.steps.length === 0 && r.settled === 0) {
     await increaseTime(net, 600);
     warped += 600;

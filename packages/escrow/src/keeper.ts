@@ -5,9 +5,10 @@
 // 9102 (signer: commit, close early, disclose). It never sends from DEPLOYER or any exact-rail key, and writes only
 // the escrow state directory.
 import { decodeEventLog, getAddress, type Address, type Hex, type TransactionReceipt } from "viem";
+import { needsDisputeSync, unrecordedDisputes } from "../../keeper/src/disputes.js";
 import { nextStep, type Facts, type Step } from "../../keeper/src/plan.js";
 import { caseFileSource, committedOf, indexCommitted, indexEpoch, proofFor, type CommittedTree } from "../../keeper/src/store.js";
-import { buildCaseFile } from "../../ops/lib/flow.js";
+import { buildCaseFile, pickCaseFileLog } from "../../ops/lib/flow.js";
 import { NETWORKS } from "../../ops/lib/config.js";
 import type { EpochView, SaleView, SlotView } from "../../ops/lib/lifecycle.js";
 import { pin } from "../../ops/lib/pin.js";
@@ -57,8 +58,15 @@ export async function settleInChunks<T>(
       batchOk = false;
     }
     if (batchOk) {
-      out.sent.push({ items: c, tx: await io.sendBatch(c) });
-      continue;
+      // Escrow review R4: a send that fails (RPC error, receipt timeout, a front-run settle between simulate and
+      // send) never aborts settlement. The chunk falls back to entry by entry: each entry is simulated again, so
+      // one the failed batch did settle (mined, receipt lost) is skipped as already settled, never sent twice.
+      try {
+        out.sent.push({ items: c, tx: await io.sendBatch(c) });
+        continue;
+      } catch {
+        /* fall through to entry by entry */
+      }
     }
     for (const x of c) {
       try {
@@ -67,7 +75,11 @@ export async function settleInChunks<T>(
         out.skipped.push({ item: x, reason: revertReason(e) });
         continue;
       }
-      out.sent.push({ items: [x], tx: await io.sendOne(x) });
+      try {
+        out.sent.push({ items: [x], tx: await io.sendOne(x) });
+      } catch (e) {
+        out.skipped.push({ item: x, reason: `send failed: ${revertReason(e)}` });
+      }
     }
   }
   return out;
@@ -78,6 +90,21 @@ export function split(amount: bigint, liable: bigint, decided: bigint): { captur
   if (decided === 0n) throw new Error("decided = 0");
   const refund = (amount * liable) / decided;
   return { capture: amount - refund, refund };
+}
+
+/** The daemon loop (escrow review R4): a failed tick is logged and the loop goes on, as packages/keeper/src/main.ts. */
+export async function keeperLoop(o: { tick: () => Promise<string>; once: boolean; intervalMs: number; log?: (m: string) => void; sleep?: (ms: number) => Promise<void>; maxTicks?: number }) {
+  const log = o.log ?? console.log;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((res) => setTimeout(res, ms)));
+  for (let i = 0; o.maxTicks === undefined || i < o.maxTicks; i++) {
+    try {
+      log(await o.tick());
+    } catch (err) {
+      log(`[escrow-keeper] ${new Date().toISOString()} tick failed: ${revertReason(err)}`);
+    }
+    if (o.once) return;
+    await sleep(o.intervalMs);
+  }
 }
 
 // ---------------------------------------------------------------- state
@@ -172,18 +199,36 @@ export class EscrowKeeper {
 
   // ------------------------------------------------------------ one pass
 
-  /** One keeper pass: discover new payments, move every epoch as far as it can go now, settle, retry voids. */
-  async tick(): Promise<{ steps: string[]; settled: number; skipped: { hash: Hex; reason: string }[]; retried: number; alerts: string[] }> {
-    this.records = this.o.store.records();
+  /** One keeper pass: discover new payments, move every epoch as far as it can go now, settle, retry voids.
+   *  Escrow review R4: every part is fault-isolated, as the exact keeper (packages/keeper/src/keeper.ts tick): a
+   *  failing step of one epoch (or a failing scan) never stops the other epochs, settlement or the void retries. */
+  async tick(): Promise<{ steps: string[]; settled: number; skipped: { hash: Hex; reason: string }[]; retried: number; alerts: string[]; errors: string[] }> {
+    const errors: string[] = [];
+    const guard = async <T>(what: string, f: () => Promise<T>, fallback: T): Promise<T> => {
+      try {
+        return await f();
+      } catch (err) {
+        const msg = `${what}: ${revertReason(err)}`;
+        errors.push(msg);
+        this.log(`  ! ${msg}`);
+        return fallback;
+      }
+    };
+    try {
+      this.records = this.o.store.records();
+    } catch (err) {
+      errors.push(`seller store: ${(err as Error).message}`);
+      this.log(`  ! seller store read failed, using the previous ${this.records.length} record(s): ${(err as Error).message}`);
+    }
     const steps: string[] = [];
-    await this.scanPayments();
-    const cur = await this.read<bigint>("currentEpoch");
-    for (let e = 0n; e <= cur; e++) if (!this.o.epochs || this.o.epochs(e)) steps.push(...(await this.driveEpoch(e)));
-    const s = await this.settleReady();
-    const retried = await this.retryVoids();
-    const alerts = await this.alerts();
+    await guard("scan payments", () => this.scanPayments(), undefined);
+    const cur = await guard("currentEpoch", () => this.read<bigint>("currentEpoch"), -1n);
+    for (let e = 0n; e <= cur; e++) if (!this.o.epochs || this.o.epochs(e)) steps.push(...(await guard(`epoch ${e}`, () => this.driveEpoch(e), [] as string[])));
+    const s = await guard("settle", () => this.settleReady(), { settled: 0, skipped: [] as { hash: Hex; reason: string }[] });
+    const retried = await guard("retry voids", () => this.retryVoids(), 0);
+    const alerts = await guard("alerts", () => this.alerts(), this.state.alerts);
     this.save();
-    return { steps, settled: s.settled, skipped: s.skipped, retried, alerts };
+    return { steps, settled: s.settled, skipped: s.skipped, retried, alerts, errors };
   }
 
   // ------------------------------------------------------------ payments
@@ -271,10 +316,14 @@ export class EscrowKeeper {
         this.log(`  retryVoid ${p.hash.slice(0, 10)}: not yet (${revertReason(e)})`);
         continue;
       }
-      const r = await this.send(this.o.keeper, { ...this.O, functionName: "retryVoid", args: [fromJson(p.info)] }, "settle", `retryVoid ${p.hash.slice(0, 10)}`);
-      p.state = "Done";
-      p.retryTx = r.transactionHash;
-      n++;
+      try {
+        const r = await this.send(this.o.keeper, { ...this.O, functionName: "retryVoid", args: [fromJson(p.info)] }, "settle", `retryVoid ${p.hash.slice(0, 10)}`);
+        p.state = "Done";
+        p.retryTx = r.transactionHash;
+        n++;
+      } catch (e) {
+        this.log(`  retryVoid ${p.hash.slice(0, 10)}: send failed (${revertReason(e)}); retried next tick`);
+      }
     }
     return n;
   }
@@ -369,6 +418,13 @@ export class EscrowKeeper {
   async driveEpoch(e: bigint, maxSteps = 16): Promise<string[]> {
     const done: string[] = [];
     const rec = this.rec(e);
+    // Escrow review R1/R2 (the exact keeper's N2-M2): the vault's filed slots are the truth. Disputes filed by a
+    // third party (fileDisputes and replaceRefused are permissionless) or by a keeper tx whose receipt wait failed
+    // are recorded from the DisputeFiled logs before the court step, so they are followed to a ruling.
+    // R3 (W2-R6): then every recorded dispute without a Case file gets one (idempotent, per dispute).
+    const st = (await this.read<EpochView>("epochView", [e])).status;
+    if (st === 3 || st === 4) await this.recoverDisputes(e, rec);
+    if (st === 3) await this.caseFiles(e, rec);
     for (let i = 0; i < maxSteps; i++) {
       const { f, ep, ix } = await this.facts(e);
       const step: Step = nextStep(f);
@@ -433,12 +489,12 @@ export class EscrowKeeper {
         await this.ensureFees(BigInt(primary), rec, `file e${e}`);
         const r = await this.send(keeper, this.vcall("fileDisputes", [e]), "court", `fileDisputes e${e}`);
         this.tx(rec, "fileDisputes", r);
-        await this.recordFiled(e, r.transactionHash, rec);
+        await this.recordFiled(e, rec, r.transactionHash);
         await this.caseFiles(e, rec);
         return true;
       }
       case "court":
-        return this.court(e, rec);
+        return this.court(e, rec, ep, ix);
       case "expire":
         this.tx(rec, "expire", await this.send(keeper, this.vcall("expire", [e]), "court", `expire e${e}`));
         return true;
@@ -456,12 +512,18 @@ export class EscrowKeeper {
       if (sl.disclosed || sl.filed) continue;
       const r = ix.didx.bySale.get(sl.saleIndex);
       if (!r) continue;
-      const bytes = this.o.store.responseBytes(r);
-      const pinned = (rec.pins[sl.saleIndex] ??= await pin(new TextDecoder().decode(bytes), `response-${r.responseHash}.json`, { stub: this.o.stubPins }));
-      this.save();
-      const proof = proofFor(ix.didx, r);
-      this.tx(rec, `disclose slot ${i}`, await this.send(this.o.signer, this.vcall("disclose", [e, BigInt(i), r.responseHash, pinned.cid, r.receiptSig, proof]), "court", `disclose e${e} slot ${i}`));
-      n++;
+      // As the exact keeper (W2-R4): one slot's failure (pin endpoint, missing bytes) never stops the other slots.
+      try {
+        const bytes = this.o.store.responseBytes(r);
+        const pinned = (rec.pins[sl.saleIndex] ??= await pin(new TextDecoder().decode(bytes), `response-${r.responseHash}.json`, { stub: this.o.stubPins }));
+        this.save();
+        const proof = proofFor(ix.didx, r);
+        this.tx(rec, `disclose slot ${i}`, await this.send(this.o.signer, this.vcall("disclose", [e, BigInt(i), r.responseHash, pinned.cid, r.receiptSig, proof]), "court", `disclose e${e} slot ${i}`));
+        n++;
+      } catch (err) {
+        rec.lastError = `disclose slot ${i} (sale ${sl.saleIndex}) failed: ${revertReason(err)}`;
+        this.log(`  ! epoch ${e}: ${rec.lastError}`);
+      }
     }
     return n > 0;
   }
@@ -476,19 +538,82 @@ export class EscrowKeeper {
     this.tx(rec, "fundFees", await this.send(this.o.keeper, this.vcall("fundFees", [], topUp), "fees", `fundFees ${label}`));
   }
 
-  private async recordFiled(e: bigint, fileTx: Hex, rec: EpochRec) {
-    const [slots, sales] = await Promise.all([this.read<readonly SlotView[]>("slotsOf", [e]), this.read<readonly SaleView[]>("salesPage", [e, 0n, 10_000n])]);
-    slots.forEach((sl, i) => {
-      if (!sl.filed || rec.disputes.some((d) => d.slot === i)) return;
-      const s = sales[sl.saleIndex];
-      rec.disputes.push({ disputeId: sl.disputeId.toString(), slot: i, saleIndex: sl.saleIndex, buyer: s.buyer, nonce: s.nonce, fileTx });
+  /** Records every filed slot of epoch `e` the keeper has not recorded (the vault is the truth), each with the tx
+   *  that filed it from the vault's DisputeFiled logs; `fallbackTx` (the keeper's own filing tx) only when no log
+   *  is found for a slot. Returns how many were added. */
+  private async recordFiled(e: bigint, rec: EpochRec, fallbackTx?: Hex): Promise<number> {
+    const [slots, [primary], sales] = await Promise.all([
+      this.read<readonly SlotView[]>("slotsOf", [e]),
+      this.read<readonly [number, number, number]>("courts", [e]),
+      this.read<readonly SaleView[]>("salesPage", [e, 0n, 10_000n]),
+    ]);
+    if (!needsDisputeSync(slots, rec.disputes)) return 0;
+    const txs = await this.disputeFiledTxs(e, rec);
+    const add = unrecordedDisputes(slots, primary, sales, rec.disputes, (slot) => {
+      const tx = txs.get(slot) ?? fallbackTx;
+      if (!tx) throw new Error(`epoch ${e} slot ${slot}: filed on chain but no DisputeFiled log found`);
+      return tx;
     });
+    for (const x of add) {
+      rec.disputes.push({ disputeId: x.disputeId, slot: x.slot, saleIndex: x.saleIndex, buyer: x.buyer, nonce: x.nonce, fileTx: x.fileTx });
+      this.log(`  epoch ${e}: dispute #${x.disputeId} (slot ${x.slot}, sale ${x.saleIndex}) recorded, filed in ${x.fileTx}`);
+    }
     this.save();
+    return add.length;
+  }
+
+  /** R1/R2: filed slots the keeper missed (a third party filed, or the keeper's own receipt wait failed). */
+  private async recoverDisputes(e: bigint, rec: EpochRec) {
+    const n = await this.recordFiled(e, rec);
+    if (n) this.log(`  epoch ${e}: recovered ${n} dispute(s) filed outside the keeper's record from DisputeFiled logs`);
+  }
+
+  /** slot -> tx of the vault's DisputeFiled(epoch e) logs, from the vault's deploy block (a dispute cannot be filed
+   *  before its sample is drawn; the drawSample tx, when the keeper sent it, narrows the range). */
+  private async disputeFiledTxs(e: bigint, rec: EpochRec): Promise<Map<number, Hex>> {
+    let from = BigInt(this.o.d.deployBlock);
+    const sampleTx = rec.txs.find((t) => t.what === "drawSample")?.tx;
+    if (sampleTx) {
+      try {
+        from = (await this.pub.getTransactionReceipt({ hash: sampleTx })).blockNumber;
+      } catch {
+        /* fall back to the deploy block */
+      }
+    }
+    const latest = await this.pub.getBlockNumber({ cacheTime: 0 }); // never a cached (stale) head: a log just mined must be found
+    const out = new Map<number, Hex>();
+    for (let b = from; b <= latest; b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      const logs = await this.pub.getContractEvents({ ...this.V, eventName: "DisputeFiled", args: { epoch: e }, fromBlock: b, toBlock: to } as never);
+      for (const l of logs as unknown as { args: { epoch: bigint; slot: bigint }; transactionHash: Hex }[]) if (l.args.epoch === e) out.set(Number(l.args.slot), l.transactionHash);
+    }
+    return out;
+  }
+
+  /** W2-R6 for the escrow keeper key: the tx of a "Case file" this key already submitted for `disputeId` since the
+   *  block of its filing tx, or null. A submission that was mined but whose receipt wait failed is not sent twice. */
+  private async findCaseFile(disputeId: string, fileTx: Hex): Promise<Hex | null> {
+    let from = BigInt(this.o.d.deployBlock);
+    try {
+      from = (await this.pub.getTransactionReceipt({ hash: fileTx })).blockNumber;
+    } catch {
+      /* fall back to the deploy block */
+    }
+    const party = this.o.keeper.address;
+    const latest = await this.pub.getBlockNumber({ cacheTime: 0 }); // never a cached (stale) head (a Case file mined a moment ago)
+    for (let b = from; b <= latest; b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      const logs = await this.pub.getContractEvents({ address: EVIDENCE_MODULE, abi: evidenceAbi, eventName: "Evidence", args: { _externalDisputeID: BigInt(disputeId), _party: party }, fromBlock: b, toBlock: to });
+      const hit = pickCaseFileLog(logs as never, party);
+      if (hit) return hit;
+    }
+    return null;
   }
 
   /** One "Case file" per filed dispute (built with ops/lib/flow buildCaseFile against the escrow vault, the same
    *  CaseData), submitted from the escrow keeper key. An undisclosed slot gets no Case file. */
   private async caseFiles(e: bigint, rec: EpochRec) {
+    if (!rec.disputes.some((d) => !d.evidenceTx && !d.evidenceNote)) return;
     const slots = await this.read<readonly SlotView[]>("slotsOf", [e]);
     const c = await this.consts();
     const opsNet = { ...NETWORKS[this.o.net.name], rpcUrl: this.o.net.rpcUrl };
@@ -500,20 +625,36 @@ export class EscrowKeeper {
         d.evidenceNote = "not disclosed: no Case file (the policy counts it as not as promised)";
         continue;
       }
-      const pinned = rec.pins[d.saleIndex] ?? { cid: sl.responseCid, stub: false };
-      const src = caseFileSource(this.o.store, this.o.pool, r, { cid: sl.responseCid, stub: pinned.stub });
-      const { json } = await buildCaseFile(opsNet, { vault: this.o.d.vault, sellerName: c.sellerName, epoch: e, saleIndex: d.saleIndex, src });
-      const tr = await this.send(this.o.keeper, { address: EVIDENCE_MODULE, abi: evidenceAbi, functionName: "submitEvidence", args: [BigInt(d.disputeId), json] }, "evidence", `Case file #${d.disputeId}`);
-      d.evidenceTx = tr.transactionHash;
-      this.tx(rec, `evidence #${d.disputeId}`, tr);
+      // R3: one dispute's failure (RPC, receipt timeout, a source read) never stops the others; retried next tick.
+      try {
+        const prior = await this.findCaseFile(d.disputeId, d.fileTx);
+        if (prior) {
+          d.evidenceTx = prior;
+          this.log(`  Case file #${d.disputeId} already on chain: ${prior}`);
+          this.save();
+          continue;
+        }
+        const pinned = rec.pins[d.saleIndex]?.cid === sl.responseCid ? rec.pins[d.saleIndex] : { cid: sl.responseCid, stub: false };
+        const src = caseFileSource(this.o.store, this.o.pool, r, { cid: sl.responseCid, stub: pinned.stub });
+        const { json } = await buildCaseFile(opsNet, { vault: this.o.d.vault, sellerName: c.sellerName, epoch: e, saleIndex: d.saleIndex, src });
+        const tr = await this.send(this.o.keeper, { address: EVIDENCE_MODULE, abi: evidenceAbi, functionName: "submitEvidence", args: [BigInt(d.disputeId), json] }, "evidence", `Case file #${d.disputeId}`);
+        d.evidenceTx = tr.transactionHash;
+        this.tx(rec, `evidence #${d.disputeId}`, tr);
+      } catch (err) {
+        rec.lastError = `Case file #${d.disputeId} failed: ${revertReason(err)}`;
+        this.log(`  ! epoch ${e}: ${rec.lastError} (retried next tick)`);
+      }
       this.save();
     }
   }
 
   /** InCourt: rulings (fork: impersonated KlerosCore; live: passPeriod/executeRuling when due), spares for
    *  refused cases, finalize when every primary has a final ruling. Returns whether anything changed. */
-  private async court(e: bigint, rec: EpochRec): Promise<boolean> {
+  private async court(e: bigint, rec: EpochRec, ep: EpochView, ix: Awaited<ReturnType<EscrowKeeper["index"]>>): Promise<boolean> {
     let changed = false;
+    // R1/R2 again, in case a dispute was filed between the start of the tick and now; then its Case file (R3).
+    await this.recoverDisputes(e, rec);
+    await this.caseFiles(e, rec);
     const slots = await this.read<readonly SlotView[]>("slotsOf", [e]);
     for (const d of rec.disputes) {
       const [, , , ruled, ruling] = await this.read<readonly [bigint, number, boolean, boolean, number]>("disputes", [BigInt(d.disputeId)]);
@@ -533,6 +674,9 @@ export class EscrowKeeper {
       }
       changed = (await this.followKleros(BigInt(d.disputeId), rec)) || changed;
     }
+    // W2-R4 (as the exact keeper): spares not disclosed before filing are disclosed while InCourt (best effort, per
+    // slot), so a spare filed by replaceRefused carries its response and gets a Case file.
+    if (ix.didx.root !== null && ix.didx.root.toLowerCase() === ep.responseRoot.toLowerCase()) changed = (await this.disclose(e, ep, ix, rec)) || changed;
     // A refused primary (ruling 0) with a spare left: replace it (pays one more arbitration cost).
     const [primary, m, nextSpare] = await this.read<readonly [number, number, number]>("courts", [e]);
     if (nextSpare < m) {
@@ -545,7 +689,7 @@ export class EscrowKeeper {
           await this.ensureFees(1n, rec, `spare e${e}`);
           const r = await this.send(this.o.keeper, this.vcall("replaceRefused", [e, BigInt(p)]), "court", `replaceRefused e${e} slot ${p}`);
           this.tx(rec, `replaceRefused slot ${p}`, r);
-          await this.recordFiled(e, r.transactionHash, rec);
+          await this.recordFiled(e, rec, r.transactionHash);
           await this.caseFiles(e, rec);
           return true;
         }
@@ -618,13 +762,14 @@ export async function main(argv = process.argv) {
     maxTopUpWei: BigInt(arg("max-topup-wei", argv) ?? "3300000000000000"),
     closeEarly: argv.includes("--close-early"),
   });
-  const interval = Number(arg("interval", argv) ?? 60) * 1000;
-  for (;;) {
-    const r = await k.tick();
-    console.log(`[escrow-keeper] ${new Date().toISOString()} steps ${r.steps.join(", ") || "-"}; settled ${r.settled}; retried voids ${r.retried}; skipped ${r.skipped.length}; alerts ${r.alerts.length}`);
-    if (argv.includes("--once")) return;
-    await new Promise((res) => setTimeout(res, interval));
-  }
+  await keeperLoop({
+    once: argv.includes("--once"),
+    intervalMs: Number(arg("interval", argv) ?? 60) * 1000,
+    tick: async () => {
+      const r = await k.tick();
+      return `[escrow-keeper] ${new Date().toISOString()} steps ${r.steps.join(", ") || "-"}; settled ${r.settled}; retried voids ${r.retried}; skipped ${r.skipped.length}; alerts ${r.alerts.length}; errors ${r.errors.length}${r.errors.length ? ` (${r.errors.join(" | ")})` : ""}`;
+    },
+  });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) void main();

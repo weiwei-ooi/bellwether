@@ -58,7 +58,43 @@ code path to `charge`, `refund` or any token transfer.
 | E6 | Info | `settleBatch` reverts as a whole on one bad entry. | Keeper simulates each chunk of 40 and retries entry by entry, never sending a reverting entry (vitest) |
 | E7 | Info | Keeper joins `EscrowSale` (operator) with the escrow's `PaymentAuthorized` from the same receipt, and re-derives the payment hash and operator before trusting a PaymentInfo. | Tested with forged logs (vitest) |
 | E8 | Info | Fork-only helpers (VRF word, KlerosCore rulings, impersonation, USDC balance writes) throw on a non-fork network; live scripts refuse without `ESCROW_LIVE=go`. | In code |
-| E9 | Info | Case files are submitted from the escrow keeper key (HD 9100), not `DEPLOYER`, so the exact-rail keeper's "Case file already on chain" lookup (by the deployer as party) is not shared. | Escrow keeper records `evidenceTx` in its own state before moving on |
+| E9 | Info | Case files are submitted from the escrow keeper key (HD 9100), not `DEPLOYER`, so the exact-rail keeper's "Case file already on chain" lookup (by the deployer as party) is not shared. | Escrow keeper records `evidenceTx` in its own state and, since R3, looks up its own key's "Case file" Evidence log before sending |
+
+## 3b. Keeper robustness review (4 Dec): R1 to R4
+
+Four findings from a second review of `packages/escrow/src/keeper.ts`, each reproduced on an anvil fork by the
+reviewer (PoCs under `/tmp/claude-0/escrow-review/`) and confirmed here by reading the code: the escrow keeper had
+reused the exact keeper's state machine (`plan.ts`) but not its recovery paths (N2-M2, W2-R6, W2-R4) or its
+per-epoch and per-tick error handling. All four only hurt the honest seller or the jurors (the buyers are refunded
+in full in every failure mode), and all four are fixed in the escrow keeper only. No contract, no exact-rail file
+and nothing class D runs was changed.
+
+| # | Severity | Finding | Status and fix | Regression test |
+|---|---|---|---|---|
+| R1 | Medium | `fileDisputes` and `replaceRefused` are permissionless. If anyone else files first (a buyer who wants a full refund pays only gas, the fee pool pays Kleros), the keeper never adds those disputes to `rec.disputes`: `court()` follows an empty list, no Case file is submitted, no ruling is followed, and after `COURT_TIMEOUT` the keeper itself calls `expire`, which rules the epoch 1/1. The honest seller captured 0 of 0.08 USDC in the PoC. | **Confirmed, fixed.** `driveEpoch` and `court()` now call `recoverDisputes` for every InCourt or Ruled epoch: `needsDisputeSync` / `unrecordedDisputes` (imported read-only from `packages/keeper/src/disputes.ts`, the N2-M2 helpers) compare the vault's `slotsOf` with the record, and each missing slot is added with its filing tx from the vault's `DisputeFiled(epoch)` logs (100k-block chunks from the keeper's `drawSample` tx, else the deploy block). The Case-file catch-up (R3) then covers them. | `test/keeper.fork.test.ts` "R1": a buyer's `fileDisputes` front-runs the keeper's; the keeper records all filed disputes (filing tx = the buyer's), submits exactly one Case file each, follows the fork rulings, finalizes r = 0 and the seller captures every sale in full. |
+| R2 | Medium | Same gap when the keeper's own `fileDisputes` is mined but `send` throws afterwards (180 s receipt timeout, RPC error, restart): `recordFiled` never runs, the honest epoch expires 1/1. | **Confirmed, fixed** by the same recovery; `recordFiled` now takes each slot's filing tx from the `DisputeFiled` logs (the keeper's own tx is only a fallback). | "R2": the `fileDisputes` tx is mined, then the sender throws; next tick the disputes are recovered and the epoch ends r = 0 with the seller paid in full. |
+| R3 | Medium | `caseFiles()` ran only right after the keeper's own file or replace, and one failing `submitEvidence` aborted the loop: that dispute and every later one never got a Case file, so jurors judged without the cited source. The W2-R4 InCourt disclosure of spares was also missing. | **Confirmed, fixed.** `caseFiles` runs on every tick for an InCourt epoch (start of `driveEpoch` and of `court()`), is idempotent (skips entries with `evidenceTx` / `evidenceNote`), catches errors per dispute (logged in `lastError`, retried next tick), and before sending looks up a "Case file" Evidence log from the escrow keeper key for that dispute since its filing block (`pickCaseFileLog`, as W2-R6), so a submission that was mined but whose receipt was lost is recorded, not sent twice. `court()` now discloses undisclosed, unfiled spares while InCourt (best effort, per slot), and `disclose` catches per slot as the exact keeper does. | "R3": the first Case file fails before sending and a later one is mined with its receipt lost; at the end every dispute has exactly one Case file on chain (Evidence events = filed disputes) and the epoch settles r = 0. |
+| R4 | Medium | One failing step in any epoch threw out of `tick()` before `settleReady` / `retryVoids`, so ready payments of other epochs stayed Held; and `main()` had no try/catch, so the daemon died on its first failed tick. A daemon down past `authorizationExpiry` turns a capture into a full void. | **Confirmed, fixed.** `tick()` guards the store read, the payment scan, each epoch's `driveEpoch`, settlement, void retries and alerts separately, and returns the messages in a new `errors` field. `settleInChunks` no longer throws on a send failure: a failed batch send falls back to entry by entry (each re-simulated, so an entry the lost batch did settle is skipped as already settled, never resent), and a failed single send is reported as skipped and retried next tick. `retryVoids` catches per entry. `main()` runs the new `keeperLoop`, which logs `tick failed: ...` and keeps looping, as `packages/keeper/src/main.ts`. `scripts/demo.ts` (the e2e acceptance gate) fails on any tick error, so the gate stays strict. | "R4" (fork): an injected failure on epoch 1's first step leaves epoch 0's 4 payments settled (`Done`) in the same tick, with the error in `errors`. `test/keeper.test.ts`: batch-send failure falls back without resending, single-send failure is skipped and the rest go out, `keeperLoop` survives a failed tick and `--once` does not throw. |
+
+Fork suite: `ESCROW_FORK_TESTS=1 ESCROW_FORK_RPC_URL=http://127.0.0.1:<anvil port> npx vitest run
+test/keeper.fork.test.ts` (skipped without those variables, so the default `pnpm test` stays offline; it aligns
+`Date` to the fork's block time before each purchase because the court warps the fork by days).
+
+Checks after the fixes (4 Dec, about 09:00-09:40 UTC, anvil 1.5.1 fork of Arbitrum Sepolia, no real-network tx):
+
+- Fork suite: 4 of 4 pass, twice in a row on one fork. Against the previous `keeper.ts` (swapped in, then
+  restored) all 4 fail: R1 and R2 stay `InCourt` (no dispute followed), R3 never reaches the second Case file
+  (the loop aborted), R4's `tick()` throws `INJECTED ... commitResponses e1` before settling epoch 0.
+- The R3 test also caught a bug in the first version of the fix: the Evidence and `DisputeFiled` lookups used
+  viem's cached `getBlockNumber()` as the end of the range, which can lag the head by a polling interval, so a
+  Case file mined a moment earlier was missed and sent again. Both lookups now read the head with `cacheTime: 0`.
+- `scripts/e2e-fork.sh` (fresh fork, 8 buyers over HTTP x402, court, settleBatch, reclaim): all checks passed,
+  r = 2/3, now with the demo failing on any keeper tick error.
+- `packages/escrow` vitest: 65 passed, 4 skipped (the fork suite); `tsc --noEmit` clean. keeper 40, facilitator
+  13, seller 28 (+1 skipped), buyers 13 (+1 skipped): unchanged and green.
+
+Residual: a dispute recorded after its court period already moved on still gets a Case file late (Kleros accepts
+evidence until the ruling); on the fork the simulated rulings are applied in the same tick as the recovery.
 
 ## 4. Isolation from class D
 
