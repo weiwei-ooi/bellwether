@@ -10,7 +10,7 @@ import { getAddress, type Account, type Address } from "viem";
 import { arg, assertRpcMatches, flag, loadDeployments, networkFromArgs, NETWORKS, type ClassName, type NetworkName } from "../lib/config.js";
 import { clients, fmtEth, send, vaultAbi, vrfAbi } from "../lib/chain.js";
 import { account } from "../lib/keys.js";
-import { planHardening, type HardenState } from "../lib/harden.js";
+import { closeEmptyEpochPrecheck, closeEmptyEpochResult, planHardening, type HardenState } from "../lib/harden.js";
 import { getSubscription } from "../lib/vrf.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -85,11 +85,31 @@ if (!doSend) {
   console.log("dry run: nothing sent (add --send)");
   process.exit(0);
 }
+const failures: string[] = [];
 for (const a of plan.actions) {
   if (a.do === "removeConsumer" || a.do === "addConsumer")
     await send(net, sender, { address: net.vrfCoordinator, abi: vrfAbi, functionName: a.do, args: [subId, a.address] }, "harden", `${a.do} ${a.vault}`);
   else if (a.do === "withdrawFees") await send(net, sender, { address: a.address, abi: vaultAbi, functionName: "withdrawFees", args: [deployerAddr, a.amount] }, "harden", `withdrawFees ${a.vault} ${fmtEth(a.amount)}`);
-  else await send(net, sender, { address: a.address, abi: vaultAbi, functionName: "closeEpoch" }, "harden", `closeEpoch ${a.vault} epoch ${a.epoch} (empty)`);
+  else {
+    // Audit round 2: closeEpoch() closes whatever epoch is current and does not check sales. Re-read right before
+    // sending (the plan's read is seconds old), and check the result: the epoch must end Settled and empty.
+    const read = (functionName: string, args: unknown[] = []) => pub.readContract({ address: a.address, abi: vaultAbi, functionName, args } as never) as Promise<any>;
+    const cur = (await read("currentEpoch")) as bigint;
+    const [epNow, salesNow] = await Promise.all([read("epochView", [a.epoch]), read("salesCount", [a.epoch])]);
+    const refuse = closeEmptyEpochPrecheck(a.epoch, { currentEpoch: cur, sales: salesNow as bigint, status: Number(epNow.status) });
+    if (refuse) {
+      failures.push(`closeEpoch ${a.vault}: ${refuse}`);
+      console.log(`  REFUSED closeEpoch ${a.vault}: ${refuse}`);
+      continue;
+    }
+    await send(net, sender, { address: a.address, abi: vaultAbi, functionName: "closeEpoch" }, "harden", `closeEpoch ${a.vault} epoch ${a.epoch} (checked empty just before sending)`);
+    const [epAfter, salesAfter] = await Promise.all([read("epochView", [a.epoch]), read("salesCount", [a.epoch])]);
+    const bad = closeEmptyEpochResult(a.epoch, { status: Number(epAfter.status), sales: salesAfter as bigint });
+    if (bad) {
+      failures.push(`closeEpoch ${a.vault}: ${bad}`);
+      console.log(`  !!! ${bad}`);
+    } else console.log(`  ${a.vault} epoch ${a.epoch}: Settled, 0 sales (checked after the close)`);
+  }
 }
 const after = await readState();
 print(after, "after");
@@ -98,4 +118,11 @@ if (!restore) {
   if (left.length) throw new Error(`still consumers: ${left.map((v) => v.name).join(", ")}`);
   if (flag("close-empty-epoch") && after.current.epoch !== state.current.epoch)
     console.log(`  class D now runs on ${classVault} epoch ${after.current.epoch}: use --epoch ${after.current.epoch} and the keeper's --close-early (runbook 3b)`);
+  if (flag("close-empty-epoch") && after.current.epoch !== state.current.epoch && after.current.sales > 0n)
+    console.log(`  WARNING: ${classVault} epoch ${after.current.epoch} already holds ${after.current.sales} sale(s) that are not class D's: the keeper will hold it as foreign sales; check with verify-epoch and ask Wei Wei`);
+}
+if (failures.length) {
+  console.log(`FAILED (${failures.length}):`);
+  for (const f of failures) console.log(`  ${f}`);
+  process.exit(1);
 }

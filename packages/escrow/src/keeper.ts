@@ -7,7 +7,8 @@
 import { decodeEventLog, getAddress, type Address, type Hex, type TransactionReceipt } from "viem";
 import { needsDisputeSync, unrecordedDisputes } from "../../keeper/src/disputes.js";
 import { nextStep, type Facts, type Step } from "../../keeper/src/plan.js";
-import { caseFileSource, committedOf, indexCommitted, indexEpoch, proofFor, type CommittedTree } from "../../keeper/src/store.js";
+import { caseFileSource, committedFor, committedOf, indexCommitted, indexEpoch, proofFor, recordCommit, type CommittedTree } from "../../keeper/src/store.js";
+import { DEFAULT_DEFENCE_CAP_WEI, disputeKitAbi, planAppealDefence, readAppealState } from "../../ops/lib/appeal.js";
 import { buildCaseFile, pickCaseFileLog } from "../../ops/lib/flow.js";
 import { NETWORKS } from "../../ops/lib/config.js";
 import type { EpochView, SaleView, SlotView } from "../../ops/lib/lifecycle.js";
@@ -110,9 +111,29 @@ export async function keeperLoop(o: { tick: () => Promise<string>; once: boolean
 // ---------------------------------------------------------------- state
 
 export type KnownPayment = { hash: Hex; epoch: string; index: string; payer: Address; info: PaymentInfoJson; authorizeTx: Hex; state: (typeof PAY_STATE)[number]; settleTx?: Hex; captured?: string; voided?: string; voidOk?: boolean; retryTx?: Hex };
-export type FiledDispute = { disputeId: string; slot: number; saleIndex: number; buyer: Address; nonce: Hex; fileTx: Hex; evidenceTx?: Hex; evidenceNote?: string; ruling?: number; ruledBy?: "kleros" | "fork-simulated" };
+export type FiledDispute = {
+  disputeId: string;
+  slot: number;
+  saleIndex: number;
+  buyer: Address;
+  nonce: Hex;
+  fileTx: Hex;
+  evidenceTx?: Hex;
+  evidenceNote?: string;
+  ruling?: number;
+  ruledBy?: "kleros" | "fork-simulated";
+  /** Audit round 2 (appeal override): defence txs sent, and whether the executed ruling was an override. */
+  appealDefence?: { tx: Hex; value: string; choice: string }[];
+  overridden?: boolean;
+};
 export type EpochRec = {
   committed?: CommittedTree;
+  /** Audit round 2 (final-audit F4, ported): every tree sent, one per root, so the on-chain root always has its tree. */
+  committedTrees?: CommittedTree[];
+  /** Audit round 2: vault sale indices of an Open epoch that no seller-store record covers (cannot be disclosed). */
+  foreign?: number[];
+  /** Audit round 2: appeal-override alerts. */
+  appealAlerts?: string[];
   pins: Record<number, { cid: string; stub: boolean }>;
   disputes: FiledDispute[];
   txs: { what: string; tx: Hex }[];
@@ -147,6 +168,11 @@ export type EscrowKeeperOpts = {
   statePath?: string;
   /** Only drive these epochs through the court (default: all). Settlement always covers every ready payment. */
   epochs?: (e: bigint) => boolean;
+  /** Audit round 2 (F21 ported): close an Open epoch even though some of its sales are in no seller-store record
+   *  (--allow-foreign). Default false: such an epoch is held and logged, as the exact keeper does. */
+  allowForeign?: boolean;
+  /** Audit round 2: cap on one appeal defence (wei); 0 disables the defence (alerts stay). */
+  appealDefenceCapWei?: bigint;
 };
 
 const empty = (): EpochRec => ({ pins: {}, disputes: [], txs: [] });
@@ -261,8 +287,12 @@ export class EscrowKeeper {
   async settleReady(): Promise<{ settled: number; skipped: { hash: Hex; reason: string }[] }> {
     const ready: KnownPayment[] = [];
     for (const p of Object.values(this.state.payments)) {
-      if (p.state === "Done") continue;
+      if (p.state === "Done" && p.settleTx) continue;
       p.state = await this.payState(p.hash);
+      // Audit round 2: settled by someone else (settle is permissionless), or by the keeper's own batch whose
+      // receipt was lost: take the settlement facts from the operator's EscrowSettled log.
+      if ((p.state === "Done" || p.state === "VoidPending") && !p.settleTx)
+        await this.recoverSettlement(p).catch((err) => this.log(`  ! payment ${p.hash.slice(0, 10)}: ${revertReason(err)} (retried next tick)`));
       if (p.state !== "Held") continue;
       const [, , ok] = await this.readOp<readonly [bigint, bigint, boolean]>("preview", [fromJson(p.info)]);
       if (ok) ready.push(p);
@@ -299,8 +329,51 @@ export class EscrowKeeper {
       }
     }
     for (const k of res.skipped) this.log(`  settle ${k.item.hash}: skipped (${k.reason})`);
+    // Audit round 2: an entry skipped as already settled (a lost batch receipt, a front-run settle) is recorded now.
+    for (const k of res.skipped) {
+      try {
+        const st = await this.payState(k.item.hash);
+        if (st !== "Held" && !k.item.settleTx) {
+          k.item.state = st;
+          await this.recoverSettlement(k.item);
+        }
+      } catch (err) {
+        this.log(`  settle ${k.item.hash}: recovery failed, retried next tick (${revertReason(err)})`);
+      }
+    }
     this.save();
     return { settled: res.sent.reduce((a, s) => a + s.items.length, 0), skipped: res.skipped.map((k) => ({ hash: k.item.hash, reason: k.reason })) };
+  }
+
+  /** Audit round 2: fills settleTx, captured, voided and voidOk of a payment that is no longer Held from the
+   *  operator's EscrowSettled log (and retryTx from VoidRetried), scanning from the authorize block. Throws when no
+   *  log is found (retried next tick). */
+  async recoverSettlement(p: KnownPayment): Promise<void> {
+    let from = BigInt(this.o.d.deployBlock);
+    try {
+      from = (await this.pub.getTransactionReceipt({ hash: p.authorizeTx })).blockNumber;
+    } catch {
+      /* fall back to the deploy block */
+    }
+    const latest = await this.pub.getBlockNumber({ cacheTime: 0 });
+    let settled: { args: { captured: bigint; voided: bigint; voidOk: boolean }; transactionHash: Hex } | undefined;
+    let retried: Hex | undefined;
+    for (let b = from; b <= latest && !(settled && retried); b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      if (!settled) {
+        const logs = (await this.pub.getContractEvents({ ...this.O, eventName: "EscrowSettled", args: { paymentHash: p.hash }, fromBlock: b, toBlock: to } as never)) as unknown as { args: { paymentHash: Hex; captured: bigint; voided: bigint; voidOk: boolean }; transactionHash: Hex }[];
+        settled = logs.find((l) => l.args.paymentHash.toLowerCase() === p.hash.toLowerCase());
+      }
+      if (!retried) {
+        const logs = (await this.pub.getContractEvents({ ...this.O, eventName: "VoidRetried", args: { paymentHash: p.hash }, fromBlock: b, toBlock: to } as never)) as unknown as { args: { paymentHash: Hex }; transactionHash: Hex }[];
+        retried = logs.find((l) => l.args.paymentHash.toLowerCase() === p.hash.toLowerCase())?.transactionHash;
+      }
+    }
+    if (!settled) throw new Error(`payment ${p.hash} is ${p.state} on the operator but no EscrowSettled log was found`);
+    Object.assign(p, { settleTx: settled.transactionHash, captured: settled.args.captured.toString(), voided: settled.args.voided.toString(), voidOk: settled.args.voidOk, ...(retried ? { retryTx: retried } : {}) });
+    const rec = this.rec(BigInt(p.epoch));
+    if (!rec.txs.some((t) => t.tx === settled!.transactionHash && t.what === `settle ${p.hash.slice(0, 10)}`)) rec.txs.push({ what: `settle ${p.hash.slice(0, 10)} (recovered from EscrowSettled)`, tx: settled.transactionHash });
+    this.log(`  payment ${p.hash.slice(0, 10)}: settled outside this keeper's record in ${settled.transactionHash} (captured ${settled.args.captured}, voided ${settled.args.voided}); recorded`);
   }
 
   /** retryVoid for every VoidPending payment whose void would now succeed (e.g. the buyer was un-blacklisted). */
@@ -309,7 +382,11 @@ export class EscrowKeeper {
     for (const p of Object.values(this.state.payments)) {
       if (p.state !== "VoidPending") continue;
       p.state = await this.payState(p.hash);
-      if (p.state !== "VoidPending") continue;
+      if (!p.settleTx) await this.recoverSettlement(p).catch((err) => this.log(`  ! payment ${p.hash.slice(0, 10)}: ${revertReason(err)} (retried next tick)`));
+      if (p.state !== "VoidPending") {
+        if (p.state === "Done" && !p.retryTx) await this.recoverSettlement(p).catch(() => undefined); // someone else's retryVoid
+        continue;
+      }
       try {
         await this.pub.simulateContract({ ...this.O, functionName: "retryVoid", args: [fromJson(p.info)], account: this.o.keeper } as never);
       } catch (e) {
@@ -347,8 +424,11 @@ export class EscrowKeeper {
   // ------------------------------------------------------------ court
 
   private constsP?: Promise<{ k: number; epochDuration: bigint; disclosureWindow: bigint; commitGrace: bigint; vrfRetryAfter: bigint; courtTimeout: bigint; vrfTimeout: bigint; auditBps: number; sellerName: string }>;
+  /** The vault's constants, read once. Audit round 2: a read that fails is NOT cached (a rejected promise kept in
+   *  constsP stalled every epoch until a restart); the next call reads again. */
   private consts() {
-    this.constsP ??= (async () => {
+    if (this.constsP) return this.constsP;
+    const p = (async () => {
       const [k, epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, auditBps, sellerName] = await Promise.all([
         this.read<number>("k"),
         this.read<bigint>("epochDuration"),
@@ -362,15 +442,22 @@ export class EscrowKeeper {
       ]);
       return { k: Number(k), epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, auditBps: Number(auditBps), sellerName };
     })();
-    return this.constsP;
+    this.constsP = p;
+    p.catch(() => {
+      if (this.constsP === p) this.constsP = undefined;
+    });
+    return p;
   }
 
   private async index(e: bigint, ep: EpochView) {
     const sales = await this.read<readonly SaleView[]>("salesPage", [e, 0n, 10_000n]);
     const idx = indexEpoch(this.records, this.o.d.vault, e, sales);
     const rec = this.rec(e);
-    // W2-R3 (as the exact keeper): disclose against the tree that was committed, not a recomputation.
-    const didx = rec.committed && rec.committed.root.toLowerCase() === ep.responseRoot.toLowerCase() ? indexCommitted(rec.committed, this.records, this.o.d.vault, sales) : idx;
+    // W2-R3 (as the exact keeper): disclose against the tree that was committed, not a recomputation. Audit round 2
+    // (F4 ported): the tree whose root is the one ON CHAIN, among every tree sent; a re-commit that never landed
+    // does not lose the committed one.
+    const saved = committedFor(rec, ep.responseRoot);
+    const didx = saved ? indexCommitted(saved, this.records, this.o.d.vault, sales) : idx;
     return { sales, idx, didx };
   }
 
@@ -410,7 +497,17 @@ export class EscrowKeeper {
       simulateVrf: !!this.o.forkWord && this.o.net.isFork,
       fileForeign: false,
       auditBps: c.auditBps,
+      // Audit round 2 (F21/F25 ported): sales no seller-store record covers cannot be disclosed; plan.ts holds an
+      // Open epoch that has any (unless --allow-foreign) and counts only store-backed sales toward --min-sales.
+      foreignSales: ix.idx.missing.length,
+      allowForeign: !!this.o.allowForeign,
     };
+    const rec = this.rec(e);
+    if (ep.status === 1 && ix.idx.missing.length) {
+      if (rec.foreign?.join(",") !== ix.idx.missing.join(","))
+        this.log(`  epoch ${e}: ${ix.idx.missing.length} vault sale(s) not in the seller store (cannot be disclosed): sale index ${ix.idx.missing.join(", ")}${this.o.allowForeign ? " (--allow-foreign: closing anyway; the epoch is contaminated)" : "; not closing (--allow-foreign overrides)"}`);
+      rec.foreign = ix.idx.missing;
+    } else if (ep.status === 1) rec.foreign = undefined;
     return { f, ep, ix };
   }
 
@@ -458,7 +555,7 @@ export class EscrowKeeper {
       case "commit": {
         const c = committedOf(ix.idx);
         if (!c) return false;
-        rec.committed = c; // saved before the tx (W2-R3)
+        recordCommit(rec, c); // saved before the tx (W2-R3); earlier trees kept, one per root (F4)
         this.save();
         this.tx(rec, "commitResponses", await this.send(signer, this.vcall("commitResponses", [e, c.root]), "court", `commitResponses e${e}`));
         return true;
@@ -705,18 +802,48 @@ export class EscrowKeeper {
   }
 
   private async followKleros(id: bigint, rec: EpochRec): Promise<boolean> {
+    const defended = await this.defendAppeal(id, rec);
     const [court, , period, coreRuled, lastChange] = await this.pub.readContract({ address: KLEROS_CORE, abi: coreAbi, functionName: "disputes", args: [id] });
     const times = await this.pub.readContract({ address: KLEROS_CORE, abi: coreAbi, functionName: "getTimesPerPeriod", args: [court] });
     const now = await this.now();
     const fn = period === 4 && !coreRuled ? "executeRuling" : period < 4 && now >= lastChange + times[period] ? "passPeriod" : null;
-    if (!fn) return false;
+    if (!fn) return defended;
     try {
       await this.pub.simulateContract({ address: KLEROS_CORE, abi: coreAbi, functionName: fn, args: [id], account: this.o.keeper });
     } catch {
-      return false;
+      return defended;
     }
     this.tx(rec, `${fn}(${id})`, await this.send(this.o.keeper, { address: KLEROS_CORE, abi: coreAbi, functionName: fn, args: [id] }, "court", `${fn}(${id})`));
     return true;
+  }
+
+  /** Audit round 2 (appeal override, ops/lib/appeal.ts): in the appeal period, if another choice is fully funded
+   *  and the jurors' ruling is not, fund the ruling's side from the keeper key; at execution, record an override.
+   *  Returns whether a defence was sent. Never throws (the next tick retries). */
+  private async defendAppeal(id: bigint, rec: EpochRec): Promise<boolean> {
+    const d = rec.disputes.find((x) => x.disputeId === id.toString());
+    try {
+      const a = await readAppealState(this.pub as never, KLEROS_CORE, id);
+      const plan = planAppealDefence(a, this.o.appealDefenceCapWei ?? DEFAULT_DEFENCE_CAP_WEI);
+      if (a.overridden && d) d.overridden = true;
+      if (plan.alert) {
+        const note = `#${id}: ${plan.alert}`;
+        if (!(rec.appealAlerts ?? []).includes(note)) {
+          rec.appealAlerts = [...(rec.appealAlerts ?? []), note];
+          this.log(`  ALERT ${note}`);
+        }
+      }
+      if (!plan.fund) return false;
+      const r = await this.send(this.o.keeper, { address: a.disputeKit, abi: disputeKitAbi, functionName: "fundAppeal", args: [id, plan.fund.choice], value: plan.fund.value }, "court", `fundAppeal(${id}, ${plan.fund.choice}) defence`);
+      this.tx(rec, `fundAppeal #${id} (defence)`, r);
+      if (d) d.appealDefence = [...(d.appealDefence ?? []), { tx: r.transactionHash, value: plan.fund.value.toString(), choice: plan.fund.choice.toString() }];
+      this.log(`  #${id}: APPEAL DEFENCE ${plan.fund.why}`);
+      return true;
+    } catch (err) {
+      rec.lastError = `appeal check #${id} failed: ${revertReason(err)}`;
+      this.log(`  ! ${rec.lastError} (retried next tick)`);
+      return false;
+    }
   }
 }
 
@@ -742,7 +869,10 @@ export function paymentInfoFromReceipt(r: { logs: readonly { address: string; da
 
 export { PAYMENT_INFO_COMPONENTS };
 
-/** `tsx src/keeper.ts --fork|--live [--once] [--interval 60] [--max-topup-wei 3300000000000000] [--close-early]`.
+/** `tsx src/keeper.ts --fork|--live [--once] [--interval 60] [--max-topup-wei 3300000000000000] [--close-early]
+ *  [--allow-foreign] [--appeal-defence-cap-wei 5000000000000000]`.
+ *  --allow-foreign: close an Open epoch even though some of its sales are in no seller-store record (the epoch is
+ *  then contaminated: those sales cannot be disclosed). Audit round 2.
  *  Live: real VRF and Kleros rulings only (the fork-simulated word/rulings are demo-script options). */
 export async function main(argv = process.argv) {
   const { arg, KEY_INDEX, loadDeployment, netFromArgs } = await import("./config.js");
@@ -761,6 +891,8 @@ export async function main(argv = process.argv) {
     stubPins: net.isFork,
     maxTopUpWei: BigInt(arg("max-topup-wei", argv) ?? "3300000000000000"),
     closeEarly: argv.includes("--close-early"),
+    allowForeign: argv.includes("--allow-foreign"),
+    appealDefenceCapWei: arg("appeal-defence-cap-wei", argv) !== undefined ? BigInt(arg("appeal-defence-cap-wei", argv)!) : undefined,
   });
   await keeperLoop({
     once: argv.includes("--once"),

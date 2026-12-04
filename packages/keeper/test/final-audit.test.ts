@@ -163,10 +163,10 @@ describe("final audit: pre-class-D hardening plan (ops/scripts/harden.ts)", () =
     classVault: "A",
     current: { epoch: 2n, sales: 0n, status: 1, openedAt: 1000n, epochDuration: 3600n, now: 50_000n },
   };
-  it("removes every other consumer, withdraws their fee pools and closes the stale empty class epoch", () => {
+  it("closes the stale empty class epoch first (audit round 2), removes every other consumer and withdraws their fee pools", () => {
     const p = planHardening(base, { closeEmptyEpoch: true });
     expect(p.refuse).toBeUndefined();
-    expect(p.actions.map((a) => `${a.do}:${a.vault}`)).toEqual(["removeConsumer:smoke", "removeConsumer:B", "removeConsumer:ffwd", "withdrawFees:smoke", "withdrawFees:B", "closeEmptyEpoch:A"]);
+    expect(p.actions.map((a) => `${a.do}:${a.vault}`)).toEqual(["closeEmptyEpoch:A", "removeConsumer:smoke", "removeConsumer:B", "removeConsumer:ffwd", "withdrawFees:smoke", "withdrawFees:B"]);
   });
   it("refuses while a VRF request is pending (removeConsumer would revert)", () => {
     expect(planHardening({ ...base, pendingRequest: true }).refuse).toMatch(/pendingRequestExists/);
@@ -196,7 +196,8 @@ describe("final audit: look-alike Case files are found and answered (ops/scripts
       ],
       D,
     );
-    expect(f).toEqual([{ disputeId: "240", party: X, txHash: t("a"), genuine: t("b") }]);
+    expect(f).toMatchObject([{ disputeId: "240", party: X, txHash: t("a"), genuine: t("b"), answered: false }]);
+    expect(f).toHaveLength(1);
     expect(lookalikeNotice(f[0], D)).toContain(t("b"));
   });
 });

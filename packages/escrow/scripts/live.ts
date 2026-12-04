@@ -1,6 +1,8 @@
 // Operator commands for one live escrow class (docs/escrow-runbook.md). Every command also runs on a fork.
 //   tsx scripts/live.ts preflight     --live|--fork [--buyers 9]          read-only: keys, balances, fees, VRF sub, budget
 //   tsx scripts/live.ts fund          --live|--fork [--buyers 9] [--send] DEPLOYER -> keeper/signer/relayer ETH, buyers USDC
+//                                     [--keys-only]                       ETH top-up of the three keys only (no buyer USDC)
+//                                     a buyer that has already paid (a buyer record, a keeper payment or an EscrowSale) is never re-funded
 //   tsx scripts/live.ts add-consumer  --live|--fork                       DEPLOYER (VRF sub owner) adds the escrow vault
 //   tsx scripts/live.ts buy           --live|--fork [--from 0] [--count 9] buyers pay the running escrow seller over x402
 //   tsx scripts/live.ts report        --live|--fork                       read-only report + checks (exit 1 if one fails)
@@ -8,7 +10,7 @@
 // Sending commands on the real network are refused unless ESCROW_LIVE=go (Wei Wei's go, spec §11), and refused
 // inside class D's window (Sat 5 Dec 12:00-15:30 UTC) so nothing here shares a block range or a key with class D.
 // DEPLOYER is read by packages/ops/lib/keys.ts (address only leaves it); on a fork a test-mnemonic stand-in is used.
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { decodeEventLog, formatEther, getAddress, parseAbi, parseEther, toEventSelector, type Account, type Address, type Hex } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
@@ -21,6 +23,7 @@ import {
   ARBITRATOR_EXTRA_DATA,
   buyersDir,
   COLLECTOR,
+  deployJournalPath,
   deploymentPath,
   ESCROW,
   ESCROW_PKG_DIR,
@@ -40,6 +43,10 @@ import { CLASS_E, exactRailRefs } from "../src/deploy.js";
 import type { KeeperState } from "../src/keeper.js";
 import { escrowKeys, TEST_MNEMONIC } from "../src/keys.js";
 import { inClassDWindow, liveSendRefusal } from "../src/liveGuard.js";
+import { appealChecks, balanceChecks, coverageChecks, paymentChecks, planFund } from "../src/liveChecks.js";
+import { indexEpoch } from "../../keeper/src/store.js";
+import type { SaleView } from "../../ops/lib/lifecycle.js";
+import { coreAppealAbi } from "../../ops/lib/appeal.js";
 
 const cmd = process.argv[2];
 const net = netFromArgs();
@@ -116,7 +123,8 @@ async function preflight() {
   if (d) {
     const [epoch, feePool, vEth] = await Promise.all([pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "currentEpoch" } as never) as Promise<bigint>, pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "feePool" } as never) as Promise<bigint>, pub.getBalance({ address: d.vault })]);
     log(`deployment: vault ${d.vault}, operator ${d.operator}, TokenStore ${d.tokenStore}; currentEpoch ${epoch}, feePool ${formatEther(feePool)} ETH (vault ETH ${formatEther(vEth)}), VRF consumer ${consumers.some((c) => getAddress(c) === d.vault) ? "yes" : "NO"}`);
-  } else log("deployment: none yet");
+  } else if (existsSync(deployJournalPath(net))) log(`deployment: PARTIAL (a deploy stopped half way: ${deployJournalPath(net)}). Do not deploy again: finish it with deploy.ts --resume`);
+  else log("deployment: none yet");
   const total = b.keeper + b.signer + b.relayer;
   log(`fund plan: keeper ${eth4(b.keeper)} + signer ${eth4(b.signer)} + relayer ${eth4(b.relayer)} = ${eth4(total)} ETH, buyers ${nBuyers} x ${fmtUsdc(CLASS_E.price)}; DEPLOYER has ${eth4(rows[0].eth)} ETH, ${fmtUsdc(rows[0].usdc)}`);
 }
@@ -128,15 +136,16 @@ async function fund() {
   const k = await escrowKeys(net, nBuyers);
   const dep = await deployer();
   const b = budget();
-  const plan: { to: Address; what: string; eth?: bigint; usdc?: bigint }[] = [];
-  for (const [n, a, want] of [["keeper 9100", k.keeper.address, b.keeper], ["signer 9102", k.signer.address, b.signer], ["relayer 9103", k.relayer.address, b.relayer]] as const) {
-    const have = await pub.getBalance({ address: a });
-    if (have < want) plan.push({ to: a, what: n, eth: want - have });
-  }
-  for (let i = 0; i < k.buyers.length; i++) {
-    const have = await usdcOf(k.buyers[i].address);
-    if (have < CLASS_E.price) plan.push({ to: k.buyers[i].address, what: `buyer ${9200 + i}`, usdc: CLASS_E.price - have });
-  }
+  const keysOnly = process.argv.includes("--keys-only");
+  // Audit round 2: a buyer that already paid is never re-funded (that would re-arm it for a second buy).
+  const paid = await paidBuyers();
+  const keys = [];
+  for (const [n, a, want] of [["keeper 9100", k.keeper.address, b.keeper], ["signer 9102", k.signer.address, b.signer], ["relayer 9103", k.relayer.address, b.relayer]] as const)
+    keys.push({ what: n, address: a, eth: await pub.getBalance({ address: a }), want });
+  const buyers = [];
+  for (let i = 0; i < k.buyers.length; i++) buyers.push({ what: `buyer ${9200 + i}`, address: k.buyers[i].address, usdc: await usdcOf(k.buyers[i].address), paid: paid.has(k.buyers[i].address.toLowerCase()) });
+  const { plan, skipped } = planFund({ keys, buyers, price: CLASS_E.price, keysOnly });
+  for (const x of skipped) log(`  skip ${x}`);
   const ethTotal = plan.reduce((s, p) => s + (p.eth ?? 0n), 0n);
   const usdcTotal = plan.reduce((s, p) => s + (p.usdc ?? 0n), 0n);
   log(`fund from DEPLOYER ${dep.address}: ${plan.length} transfers, ${formatEther(ethTotal)} ETH and ${fmtUsdc(usdcTotal)}`);
@@ -153,6 +162,25 @@ async function fund() {
       log(`  ${p.what}: ${formatEther(p.eth)} ETH ${hash}`);
     } else await send(dep, { address: USDC, abi: usdcAbi, functionName: "transfer", args: [p.to, p.usdc!] }, "fund", `fund ${p.what} ${fmtUsdc(p.usdc!)}`);
   }
+}
+
+/** Payers that already paid into this rail: buyer records, keeper payments, and the operator's EscrowSale logs. */
+async function paidBuyers(): Promise<Set<string>> {
+  const out = new Set<string>();
+  const dir = buyersDir(net);
+  if (existsSync(dir)) for (const f of readdirSync(dir)) if (/^0x[0-9a-fA-F]{40}-/.test(f)) out.add(f.slice(0, 42).toLowerCase());
+  const st = readJson<KeeperState | null>(statePath(net), null);
+  for (const p of Object.values(st?.payments ?? {})) out.add(p.payer.toLowerCase());
+  const d = readJson<EscrowDeployment | null>(deploymentPath(net), null);
+  if (d) {
+    const latest = await pub.getBlockNumber({ cacheTime: 0 });
+    for (let b = BigInt(d.deployBlock); b <= latest; b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      const logs = (await pub.getContractEvents({ address: d.operator, abi: (await import("../src/abi.js")).operatorAbi, eventName: "EscrowSale", fromBlock: b, toBlock: to } as never)) as unknown as { args: { payer: Address } }[];
+      for (const l of logs) out.add(l.args.payer.toLowerCase());
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- add-consumer (DEPLOYER owns the VRF sub)
@@ -212,6 +240,14 @@ async function report() {
       .map((e) => ({ from: getAddress(e.args.from), to: getAddress(e.args.to), value: e.args.value.toString() }));
   const price = BigInt(d.price);
   const bad: string[] = [];
+  const info: string[] = [];
+  const { escrowStore } = await import("../src/serve.js");
+  let storeRecords: ReturnType<ReturnType<typeof escrowStore>["records"]> = [];
+  try {
+    storeRecords = escrowStore(net).records();
+  } catch (e) {
+    bad.push(`seller store unreadable: ${(e as Error).message}`);
+  }
   const epochs = [];
   for (const [e, rec] of Object.entries(st.epochs)) {
     const [final_, liable, decided] = (await pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "outcome", args: [BigInt(e)] } as never)) as readonly [boolean, bigint, bigint];
@@ -219,21 +255,33 @@ async function report() {
     for (const x of rec.disputes) {
       const [courtID, arbitrated, period, coreRuled] = await pub.readContract({ address: KLEROS_CORE, abi: coreAbi, functionName: "disputes", args: [BigInt(x.disputeId)] });
       const [, slot, , ruled, ruling] = (await pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "disputes", args: [BigInt(x.disputeId)] } as never)) as readonly [bigint, number, boolean, boolean, number];
+      const [, , overridden] = (await pub.readContract({ address: KLEROS_CORE, abi: coreAppealAbi, functionName: "currentRuling", args: [BigInt(x.disputeId)] })) as readonly [bigint, boolean, boolean];
       if (getAddress(arbitrated) !== d.vault || courtID !== 8n) bad.push(`dispute ${x.disputeId}: court ${courtID}, arbitrable ${arbitrated}`);
-      disputes.push({ disputeId: x.disputeId, slot, saleIndex: x.saleIndex, ruled, ruling: ruled ? ruling : null, corePeriod: period, coreRuled, fileTx: x.fileTx, evidenceTx: x.evidenceTx ?? null, ruledBy: x.ruledBy ?? null, page: net.isFork ? null : `https://v2-testnet.kleros.builders/#/cases/${x.disputeId}/overview` });
+      disputes.push({ disputeId: x.disputeId, slot, saleIndex: x.saleIndex, ruled, ruling: ruled ? ruling : null, corePeriod: period, coreRuled, overridden: x.ruledBy === "fork-simulated" ? false : overridden, appealDefence: x.appealDefence ?? [], fileTx: x.fileTx, evidenceTx: x.evidenceTx ?? null, ruledBy: x.ruledBy ?? null, page: net.isFork ? null : `https://v2-testnet.kleros.builders/#/cases/${x.disputeId}/overview` });
     }
-    epochs.push({ epoch: e, final: final_, liable: liable.toString(), decided: decided.toString(), disputes, txs: rec.txs });
+    bad.push(...appealChecks(disputes));
+    // Audit round 2: every vault sale of the epoch must be covered by a seller-store record.
+    const sales = (await pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "salesPage", args: [BigInt(e), 0n, 10_000n] } as never)) as readonly SaleView[];
+    const idx = indexEpoch(storeRecords, d.vault, BigInt(e), sales);
+    bad.push(...coverageChecks(e, sales.length, idx.missing));
+    epochs.push({ epoch: e, final: final_, liable: liable.toString(), decided: decided.toString(), sales: sales.length, uncoveredSales: idx.missing, disputes, appealAlerts: rec.appealAlerts ?? [], txs: rec.txs });
+  }
+  const reclaimedLogs = new Set<string>();
+  {
+    const latest = await pub.getBlockNumber({ cacheTime: 0 });
+    for (let b = BigInt(d.deployBlock); b <= latest; b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      const logs = await pub.getContractEvents({ address: ESCROW, abi: escrowAbi, eventName: "PaymentReclaimed", fromBlock: b, toBlock: to });
+      for (const l of logs) reclaimedLogs.add((l.args.paymentInfoHash as string).toLowerCase());
+    }
   }
   const payments = [];
   for (const p of Object.values(st.payments)) {
     const ps = await pub.readContract({ address: ESCROW, abi: escrowAbi, functionName: "paymentState", args: [p.hash] });
     const refund = p.settleTx ? ((await moves(p.settleTx)).find((m) => m.from === d.tokenStore && m.to === p.payer) ?? null) : null;
-    // 0/0 is a payment the buyer reclaimed from the escrow after authorizationExpiry (settle only marks it done).
-    const split = BigInt(p.captured ?? 0) + BigInt(p.voided ?? 0);
-    if (p.state !== "Held" && split !== price && !(split === 0n && p.state === "Done") && p.voidOk !== false) bad.push(`payment ${p.hash}: captured ${p.captured} + voided ${p.voided} != price`);
-    if (p.state !== "Held" && ps[1] !== 0n) bad.push(`payment ${p.hash}: settled but the escrow still holds ${ps[1]}`);
-    if (BigInt(p.voided ?? 0) > 0n && p.voidOk !== false && refund?.value !== p.voided) bad.push(`payment ${p.hash}: no TokenStore -> buyer Transfer of ${p.voided}`);
-    payments.push({ payer: p.payer, paymentHash: p.hash, epoch: p.epoch, state: p.state, captured: p.captured ?? null, voided: p.voided ?? null, capturable: ps[1].toString(), authorizeTx: p.authorizeTx, settleTx: p.settleTx ?? null, refundTransfer: refund });
+    const reclaimed = reclaimedLogs.has(p.hash.toLowerCase());
+    bad.push(...paymentChecks({ hash: p.hash, state: p.state, captured: p.captured, voided: p.voided, voidOk: p.voidOk, settleTx: p.settleTx, capturable: ps[1], refundTransfer: refund?.value ?? null, reclaimed }, price));
+    payments.push({ payer: p.payer, paymentHash: p.hash, epoch: p.epoch, state: p.state, captured: p.captured ?? null, voided: p.voided ?? null, capturable: ps[1].toString(), authorizeTx: p.authorizeTx, settleTx: p.settleTx ?? null, refundTransfer: refund, reclaimedByBuyer: reclaimed });
   }
   const held = payments.filter((p) => p.state === "Held");
   const balances = {
@@ -244,9 +292,11 @@ async function report() {
     vaultEth: (await pub.getBalance({ address: d.vault })).toString(),
     feePool: ((await pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "feePool" } as never)) as bigint).toString(),
   };
-  if (balances.vaultUsdc !== "0" || balances.operatorUsdc !== "0") bad.push("USDC in a Bellwether contract");
+  // Audit round 2: deltas, not absolute balances (anyone can send dust to these addresses, nobody can take it out).
   const heldSum = held.reduce((s, p) => s + BigInt(p.capturable), 0n);
-  if (BigInt(balances.tokenStoreUsdc) !== heldSum) bad.push(`TokenStore holds ${balances.tokenStoreUsdc}, unsettled payments ${heldSum}`);
+  const bc = balanceChecks({ tokenStore: BigInt(balances.tokenStoreUsdc), held: heldSum, vault: BigInt(balances.vaultUsdc), operator: BigInt(balances.operatorUsdc) });
+  bad.push(...bc.bad);
+  info.push(...bc.info);
   const gas = gasRows(net);
   const byKey: Record<string, string> = {};
   for (const g of gas) byKey[g.from] = (BigInt(byKey[g.from] ?? 0) + BigInt(g.costWei)).toString();
@@ -263,11 +313,13 @@ async function report() {
     balances,
     gasCostWeiByKey: byKey,
     checks: bad,
+    notes: info,
   };
   writeJson(reportPath(net), out);
   if (!net.isFork) writeJson(join(ESCROW_PKG_DIR, "data", `escrow-report-${net.name}.json`), out);
   for (const e of epochs) log(`epoch ${e.epoch}: ${e.final ? `final, r = ${e.liable}/${e.decided}` : "not final"}; disputes ${e.disputes.map((x) => `#${x.disputeId}=${x.ruling ?? "-"}`).join(" ") || "-"}`);
   log(`payments ${payments.length} (${held.length} held); TokenStore ${fmtUsdc(BigInt(balances.tokenStoreUsdc))}, payout ${fmtUsdc(BigInt(balances.sellerPayoutUsdc))}, vault ETH ${formatEther(BigInt(balances.vaultEth))} (feePool ${formatEther(BigInt(balances.feePool))})`);
+  for (const n of info) log(`note: ${n}`);
   log(`report ${reportPath(net)}`);
   if (bad.length) {
     console.error(`CHECKS FAILED:\n  ${bad.join("\n  ")}`);

@@ -130,6 +130,7 @@ Check each of these:
 - Every contract shows `code`.
 - The VRF sub owner shows `(DEPLOYER)`.
 - `deployment: none yet`. If a live deployment already exists, stop and ask; do not deploy a second one by accident.
+- `deployment: PARTIAL` (audit round 2) means an earlier deploy stopped half way: its contracts are on chain and its journal is in `state/`. Do not deploy again. Finish it with `deploy.ts --live --resume` (step 4.4).
 - The fund plan comes to 0.0075 ETH and 9 × 0.02 USDC.
 
 ### 4.3 Fund (DEPLOYER → escrow keys, top-up only)
@@ -139,6 +140,8 @@ npx tsx scripts/live.ts fund --live --buyers 9                          # dry ru
 ESCROW_LIVE=go npx tsx scripts/live.ts fund --live --buyers 9 --send
 ```
 
+Since audit round 2, `fund` never sends USDC to a buyer that has already paid (buyer file, keeper state or an `EscrowSale` log); it prints `already paid, not re-funded` instead. For ETH top-ups later in the run, use `fund --live --keys-only` (no buyer USDC at all).
+
 ### 4.4 Deploy (keeper 9100)
 
 ```sh
@@ -146,6 +149,8 @@ ESCROW_LIVE=go npx tsx scripts/deploy.ts --live
 ```
 
 This deploys BellwetherEscrowVault (v0.2E) and BellwetherEscrowOperator at its predicted address, then runs `setTemplateId(205)` and `fundFees` for 4 cases (0.00324 ETH). It writes `state/arbitrumSepolia-escrow-deployment.json`. Keep that file: every later step reads it.
+
+If it fails part way (receipt timeout, `would revert`, low balance), a journal `state/arbitrumSepolia-escrow-deploy-journal.json` remains, and a plain re-run is refused (exit 2). Fix the cause (for example, top up keeper 9100), then run `ESCROW_LIVE=go npx tsx scripts/deploy.ts --live --resume`. That finishes the same vault and operator and skips every step already mined. `--again` starts a second rail: never without Wei Wei.
 
 The script prints a line telling the subscription owner to call `addConsumer`. That is step 4.5.
 
@@ -174,7 +179,9 @@ ESCROW_LIVE=go npx tsx scripts/live.ts buy --live --from 1 --count 8
 ```
 
 - **What a successful buy prints.** Each buy prints `payment <hash> authorize <tx>`. The authorize tx moves 0.02 USDC from the buyer to the escrow's TokenStore for our operator. The seller payout must still be at 0.
-- **If a buy fails.** A failure is not proof that the buyer was not charged. Before you retry that buyer, check `vault.saleOf(buyer, nonce)` and the buyer's USDC.
+- **If a buy fails.** A failure is not proof that the buyer was not charged. Before you retry that buyer, check `vault.saleOf(buyer, nonce)` and the buyer's USDC. Since audit round 2:
+  - a 503 `answer unavailable, not charged (nothing was settled)` is refused before settlement, so it really did not charge;
+  - a 402 or 5xx after settlement started may have charged, but the seller store already holds a `served: false` record for it, so the sale can still be committed and disclosed.
 - **After the last buy, stop `escrow-serve`** (Ctrl-C), so that no stray sale lands in epoch 1. The keeper reads the seller's store file, not the server.
 
 ### 4.8 Keeper (keeper 9100 + signer 9102; tmux window `escrow-keeper`)
@@ -192,6 +199,12 @@ The steps the keeper goes through:
 | After the holdback | `requestRandomness`, then `drawSample`, `disclose` ×4, `fileDisputes`, Case file ×3 |
 | After the rulings | `court`, `finalize`, `settleBatch 9` |
 
+- **Every vault sale must be in the seller store** (audit round 2). The keeper now holds an Open epoch that has a sale the store does not cover. It prints `epoch 0: N vault sale(s) not in the seller store (cannot be disclosed): sale index ...; not closing`, and the next step stays `wait: open, ... not in the seller store`. Such a sale is an outsider's direct `operator.authorize`, or a lost record, and it would be ruled liable if sampled. So read the first tick's output: it must be `0:commit, 0:close` with no such line. After the first tick, `npx tsx scripts/live.ts report --live` also lists `uncoveredSales` per epoch (it must be `[]`; the report needs the keeper state, so it cannot run before the first tick). If the keeper holds, stop it and ask Wei Wei. Either abandon the run (buyers are made whole by `expire` or `reclaim`), or restart the keeper with `--allow-foreign`, which closes anyway. The epoch is then **contaminated**: do not publish r̂ as a measurement.
+- **Appeal override defence** (audit round 2). In each case's appeal period, if anyone funds an appeal for the choice the jurors did not pick, the keeper funds the jurors' choice from keeper 9100 (about 0.0038 ETH a case, capped at `--appeal-defence-cap-wei`, default 0.005 ETH). That forces a real new round instead of a free override. Look for:
+  - `#<id>: APPEAL DEFENCE ...`: the defence was sent;
+  - `ALERT #<id>: ...`: the defence is not possible (over the cap, a tie, or the window has passed). Then run `cd packages/ops && npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <id>` and, if it says to fund, add `--send` (DEPLOYER pays; it is the fallback when keeper 9100 is short, since its 0.006 ETH covers about one defence).
+  - An `OVERRIDE` alert, or appeal-guard exiting 2, means the ruling was decided by one-sided funding: the epoch is contaminated.
+
 - **Normal output.** `errors 0` on every line. The keeper skips a failing step and prints it in `errors`; it retries on the next tick.
 - **A ruling of 0 (refused).** It triggers `replaceRefused`: the spare is filed from the fee pool, which was funded for this, and needs another Case file and about 75 min.
 - **If the VRF word does not come.** The keeper re-requests after 24 h (`VRF_RETRY_AFTER`). If none ever comes, anyone can `expire` 7 days after the holdback. That rules the epoch 1/1, and settle then refunds everyone in full from the escrow.
@@ -207,7 +220,10 @@ npx tsx scripts/live.ts report --live       # must end with "all checks passed"
 The report is written to `data/escrow-report-arbitrumSepolia.json`. These are the checks:
 - **Payments:** every settled payment has captured + voided = 0.02 USDC, and each refund is a USDC Transfer from the TokenStore to that buyer, inside the settle tx.
 - **Balances:** the TokenStore holds exactly what is still unsettled (0 at the end), and the vault and operator hold no USDC.
-- **Disputes:** every dispute is a KlerosCore court-8 dispute of this vault.
+- **Disputes:** every dispute is a KlerosCore court-8 dispute of this vault, and no ruling is an appeal override (`overridden`).
+- **Coverage** (audit round 2): every vault sale of every epoch has a seller-store record (`uncoveredSales: []`).
+- **Settlement records** (audit round 2): every settled payment carries its settle tx and split. A 0/0 payment passes only if the escrow logged the buyer's `PaymentReclaimed`. The keeper rebuilds the record from `EscrowSettled` when someone else settled or a receipt was lost; if the report still says `no settlement record`, run the keeper once more.
+- **Balances** are now compared as deltas: USDC that someone sent unasked to the TokenStore, vault or operator appears under `notes` as an unsolicited deposit and does not fail the report.
 
 ### 4.10 Return the fee pool's leftover (owner = keeper 9100 → DEPLOYER)
 
@@ -223,14 +239,17 @@ This returns 0.00081 ETH if no case was refused, and nothing otherwise.
 |---|---|
 | A sending command prints `refused` | Expected without `ESCROW_LIVE=go`, or inside class D's window. Nothing was sent |
 | `deploy` says the deployment file exists | A live escrow vault already exists. Do not pass `--again` without Wei Wei; continue from 4.5 |
+| `deploy` says a journal exists, or preflight says `PARTIAL` | A deploy stopped half way. Fix the cause, then `deploy.ts --live --resume` (same vault, no second rail) |
+| The keeper holds with `not in the seller store` | A vault sale has no store record (outsider or lost record). See 4.8: stop and ask Wei Wei; `--allow-foreign` only with the epoch marked contaminated |
+| `ALERT` / `APPEAL DEFENCE` / `OVERRIDE` in the keeper log | See 4.8, appeal override defence. Use `appeal-guard.ts` to check; an override means contaminated |
 | A buy fails with `would revert` or a timeout | Check `saleOf` and the buyer's USDC. A payment is either in the escrow, with a sale recorded, or still with the buyer |
-| The keeper's `errors` repeats the same step for more than 3 ticks | Read `state/arbitrumSepolia-escrow-class.json` (`lastError`). For low gas, top up the key with step 4.3 (`fund` tops up only), or raise `--max-topup-wei` for fees |
+| The keeper's `errors` repeats the same step for more than 3 ticks | Read `state/arbitrumSepolia-escrow-class.json` (`lastError`). For low gas, top up the keys with `ESCROW_LIVE=go npx tsx scripts/live.ts fund --live --keys-only --send` (ETH only; buyers are never re-funded), or raise `--max-topup-wei` for fees |
 | No ruling 2 h after filing | Read the case page. The keeper calls `passPeriod` and `executeRuling` itself once they are due |
 | Run late, or it must stop | Kill the keeper. The money stays in the escrow. Restart the keeper any time and it continues from the state file. If it stays stopped, buyers are still made whole by `expire` (full refund) or `reclaim` |
 
 ## 6. After the run: publish
 
-Only when the report passes and every dispute has its ruling. Until then, no `mode` labels go anywhere.
+Only when the report passes and every dispute has its ruling. Until then, no `mode` labels go anywhere. If the epoch is contaminated (uncovered sales closed with `--allow-foreign`, or an appeal override), publish it only as such, and only with Wei Wei's go-ahead.
 
 1. **Commit** `packages/escrow/data/escrow-report-arbitrumSepolia.json`, plus the deployment file copied to `packages/escrow/data/escrow-deployment-arbitrumSepolia.json`. `state/` is git-ignored.
 2. **One line in `docs/submission.md` and in the repo `README.md`:**

@@ -64,7 +64,7 @@ for (;;) {
   try {
     const s = await k.tick();
     for (const v of s.vaults)
-      for (const e of v.epochs) console.log(`  ${v.cls} epoch ${e.epoch} [${e.origin}] ${e.status}: ${e.next ?? ""}${e.lastError ? ` | error: ${e.lastError}` : ""}`);
+      for (const e of v.epochs) console.log(`  ${v.cls} epoch ${e.epoch} [${e.origin}] ${e.status}: ${e.next ?? ""}${e.lastError ? ` | error: ${e.lastError}` : ""}${e.appealAlerts?.length ? ` | APPEAL: ${e.appealAlerts.join(" ; ")}` : ""}`);
   } catch (err) {
     console.log(`tick failed: ${(err as Error).message}`);
   }

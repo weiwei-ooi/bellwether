@@ -3,6 +3,10 @@
 // callers stay idempotent. Every transaction goes through chain.ts `send` (simulated first, gas-logged).
 import { type Account, type Address, type Hex, type TransactionReceipt } from "viem";
 import { PRICE, type Network } from "./config.js";
+import { DEFAULT_DEFENCE_CAP_WEI, disputeKitAbi, planAppealDefence, readAppealState } from "./appeal.js";
+
+/** Audit round 2: cap on one appeal defence (BELLWETHER_APPEAL_DEFENCE_CAP_WEI; 0 disables the defence, alerts stay). */
+const appealDefenceCapWei = () => (process.env.BELLWETHER_APPEAL_DEFENCE_CAP_WEI !== undefined ? BigInt(process.env.BELLWETHER_APPEAL_DEFENCE_CAP_WEI) : DEFAULT_DEFENCE_CAP_WEI);
 import { asImpersonated, clients, coreAbi, installArbSysStub, revertReason, send, sendBatch, usdcAbi, vaultAbi, type Call } from "./chain.js";
 
 export const STATUS = ["None", "Open", "Closed", "InCourt", "Ruled", "Settled"] as const;
@@ -144,6 +148,8 @@ export type DisputeFollow = {
   /** Seconds left in the current period (0 in execution). */
   left: number;
   action?: { name: "executeRuling" | "passPeriod" | "simulated"; tx?: Hex; note?: string };
+  /** Audit round 2 (appeal override): a defence funded this call, or an alert (override seen, defence impossible). */
+  appeal?: { tx?: Hex; value?: bigint; note: string; contaminated?: boolean };
 };
 
 /**
@@ -184,6 +190,18 @@ export async function followDispute(
     out.vaultRuling = Number(simulate.ruling);
     out.action = { name: "simulated", tx: r.transactionHash };
     return out;
+  }
+  // Audit round 2: defend the jurors' ruling against a single-sided appeal (lib/appeal.ts). Never throws: a failed
+  // read or send is reported in out.appeal and retried on the next call.
+  try {
+    const a = await readAppealState(pub, net.klerosCore, id);
+    const plan = planAppealDefence(a, appealDefenceCapWei());
+    if (plan.fund) {
+      const r = await send(net, sender, { address: a.disputeKit, abi: disputeKitAbi, functionName: "fundAppeal", args: [id, plan.fund.choice], value: plan.fund.value }, "appeal-defence", `fundAppeal(${id}, ${plan.fund.choice}) defence`);
+      out.appeal = { tx: r.transactionHash, value: plan.fund.value, note: `funded the jurors' ruling ${plan.fund.choice} (${plan.fund.value} wei): ${plan.fund.why}` };
+    } else if (plan.alert) out.appeal = { note: plan.alert, contaminated: plan.contaminated };
+  } catch (err) {
+    out.appeal = { note: `appeal check failed (retried next tick): ${revertReason(err)}` };
   }
   const tryCall = async (functionName: "executeRuling" | "passPeriod") => {
     try {

@@ -48,6 +48,8 @@ export type EpochStatus = {
   txs: { step: string; tx: Hex; link: string; at: string }[];
   next: string | null;
   lastError: string | null;
+  /** Audit round 2: appeal-override alerts and defences (an overridden ruling contaminates the epoch). */
+  appealAlerts?: string[];
 };
 
 export type VaultStatus = { cls: ClassName; vault: Address; sellerName: string; currentEpoch: string; feePoolWei: string; epochs: EpochStatus[] };
@@ -174,5 +176,6 @@ async function epochStatus(k: Keeper, vr: ReturnType<typeof vaultReader>, e: big
     txs: rec?.txs ?? [],
     next: rec?.next ?? null,
     lastError: rec?.lastError ?? null,
+    ...(rec?.appealAlerts?.length ? { appealAlerts: rec.appealAlerts } : {}),
   };
 }

@@ -85,6 +85,8 @@ export type EscrowDeployment = {
 };
 
 export const deploymentPath = (net: EscrowNet) => join(STATE_DIR, `${net.name}-escrow-deployment.json`);
+/** Audit round 2: written after every mined deploy step, removed once the deployment file is written. */
+export const deployJournalPath = (net: EscrowNet) => join(STATE_DIR, `${net.name}-escrow-deploy-journal.json`);
 export const statePath = (net: EscrowNet) => join(STATE_DIR, `${net.name}-escrow-class.json`);
 export const reportPath = (net: EscrowNet) => join(STATE_DIR, `${net.name}-escrow-report.json`);
 export const sellerDataDir = (net: EscrowNet) => process.env.ESCROW_SELLER_DATA_DIR ?? join(STATE_DIR, `${net.name}-seller`);

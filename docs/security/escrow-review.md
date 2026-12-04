@@ -54,7 +54,7 @@ code path to `charge`, `refund` or any token transfer.
 | E2 | Low | The facilitator accepted requirements without `authCaptureEscrow` (the stock scheme would then resolve the stock Coinbase escrow, not Diogo's). The payment would have failed at `authorize`, but nothing should be relayed off-spec. | Fixed: required and equal to Diogo's escrow in `preCheck` and in `paymentInfoFromHeader`; tests added |
 | E3 | Low (operational) | After `authorizationExpiry` the operator can only void in full, even for an epoch ruled 0/1. The seller must be settled in the 3-day `SETTLE_SLACK`. | By design (spec §4.3); keeper alerts on any Held payment within 3 days of expiry and on any final outcome unsettled after 1 day |
 | E4 | Low (operational) | A blacklisted seller (receiver) makes `capture` revert, so `settle` reverts and the payment stays Held until expiry, then is voided in full. | By design: the buyer is never worse off; documented |
-| E5 | Low (inherited) | A third party can front-run the facilitator's `authorize` with the buyer's own signature: the sale is recorded and held, the facilitator's settle fails, the seller does not serve and records the response `served: false`. | Same shape as `settleX402` front-running on the exact rail; the keeper discloses unserved records too, and the buyer can claim |
+| E5 | Low (inherited) | A third party can front-run the facilitator's `authorize` with the buyer's own signature: the sale is recorded and held, the facilitator's settle fails, and the seller does not serve. | Same shape as `settleX402` front-running on the exact rail. **Corrected in round 2 (3c, A2-4):** before round 2 the seller wrote nothing in this case (the x402 `escrow` flow settles before the handler, and a failed settle never reaches it). Since round 2 the `served: false` record is appended in `onBeforeSettle`, before the facilitator relays, so the keeper can commit and disclose the sale |
 | E6 | Info | `settleBatch` reverts as a whole on one bad entry. | Keeper simulates each chunk of 40 and retries entry by entry, never sending a reverting entry (vitest) |
 | E7 | Info | Keeper joins `EscrowSale` (operator) with the escrow's `PaymentAuthorized` from the same receipt, and re-derives the payment hash and operator before trusting a PaymentInfo. | Tested with forged logs (vitest) |
 | E8 | Info | Fork-only helpers (VRF word, KlerosCore rulings, impersonation, USDC balance writes) throw on a non-fork network; live scripts refuse without `ESCROW_LIVE=go`. | In code |
@@ -96,13 +96,36 @@ Checks after the fixes (4 Dec, about 09:00-09:40 UTC, anvil 1.5.1 fork of Arbitr
 Residual: a dispute recorded after its court period already moved on still gets a Case file late (Kleros accepts
 evidence until the ruling); on the fork the simulated rulings are applied in the same tick as the recovery.
 
+## 3c. Round 2 (4 Dec, afternoon): escrow findings of the second whole-system audit
+
+These are the escrow items from `final-audit.md`, "Round 2" (ids A2-n). That section has the full table, the test counts and the fork runs. Every fix has a regression test, and 10 of the 12 new keeper and seller tests fail on the pre-round-2 sources (the other 2 are negative controls). No escrow contract changed.
+
+| # | Sev | Finding | Fix | Tests |
+|---|---|---|---|---|
+| A2-2, A2-5 | medium | The F21 foreign-sales gate was not ported. A sale in the vault but not in the seller store (an outsider's direct `operator.authorize`, or a lost record) was committed around and closed silently. If sampled, it is ruled liable and raises r̂ for every buyer. The report passed anyway. | `facts()` passes `foreignSales`/`allowForeign`. The epoch is held and the indices logged (`rec.foreign`). `--allow-foreign` closes it anyway, and the run is then contaminated. `live.ts report` fails on any uncovered vault sale. **Decision:** `operator.authorize` stays permissionless on chain. A relayer-only operator is a contract and spec change for v1; the keeper gate and the report check stop the close and expose the contamination. | `keeper.round2.test.ts`, `liveChecks.test.ts`; fork PoC (outsider sale: keeper holds) |
+| A2-3, A2-4, A2-10 | medium | The seller recorded only on `finish`, in a handler that runs **after** settlement on the escrow flow. Settle failure after `authorize`, buyer disconnect, seller stop, and answer failure all left a held sale with no record. The 503 said "not charged" after the buyer's USDC was in escrow. E5 was wrong. | The answer and receipt are prepared **before** `paymentMiddleware`: an answer failure is a 503 with nothing settled. An `onBeforeSettle` hook appends the unserved record before the facilitator relays, and aborts the settle if it cannot. The record is completed once on `finish`/`close`. A post-settle error says the payment is held in escrow. | `seller.test.ts` (real app, middleware and buyer; 4 cases); fork PoC `answer-fail` (503, buyer USDC unchanged, 0 sales) and `unrecorded` (the disconnected sale has a record) |
+| A2-6 | low | 1 unit of USDC sent to the operator, vault or TokenStore failed the report for good. | `balanceChecks` compares deltas. TokenStore must be ≥ the amount held; any surplus and any vault/operator USDC is an informational `notes` entry. | `liveChecks.test.ts`; fork (dust before and after) |
+| A2-7 | low | `deploy.ts` was not crash-idempotent: a failure after the contracts were mined, then a re-run, deployed a second rail. | Deploy journal, refusal without `--resume`/`--again`, resume by nonce address, `PARTIAL` in preflight. | fork scenario (fundFees fails, re-run refused, `--resume` reuses the vault) |
+| A2-11 | medium | A rejected constants promise was cached: one RPC error on the first tick stalled every epoch until restart. | Only a resolved value is cached. | `keeper.round2.test.ts`; fork PoC `sticky` |
+| A2-12 | low | F4 (one tree per root) was not ported. | `recordCommit`/`committedFor`. | `keeper.round2.test.ts`; fork PoC `recommit` |
+| A2-13 | low | `fund` re-funded the USDC of buyers who had paid, which re-armed a second buy. Runbook 5 used it for gas top-ups. | Paid buyers (buyer file, keeper state, `EscrowSale` logs) are never re-funded; `--keys-only` for top-ups. | `liveChecks.test.ts`; fork scenario |
+| A2-15 | high | Kleros appeal override: one-sided appeal funding wins for free. The seller can reverse a liable epoch, and an outsider can void an honest one. | `followKleros` runs `ops/lib/appeal.ts` first: it funds the jurors' ruling (`appealCost × 2` = 0.00378 ETH) when only the other side is funded, up to `--appeal-defence-cap-wei` (default 0.005 ETH); otherwise it alerts. An executed override is recorded (`overridden`, `appealAlerts`), and the report fails on it. `ops/scripts/appeal-guard.ts` is the manual check and fallback. | `keeper.round2.test.ts`; `appeal.fork.test.ts` (real KlerosCore + DisputeKitClassic: the keeper's defence creates round 2) |
+| A2-16 | medium | A settle by anyone else, or a lost `settleBatch` receipt, left `Done` payments with no tx or split, and the report took them for reclaims. | The record is rebuilt from `EscrowSettled`/`VoidRetried`. In the report, 0/0 needs `PaymentReclaimed`, and a missing record fails. | `keeper.round2.test.ts`, `liveChecks.test.ts`; fork PoCs `outsider-settle`, `lost-receipt` |
+
+Fork e2e after the fixes (`scripts/e2e-fork.sh`, anvil :8950): all checks passed, r = 1/3, 4 disputes (1 refused), settleBatch 6 + 2, reclaim, 0 USDC left in TokenStore, vault and operator. escrow vitest 92 passed, 5 skipped (fork suites); `tsc --noEmit` clean.
+
+Residual:
+- Keeper 9100's 0.006 ETH budget covers about one appeal defence. Beyond that, DEPLOYER runs `appeal-guard.ts --send`.
+- The keeper's winning-side contributions are refundable after the round, but that withdrawal is not scripted for keeper 9100.
+- Outsider sales can still be made; they are now held and reported, not prevented.
+
 ## 4. Isolation from class D
 
 New files only: no edit to `BellwetherVault.sol` or its tests, `packages/{facilitator,seller,buyers,keeper}/src`,
 `packages/ops/lib`, `packages/ops/abi`, or the pnpm store's `@x402/*` (the lockfile gains only the
 `packages/escrow` importer). Separate ports (4031/4032), HD keys (9100 to 9219), state directory
 (`packages/escrow/state`), gas log and seller store. Imports of exact-rail modules are read-only
-(`keeper/src/plan.ts`, `keeper/src/store.ts`, `ops/lib/flow.ts` `buildCaseFile`, `ops/lib/pin.ts`, the seller's
+(`keeper/src/plan.ts`, `keeper/src/store.ts`, `ops/lib/flow.ts` `buildCaseFile`, `ops/lib/pin.ts`, `ops/lib/appeal.ts` (round 2, shared with the exact keeper), the seller's
 answers, cheat, pool, receipt and store modules).
 
 ## 5. Before a live run (spec §11)

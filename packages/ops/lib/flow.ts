@@ -152,8 +152,11 @@ export function pickCaseFileLog(logs: readonly { transactionHash: Hex | null; ar
 
 /**
  * The deployer's "Case file" already on chain for `disputeId`, or null (W2-R6: a crash after the evidence tx was
- * mined but before the local state was saved must not send a second Case file). Evidence cannot predate the
- * dispute, so `fromBlock` is the block of the tx that filed it; the range is read in chunks.
+ * mined but before the local state was saved must not send a second Case file). The deployer's own Case file
+ * cannot predate the dispute (the keeper posts it after filing), so `fromBlock` is the block of the tx that filed it;
+ * the range is read in chunks. Audit round 2: evidence from OTHER parties can predate the dispute (the
+ * EvidenceModule does not check that the id exists, and ids are sequential), so scripts/lookalike.ts reads from
+ * the vault's deployment block, not from the filing block.
  */
 export async function findCaseFileTx(net: Network, disputeId: string | bigint, fromBlock: bigint): Promise<Hex | null> {
   const { pub } = clients(net);

@@ -66,9 +66,33 @@ export function planHardening(s: HardenState, opts: { restore?: boolean; closeEm
     if (c.status !== 1) notes.push(`${cls.name} epoch ${c.epoch} is not Open (status ${c.status}): nothing to close`);
     else if (c.sales !== 0n) notes.push(`${cls.name} epoch ${c.epoch} already has ${c.sales} sale(s): NOT closing it (that would split the class); see the runbook`);
     else if (!stale) notes.push(`${cls.name} epoch ${c.epoch} opened ${c.now - c.openedAt}s ago, less than epochDuration: only the seller can close it before ${c.openedAt + c.epochDuration}; nothing to do`);
-    else actions.push({ do: "closeEmptyEpoch", vault: cls.name, address: cls.address, epoch: c.epoch });
+    // Audit round 2: the close goes FIRST. closeEpoch() takes no epoch id and does not check sales, so every second
+    // between the plan's read and the close is a window for a sale to land in the epoch (an outsider, or the
+    // class's own first sale if harden runs late). The script also re-reads just before sending (closeEmptyEpochPrecheck)
+    // and checks the result after (closeEmptyEpochResult).
+    else actions.unshift({ do: "closeEmptyEpoch", vault: cls.name, address: cls.address, epoch: c.epoch });
   } else if (c.status === 1 && stale) {
     notes.push(`${cls.name} epoch ${c.epoch} is past epochDuration: ANYONE can close it at any moment (add --close-empty-epoch)`);
   }
   return { actions, notes };
+}
+
+/** Audit round 2: re-read immediately before closeEpoch(). Returns a refusal, or null when the epoch the plan saw is
+ *  still the current one, still Open and still has 0 sales. */
+export function closeEmptyEpochPrecheck(planEpoch: bigint, now: { currentEpoch: bigint; sales: bigint; status: number }): string | null {
+  if (now.currentEpoch !== planEpoch) return `the current epoch is now ${now.currentEpoch}, not the planned ${planEpoch} (someone closed it): not closing`;
+  if (now.status !== 1) return `epoch ${planEpoch} is no longer Open (status ${now.status}): not closing`;
+  if (now.sales !== 0n) return `epoch ${planEpoch} now has ${now.sales} sale(s): NOT closing it (that would split the class)`;
+  return null;
+}
+
+/** Audit round 2: after closeEpoch(), the planned epoch must be Settled (status 5) and empty. An epoch closed with a
+ *  sale is Closed (status 2) with no committed root: that sale cannot be disclosed. Returns the error, or null. */
+export function closeEmptyEpochResult(planEpoch: bigint, after: { status: number; sales: bigint }): string | null {
+  if (after.status === 5 && after.sales === 0n) return null;
+  return (
+    `epoch ${planEpoch} closed WITH ${after.sales} sale(s) (status ${after.status}, not 5 = Settled empty): a sale landed between the check and ` +
+    `the close. It has no committed root and cannot be disclosed. Do NOT start class D on the next epoch until Wei Wei decides; ` +
+    `run verify-epoch on epoch ${planEpoch} and have the keeper follow it (it will hold court fees for foreign sales)`
+  );
 }

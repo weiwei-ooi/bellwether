@@ -90,6 +90,8 @@ export type EpochRec = {
   committed?: CommittedTree;
   /** Every tree sent, one per root (final audit): a re-commit that does not land keeps the on-chain root's tree. */
   committedTrees?: CommittedTree[];
+  /** Audit round 2: appeal-override alerts (a ruling decided by single-sided appeal funding) and defences sent. */
+  appealAlerts?: string[];
 };
 export type KeeperState = {
   network: NetworkName;
@@ -662,6 +664,18 @@ export class Keeper {
         if (r.action.name === "simulated" && r.vaultRuling === 0) rec.refused.push(x.disputeId);
       }
       if (r.action?.note) this.log(`  #${x.disputeId}: ${r.action.name} ${r.action.note}`);
+      // Audit round 2: appeal-override defence (ops/lib/appeal.ts), or an override alert.
+      if (r.appeal) {
+        this.log(`  #${x.disputeId}: ${r.appeal.tx ? "APPEAL DEFENCE" : "APPEAL"} ${r.appeal.note}`);
+        if (r.appeal.tx) {
+          changed = true;
+          this.tx(rec, `fundAppeal #${x.disputeId}`, r.appeal.tx);
+        }
+        if (r.appeal.contaminated || r.appeal.tx) {
+          const note = `${new Date().toISOString()} #${x.disputeId} ${r.appeal.note}${r.appeal.tx ? ` (tx ${r.appeal.tx})` : ""}`;
+          rec.appealAlerts = [...(rec.appealAlerts ?? []), note];
+        }
+      }
     }
     if (n1) n1.persist(n1.s);
     if (!night1 && redactUnruled(rec.disputes)) this.log(`  removed planted labels of unruled disputes from the keeper state (N2-M5)`);

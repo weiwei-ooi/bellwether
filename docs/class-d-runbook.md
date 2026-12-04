@@ -29,7 +29,7 @@ Read on Fri 4 Dec at 04:54 UTC on Arbitrum Sepolia (public addresses, `cast bala
 
 | key | address | ETH | USDC | needs for class D |
 |---|---|---|---|---|
-| DEPLOYER | `0x4f24…ADb9` | 0.043268 | 34.328 | About 0.0042 ETH to fund-fees (the watchdog bond), plus 1.30 USDC and about 0.0002 ETH gas to fund the buyers. Keeper: about 0.0003 ETH (VRF request, sample, fileDisputes, 5 Case files, passPeriod/executeRuling, distribute, release), plus 0.00081 ETH for each refused dispute (capped at 0.005 per epoch). Worst case is about 0.01 ETH, which leaves about 0.033 ETH |
+| DEPLOYER | `0x4f24…ADb9` | 0.043268 | 34.328 | About 0.0042 ETH to fund-fees (the watchdog bond), plus 1.30 USDC and about 0.0002 ETH gas to fund the buyers. Keeper: about 0.0003 ETH (VRF request, sample, fileDisputes, 5 Case files, passPeriod/executeRuling, distribute, release), plus 0.00081 ETH for each refused dispute (capped at 0.005 per epoch). Worst case is about 0.01 ETH, which leaves about 0.033 ETH. Audit round 2: plus about 0.0038 ETH per case if someone funds an appeal against the jurors (the keeper's appeal defence, section 5); 0.019 ETH if all 5 are attacked, which still fits |
 | FACILITATOR | `0xfbB9…8A87` | 0.006649 | 0 | About 0.0014 ETH for 65 settles. It is already above its 0.0066 target, so fund-fees sends it nothing |
 | SELLER_A | `0x822b…3fC7` | 0.000481 | 2.14 | About 0.00007 ETH (commit, close, 7 discloses). It is above its 0.000236 target |
 | WATCHDOG | `0xFB4a…cd95` | 0.000071 | **0** | fund-fees brings it to 0.004074 ETH (bond 5 x 0.00081 = 0.00405, plus gas). fund.ts gives it 0.10 USDC (5 buys) |
@@ -117,6 +117,7 @@ npx tsx scripts/harden.ts --network arbitrumSepolia --send --close-empty-epoch  
 ```
 
 - It removes smoke, B and ffwd as consumers of the shared VRF subscription (class D's request is then the only one the sub pays), withdraws smoke's and B's fee pools to the deployer (an outsider can no longer spend them on forced court cases), and closes vault A's stale epoch 2 while it still has **0 sales**. It refuses while `pendingRequestExists` is true, and never closes an epoch that has sales.
+- Audit round 2: the close is now sent **first**, before the VRF and fee transactions. Just before sending it, harden re-reads `currentEpoch`, the status and `salesCount` and refuses if anything changed. After the close it checks that the epoch is Settled and empty. Any failure is printed (`FAILED ...`) and the script **exits 1**: then the epoch closed with a sale in it, or was not closed. Do not start the class; run verify-epoch and ask Wei Wei. A `WARNING: A epoch 3 already holds N sale(s)` line means an outsider bought into the new epoch: the keeper will hold it as foreign sales.
 - Class D then runs on **epoch 3**: use `3` wherever this file says epoch 2 (`salesCount(3)`, `--epoch 3`, verify-epoch, the showcase), and start the keeper with `--close-early` (epoch 3 is younger than `epochDuration`).
 - After class D's VRF word is fulfilled: `npx tsx scripts/harden.ts --network arbitrumSepolia --send --restore` adds the consumers back (the ffwd demo needs it).
 
@@ -190,7 +191,8 @@ The keeper needs `--class A` only: smoke, B, and A epochs 0 and 1 are all Settle
   - `lastError` should stay null.
   - A ruling of 0 (refused) triggers `replaceRefused`: a spare is filed after a fee-pool top-up of 0.00081 ETH.
 - **Kleros:** the case pages are at `https://v2-testnet.kleros.builders/#/cases/<id>/overview`. The fork predicted ids 240-244, but other court-8 users may take ids first, so read them from the keeper log.
-- **Look-alike Case files (final audit):** anyone can post evidence named "Case file" on a dispute. Every 15 min while the cases are open, run `cd packages/ops && npx tsx scripts/lookalike.ts --network arbitrumSepolia --dispute <ids> --from-block <filing block>`. If it finds one, add `--send`: the deployer posts a notice naming the forgery and the genuine Case file.
+- **Look-alike Case files (final audit, round 2):** anyone can post evidence named "Case file" on a dispute, even **before** the dispute exists (ids are sequential and predictable). Right after `fileDisputes`, and then every 15 min while the cases are open, run `cd packages/ops && npx tsx scripts/lookalike.ts --network arbitrumSepolia --dispute <ids>`. Do **not** pass `--from-block <filing block>`: the default start is vault A's deployment block, which also catches pre-posted forgeries. It now also catches homoglyph, zero-width, punctuation and leet names, and any item that quotes the genuine Case file's hash. It takes the genuine Case file from `packages/keeper/data/keeper-status.json`, never from the deployer's own notices, and lists every other non-owner evidence item to read. If it finds one, add `--send`: the deployer posts a notice naming the forgery and the genuine Case file. Look-alikes already answered by a notice are not noticed again.
+- **Appeal override (audit round 2):** if only one side funds an appeal, Kleros gives that side the ruling for free (`overridden`). In each appeal period (45 min; the losing side may fund only in the first half), the keeper checks every dispute on each tick. If another choice is funded and the jurors' ruling is not, it funds the jurors' ruling from DEPLOYER (about 0.0038 ETH, cap 0.005 ETH per case via `BELLWETHER_APPEAL_DEFENCE_CAP_WEI`). That forces a real new round. Its status line shows `| APPEAL: ...` for a defence or an alert. On any alert, check by hand: `cd packages/ops && npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <ids>` (read-only; `--send` funds the defence from DEPLOYER if the keeper could not). After a defended appeal round, `--withdraw` takes back the deployer's contributions.
 
 ## 6. After the rulings: publish
 
@@ -204,6 +206,7 @@ Only when `epochView(2)` is Ruled or Settled and all 5 disputes are ruled. Befor
    ```
    - verify-epoch must end with `all checks passed`. Its `store modes` line gives the cheat-kind counts for the whole epoch.
    - check:labels must report no label for an unruled dispute.
+   - Audit round 2: `cd packages/ops && npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <ids>` must exit 0. Exit 2 (`OVERRIDDEN`) means a ruling was decided by one-sided appeal funding, not by the jurors: the epoch is contaminated. Do not publish r-hat or sync ENS without Wei Wei.
 2. **ENS (Sepolia, ENS keeper key).** Only after verify-epoch passes: an epoch with foreign (outsider) sales or a forced court case is not a clean measurement (final-audit.md); if verify-epoch flags one, ask Wei Wei before syncing.
    ```sh
    cd packages/ens && npx tsx scripts/sync.ts --network sepolia --once --dry-run   # shows the values it would write

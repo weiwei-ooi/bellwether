@@ -75,7 +75,16 @@ const isUint = (v: unknown) => (typeof v === "string" && /^[0-9]+$/.test(v)) || 
 export function paymentInfoFromHeader(header: string | undefined, chainId: number, escrow: Address): { info: PaymentInfo; hash: Hex } | undefined {
   if (!header) return undefined;
   try {
-    const p = decodePaymentSignatureHeader(header) as { accepted?: { scheme?: string; payTo?: string; asset?: string; amount?: string; extra?: Record<string, unknown> }; payload?: Record<string, unknown> };
+    return paymentInfoFromPayload(decodePaymentSignatureHeader(header), chainId, escrow);
+  } catch {
+    return undefined;
+  }
+}
+
+/** As paymentInfoFromHeader, from the decoded payment payload (what an x402ResourceServer settle hook receives). */
+export function paymentInfoFromPayload(decoded: unknown, chainId: number, escrow: Address): { info: PaymentInfo; hash: Hex } | undefined {
+  try {
+    const p = decoded as { accepted?: { scheme?: string; payTo?: string; asset?: string; amount?: string; extra?: Record<string, unknown> }; payload?: Record<string, unknown> };
     const acc = p.accepted;
     const pl = p.payload as { authorization?: Record<string, unknown>; salt?: unknown } | undefined;
     const a = pl?.authorization;
