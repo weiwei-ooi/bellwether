@@ -197,9 +197,13 @@ export default function Page() {
         <li>
           <strong>Testnet.</strong> Everything here runs on Arbitrum Sepolia, the Kleros v2 testnet court and Sepolia ENS, with test USDC.
         </li>
+        <li>
+          <strong>One testnet juror.</strong> Every vote in cases 226 to 239 was cast by a single AI juror account on the Kleros v2 testnet, holding all three
+          seats. On mainnet, court 8 draws human or AI jurors who stake PNK.
+        </li>
       </ul>
       <p className="mt-4 text-sm text-muted">
-        The fast-forward demo (a mock arbitrator with an AI juror, used to rehearse) is not Kleros and is not shown on this site.
+        The fast-forward demo (a mock arbitrator with an AI juror, used to rehearse) is not Kleros. It is shown on its own, labelled, and never counted in any number above or on ENS.
       </p>
 
       <H id="credits">Credits</H>

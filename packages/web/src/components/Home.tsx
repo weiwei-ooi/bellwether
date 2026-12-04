@@ -49,7 +49,7 @@ export function Home() {
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4">
               <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained` : undefined} href={top} tone="refund" />
               <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} txs` : undefined} href={top} tone="refund" />
-              <Counter label="Cases ruled" value={t.data?.casesRuled} sub="Kleros court 8, real jurors" />
+              <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros cases, court 8 (testnet)" />
               <Counter label="Sales covered by a ruling" value={t.data?.salesCovered} sub="in epochs with a final harm rate" />
             </div>
             <p className="mt-3 text-xs text-muted">
