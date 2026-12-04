@@ -179,7 +179,7 @@ function FfwdSection({ v }: { v: FfwdVault }) {
                 </span>{" "}
                 {e.sales} sale{e.sales === 1 ? "" : "s"}, {text}.{" "}
                 <Link href={epochHref(v.address, e.n)} className="link whitespace-nowrap font-medium">
-                  Open the epoch<span className="sr-only">: fast-forward vault, epoch {e.n}</span>
+                  Open the demo epoch<span className="sr-only">: fast-forward vault, epoch {e.n}</span>
                 </Link>
               </li>
             );
@@ -242,7 +242,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
               <>Every buyer is being refunded {percentText(f.e.liable, f.e.decided)}.</>
             )}{" "}
             <Link href={epochHref(f.v.address, f.e.n)} className="link whitespace-nowrap font-medium">
-              Open the epoch →
+              Open this epoch →
             </Link>
           </>
         ) : (
@@ -383,7 +383,7 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
         {origin ? ` Sent to court by ${origin}.` : ""}
       </p>
       <Link href={epochHref(v.address, e.n)} className="mt-auto pt-4 text-sm font-medium underline underline-offset-4 after:absolute after:inset-0 after:rounded-lg after:content-['']">
-        Open the epoch<span className="sr-only">: {v.sellerName}, {vaultLabel(v.key)}, epoch {e.n}</span>
+        Open {displaySellerName(v.sellerName)}, epoch {e.n} →<span className="sr-only"> ({vaultLabel(v.key)})</span>
       </Link>
     </li>
   );

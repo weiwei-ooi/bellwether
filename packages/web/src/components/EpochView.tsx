@@ -292,7 +292,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
       </header>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr),22rem]">
-        <section aria-labelledby="grid-h" className="min-w-0 rounded-lg border border-line bg-surface p-4">
+        <section aria-labelledby="grid-h" className="min-w-0 rounded-lg border border-line bg-surface p-4 lg:col-start-1 lg:row-start-1">
           {d.sales.length ? (
             <DotGrid
               sales={d.sales}
@@ -322,7 +322,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           )}
         </section>
 
-        <aside className="space-y-6">
+        <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <section aria-labelledby="hr-h" className="rounded-lg border border-line bg-surface p-4">
             <h2 id="hr-h" className="text-sm font-semibold">
               {failSafe ? "Harm rate" : ff ? "Harm rate measured by the Claude juror (not Kleros)" : external ? "Harm rate (external arbitrator, not Kleros)" : "Court-measured harm rate"}
@@ -468,8 +468,13 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               </p>
             )}
           </section>
-          {conversions.size > 0 && <EpochConversions conv={conversions} refunds={d.refunds} />}
         </aside>
+        {/* Under the dots on wide screens (fills the space beside the tall side column); after the side column on phones. */}
+        {conversions.size > 0 && (
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+            <EpochConversions conv={conversions} refunds={d.refunds} />
+          </div>
+        )}
       </div>
 
       {wdNote && (
