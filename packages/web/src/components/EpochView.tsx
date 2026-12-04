@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type CaseEvidence, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { labelsFor } from "@/lib/groundTruth";
+import { emptyTruth, groundTruthFor, labelText, type CheatKind } from "@/lib/groundTruth";
 import { ffwdLabels, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor, shownRate } from "@/lib/stats";
@@ -109,8 +109,13 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
     [ids.join(","), ff?.evidenceModule ?? "", d.court, info.owner],
     "evid:",
   );
-  const gt = useAsync(() => (ff ? Promise.resolve(ffwdLabels(isRuled(state.status), sample)) : labelsFor(vault, state.n, state.status, sample)), [vault, state.n, state.status, ids.join(",")]);
-  const labels = gt.data ?? new Map();
+  const gt = useAsync(
+    () => (ff ? Promise.resolve({ ...emptyTruth(), labels: ffwdLabels(isRuled(state.status), sample) }) : groundTruthFor(vault, state.n, state.status, sample)),
+    [vault, state.n, state.status, ids.join(",")],
+  );
+  const labels = gt.data?.labels ?? new Map();
+  // Class D: how each ruled cheat cheated (wrong citation vs false claim), under the same ruled-only gate.
+  const kinds: Map<string, CheatKind> = gt.data?.kinds ?? new Map();
   // Refunds a buyer later took in ETH through the Uniswap converter (read live; a failed read just shows none).
   const conv = useAsync(() => conversionsForEpoch(vault, state.n, d.refunds), [vault, state.n, d.refunds.size, d.readAt], "uni:");
   const conversions: Map<number, Conversion> = conv.data ?? new Map();
@@ -474,6 +479,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   ) : (
                     " Labels were published only after the rulings."
                   ))}
+                {kinds.size > 0 && " Cheats are of two kinds: a wrong citation (a true claim citing a section that does not state it) or a false claim (the right section cited for a claim it contradicts)."}
               </span>
             </p>
           )}
@@ -499,7 +505,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                     </p>
                     <p className="text-xs text-muted">
                       {slotText(s, state.court.primary)}
-                      {lab ? ` · planted label: ${lab}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : ""}
+                      {lab ? ` · planted label: ${labelText(lab, kinds.get(s.disputeId!))}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : ""}
                     </p>
                     <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                   </div>
@@ -539,7 +545,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                         <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                       </td>
                       {labels.size > 0 && (
-                        <td className="px-3 py-2">{lab ? `${lab}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : <span className="text-muted">—</span>}</td>
+                        <td className="px-3 py-2">{lab ? `${labelText(lab, kinds.get(s.disputeId!))}${ag === null ? "" : ag ? ", agreed" : ", disagreed"}` : <span className="text-muted">—</span>}</td>
                       )}
                       <td className="px-3 py-2 text-right">
                         {s.state !== "unused-spare" && (
@@ -592,6 +598,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           evidence={{ status: evid.status, data: selSlot.disputeId ? evid.data?.get(selSlot.disputeId) : undefined }}
           votes={{ status: votes.status, data: selSlot.disputeId ? votes.data?.get(selSlot.disputeId) : [] }}
           label={selSlot.disputeId ? labels.get(selSlot.disputeId) : undefined}
+          cheatKind={selSlot.disputeId ? kinds.get(selSlot.disputeId) : undefined}
           ffwd={ff ? { mockArbitrator: ff.mockArbitrator, ruling: ffwdRulingFor(vault, state.n, selSlot) } : null}
           external={external}
           refund={d.refunds.get(selSlot.saleIndex)}

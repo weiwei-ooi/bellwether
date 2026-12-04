@@ -63,6 +63,8 @@ export type DisputeRec = {
   nonce: Hex;
   questionId?: string;
   mode?: string;
+  /** Never written by the keeper (labels come from the seller store); redacted like mode if present (N2-M5). */
+  cheatKind?: string;
   evidenceTx?: Hex;
   evidenceName?: string;
   evidenceNote?: string;
@@ -557,6 +559,13 @@ export class Keeper {
   labelOf(vault: Address, d: { buyer: Address; nonce: Hex; mode?: string }): string | undefined {
     const r = this.records.find((x) => x.vault.toLowerCase() === vault.toLowerCase() && x.from.toLowerCase() === d.buyer.toLowerCase() && x.nonce.toLowerCase() === d.nonce.toLowerCase());
     return r?.mode ?? d.mode;
+  }
+
+  /** How a keeper dispute's sale cheats (misattribution | falseClaim), from the seller store; undefined unless the
+   *  store says it is a cheat. A cheat record without a kind predates class D: a misattribution. */
+  kindOf(vault: Address, d: { buyer: Address; nonce: Hex }): string | undefined {
+    const r = this.records.find((x) => x.vault.toLowerCase() === vault.toLowerCase() && x.from.toLowerCase() === d.buyer.toLowerCase() && x.nonce.toLowerCase() === d.nonce.toLowerCase());
+    return r?.mode === "cheat" ? (r.cheatKind ?? "misattribution") : undefined;
   }
 
   /** The one "Case file" evidence item per keeper-filed dispute, from the seller store (idempotent). */

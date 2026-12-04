@@ -48,8 +48,12 @@ export function ruledIds(v: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
+/** The fields that reveal how a case should be ruled: the honest/cheat label (`mode`, ops `cheat`) and the class D
+ *  cheat kind (`cheatKind`: misattribution | falseClaim). None may sit in a committed file before the ruling. */
+export const LABEL_FIELDS = ["mode", "cheat", "cheatKind"] as const;
+
 /**
- * Every planted label (`mode` or `cheat`) on a dispute entry that has no ruling, anywhere in a JSON value (keeper
+ * Every planted label (`mode`, `cheat` or `cheatKind`) on a dispute entry that has no ruling, anywhere in a JSON value (keeper
  * state and status, ops class state). A dispute counts as ruled if any entry for it, in any of the files checked,
  * has a ruling (`ruled`). These files are committed to a public repo, so a label there tells anyone reading git how
  * a case still in court should be ruled.
@@ -59,18 +63,20 @@ export function unruledLabels(v: unknown, ruled: Set<string> = ruledIds(v), path
   if (Array.isArray(v)) v.forEach((x, i) => out.push(...unruledLabels(x, ruled, `${path}[${i}]`)));
   else if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    if (o.disputeId !== undefined && (o.mode !== undefined || o.cheat !== undefined) && !isRuled(o) && !ruled.has(String(o.disputeId))) out.push(`${path} (dispute ${String(o.disputeId)})`);
+    if (o.disputeId !== undefined && LABEL_FIELDS.some((f) => o[f] !== undefined) && !isRuled(o) && !ruled.has(String(o.disputeId))) out.push(`${path} (dispute ${String(o.disputeId)})`);
     for (const [k, x] of Object.entries(o)) out.push(...unruledLabels(x, ruled, `${path}.${k}`));
   }
   return out;
 }
 
-/** Drops `mode` from every dispute entry without a ruling (in place). Returns how many were dropped. */
-export function redactUnruled(disputes: { mode?: string; ruling?: number }[]): number {
+/** Drops `mode` and `cheatKind` from every dispute entry without a ruling (in place). Returns how many entries
+ *  had a label dropped. */
+export function redactUnruled(disputes: { mode?: string; cheatKind?: string; ruling?: number }[]): number {
   let n = 0;
   for (const d of disputes)
-    if (d.mode !== undefined && d.ruling === undefined) {
+    if ((d.mode !== undefined || d.cheatKind !== undefined) && d.ruling === undefined) {
       delete d.mode;
+      delete d.cheatKind;
       n++;
     }
   return n;

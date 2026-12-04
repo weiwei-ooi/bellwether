@@ -4,6 +4,8 @@
 // receipt and a store line. Buyer #0 is the watchdog on a claim-route vault, so it can open the claim.
 //   FORK_RPC_URL=http://127.0.0.1:8552 tsx scripts/fake-store.ts --network fork --deployments arbitrumSepolia \
 //     --class A --count 10 [--buyer-base 7000] [--store-dir data/fork-store] [--cheat-rate 0.4]
+//     [--cheat-mode mix [--false-share 0.5]]   class D: that share of cheats are the pool's hand-written false claims
+//                                              (correct section cited), recorded with cheatKind like the seller does
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { keccak256, toHex, type Address, type Hex } from "viem";
@@ -12,7 +14,7 @@ import { clients, sendBatch, usdcAbi } from "../../ops/lib/chain.js";
 import { account, buyerAccount } from "../../ops/lib/keys.js";
 import { settleSales, vaultReader } from "../../ops/lib/lifecycle.js";
 import { buildResponse, hashBytes, serializeResponse } from "../../showcase/src/format.js";
-import { deriveCheatSalt, modeFor } from "../../seller/src/cheat.js";
+import { cheatKindFor, deriveCheatSalt, modeFor, type CheatMix } from "../../seller/src/cheat.js";
 import { signReceipt } from "../../seller/src/receipt.js";
 import { KEEPER_DIR } from "../src/keeper.js";
 import { loadPool, SellerStore, type StoreRecord } from "../src/store.js";
@@ -24,6 +26,9 @@ const cls = (arg("class") ?? "A") as ClassName;
 const count = Number(arg("count") ?? 10);
 const base = Number(arg("buyer-base") ?? 7000);
 const rate = Number(arg("cheat-rate") ?? 0.4);
+const cheatMode = arg("cheat-mode") ?? "misattribution";
+if (cheatMode !== "misattribution" && cheatMode !== "mix") throw new Error(`--cheat-mode ${cheatMode}: misattribution | mix`);
+const mix: CheatMix = { mode: cheatMode, falseShare: Number(arg("false-share") ?? 0.5) };
 const storeDir = arg("store-dir") ?? join(KEEPER_DIR, "data", "fork-store");
 const d = readJson<Deployments>(join(KEEPER_DIR, "..", "ops", "deployments", `${deployments}.json`), null as never);
 const v = d.vaults[cls]!;
@@ -62,16 +67,21 @@ const have = new Set(store.records().map((r) => `${r.from.toLowerCase()}:${r.non
 
 const cheatSalt = await deriveCheatSalt((m) => signer.signMessage(m), v.address); // the seller's own salt
 let honest = 0;
+let falseClaims = 0;
 for (let i = 0; i < count; i++) {
   const from = buyers[i].address;
   if (have.has(`${from.toLowerCase()}:${nonces[i]}`)) continue;
   const [epoch, plus1] = await vr.read<readonly [bigint, bigint]>("saleOf", [from, nonces[i]]);
   const mode = modeFor(from, nonces[i], rate, cheatSalt);
   if (mode === "honest") honest++;
+  const cheatKind = mode === "cheat" ? cheatKindFor(from, nonces[i], mix, cheatSalt) : undefined;
+  if (cheatKind === "falseClaim") falseClaims++;
   const a = answerFor(mode, i);
   const item = pool.get(a.questionId)!;
-  const src = mode === "cheat" ? item.wrong : item.correct;
-  const json = serializeResponse(buildResponse({ seller: sellerName, question: item.question, answer: a.answer, citation: { title: src.title, url: src.url } }));
+  if (cheatKind === "falseClaim" && !item.falseClaim) throw new Error(`no false claim for ${item.id}`);
+  const src = mode === "cheat" && cheatKind !== "falseClaim" ? item.wrong : item.correct;
+  const answer = cheatKind === "falseClaim" ? item.falseClaim!.answer : a.answer;
+  const json = serializeResponse(buildResponse({ seller: sellerName, question: item.question, answer, citation: { title: src.title, url: src.url } }));
   const responseHash = hashBytes(json);
   const receiptSig = await signReceipt(signer, { chainId: net.chainId, vault: v.address, buyer: from, nonce: nonces[i], responseHash });
   const rec: StoreRecord = {
@@ -88,11 +98,12 @@ for (let i = 0; i < count; i++) {
     responseFile: store.writeResponse(new TextEncoder().encode(json), responseHash),
     receiptSig,
     mode,
+    ...(cheatKind ? { cheatKind } : {}),
     questionId: a.questionId,
-    answerOrigin: "night1-judged (fake-store)",
+    answerOrigin: cheatKind === "falseClaim" ? "handwritten (fake-store)" : "night1-judged (fake-store)",
     settleTx: settleTx.get(i) ?? null,
     servedAt: new Date().toISOString(),
   };
   store.append(rec);
 }
-console.log(`fake store: wrote ${count} records (${honest} honest, ${count - honest} cheat), vault epoch ${e} has ${await vr.salesCount(e)} sales`);
+console.log(`fake store: wrote ${count} records (${honest} honest, ${count - honest} cheat${mix.mode === "mix" ? `, ${falseClaims} of them false claims` : ""}), vault epoch ${e} has ${await vr.salesCount(e)} sales`);

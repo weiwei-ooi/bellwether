@@ -51,7 +51,11 @@ for (const s of sales) {
 }
 check(matched === sales.length, `every on-chain sale is in the seller store (${matched}/${sales.length})`);
 check(withReceipt === sales.length, `every sale has a buyer-held verified receipt with the store's responseHash (${withReceipt}/${sales.length})`);
-const modes = recs.reduce<Record<string, number>>((m, r) => ((m[r.mode] = (m[r.mode] ?? 0) + 1), m), {});
+const modes = recs.reduce<Record<string, number>>((m, r) => {
+  const k = r.mode === "cheat" ? `cheat/${r.cheatKind ?? "misattribution"}` : r.mode;
+  m[k] = (m[k] ?? 0) + 1;
+  return m;
+}, {});
 console.log(`      store modes: ${JSON.stringify(modes)}`);
 check(ep.claimant === account("WATCHDOG_PK").address, `claimant is the watchdog (${ep.claimant})`);
 

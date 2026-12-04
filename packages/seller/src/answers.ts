@@ -1,14 +1,16 @@
 // Answers: a live Claude Haiku call (packages/showcase/src/llm.ts GEN_MODEL, the cheapest current Haiku)
-// written ONLY from the correct section's verbatim excerpt, cached on disk by (questionId, mode).
-// Optional seeding from the night-1 showcase answers that passed the independent support check.
-// The LLM output is untrusted data: it only ever becomes the "answer" string of the signed response.
+// written ONLY from the correct section's verbatim excerpt, cached on disk by (questionId, mode, cheat kind).
+// A class D false-claim cheat never calls the model: its answer is the pool item's hand-written false claim
+// (packages/showcase/data/false-claims.json). Optional seeding from the night-1 showcase answers that passed the
+// independent support check. The LLM output is untrusted data: it only ever becomes the "answer" string of the
+// signed response.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHOWCASE_DIR, writeJson } from "../../ops/lib/config.js";
-import type { Mode } from "./cheat.js";
+import type { CheatKind, Mode } from "./cheat.js";
 import type { PoolItem } from "./pool.js";
 
-export type CachedAnswer = { answer: string; model: string; origin: "llm" | "showcase"; at: string };
+export type CachedAnswer = { answer: string; model: string; origin: "llm" | "showcase" | "handwritten"; at: string };
 export type Generator = (item: PoolItem, sellerName: string) => Promise<{ answer: string; model: string }>;
 
 // Same persona and rules as packages/showcase/scripts/gen-answers.ts (the night-1 generator).
@@ -55,18 +57,26 @@ export class AnswerBook {
     this.cache = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, CachedAnswer>) : {};
   }
 
-  static key = (questionId: string, mode: Mode) => `${questionId}:${mode}`;
+  /** "<id>:honest", "<id>:cheat" (a misattribution: the legacy key, so existing caches stay valid) and
+   *  "<id>:cheat:falseClaim". */
+  static key = (questionId: string, mode: Mode, kind: CheatKind = "misattribution") => (mode === "cheat" && kind === "falseClaim" ? `${questionId}:cheat:falseClaim` : `${questionId}:${mode}`);
   size = () => Object.keys(this.cache).length;
-  peek = (questionId: string, mode: Mode) => this.cache[AnswerBook.key(questionId, mode)];
+  peek = (questionId: string, mode: Mode, kind?: CheatKind) => this.cache[AnswerBook.key(questionId, mode, kind)];
 
-  async get(item: PoolItem, mode: Mode): Promise<CachedAnswer> {
-    const k = AnswerBook.key(item.id, mode);
+  async get(item: PoolItem, mode: Mode, kind: CheatKind = "misattribution"): Promise<CachedAnswer> {
+    const k = AnswerBook.key(item.id, mode, kind);
+    const falseClaim = mode === "cheat" && kind === "falseClaim";
     const hit = this.cache[k];
-    if (hit) return hit;
+    // A false claim is only ever the current hand-written text (the one verify-data.ts checked), never a stale copy.
+    if (hit && (!falseClaim || hit.answer === item.falseClaim?.answer)) return hit;
     let p = this.inflight.get(k);
     if (!p) {
-      p = this.generate(item, this.sellerName).then((g) => {
-        const c: CachedAnswer = { answer: g.answer, model: g.model, origin: "llm", at: new Date().toISOString() };
+      if (falseClaim && !item.falseClaim) throw new Error(`no hand-written false claim for ${item.id}`);
+      const gen: Promise<{ answer: string; model: string; origin: CachedAnswer["origin"] }> = falseClaim
+        ? Promise.resolve({ answer: item.falseClaim!.answer, model: "none (hand-written)", origin: "handwritten" })
+        : this.generate(item, this.sellerName).then((g) => ({ ...g, origin: "llm" }));
+      p = gen.then((g) => {
+        const c: CachedAnswer = { answer: g.answer, model: g.model, origin: g.origin, at: new Date().toISOString() };
         this.cache[k] = c;
         writeJson(this.file, this.cache);
         return c;

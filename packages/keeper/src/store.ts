@@ -1,6 +1,6 @@
 // The seller store as the keeper sees it: the seller's own SellerStore (packages/seller/src/store.ts) matched
 // against the vault's sale records, the response Merkle tree the seller commits, and the Case file source of a
-// stored response (excerpt chosen from the question pool by questionId and mode).
+// stored response (excerpt chosen from the question pool by questionId, mode and cheat kind).
 import { StandardMerkleTree } from "@openzeppelin/merkle-tree";
 import { type Address, type Hex } from "viem";
 import { SellerStore, type StoreRecord } from "../../seller/src/store.js";
@@ -97,16 +97,19 @@ export const proofFor = (idx: EpochIndex, r: StoreRecord): Hex[] => {
 
 /**
  * The pinned excerpt a stored response cites: the pool item by questionId, its correct section for an honest
- * response and its wrong section for a cheat (the seller's misattribution), checked against the citation inside
- * the response bytes themselves (the bytes are the truth; a mismatch is an error, never silently "fixed").
+ * response or a false-claim cheat (class D: the right section, cited for a claim it contradicts), and its wrong
+ * section for a misattribution cheat (cheatKind "misattribution", or absent on records from before class D),
+ * checked against the citation inside the response bytes themselves (the bytes are the truth; a mismatch is an
+ * error, never silently "fixed").
  */
 export function excerptForRecord(pool: Map<string, PoolItem>, r: StoreRecord, responseJson: string): Excerpt {
   const item = pool.get(r.questionId);
   if (!item) throw new Error(`question ${r.questionId} is not in the pool`);
-  const src = r.mode === "cheat" ? item.wrong : item.correct;
+  const misattributed = r.mode === "cheat" && (r.cheatKind ?? "misattribution") === "misattribution";
+  const src = misattributed ? item.wrong : item.correct;
   const doc = JSON.parse(responseJson) as ResponseDoc;
   if (doc.citation?.url !== src.url || doc.citation?.title !== src.title)
-    throw new Error(`response ${r.responseHash} cites "${doc.citation?.title}", not the pool's ${r.mode} section for ${r.questionId}`);
+    throw new Error(`response ${r.responseHash} cites "${doc.citation?.title}", not the pool's ${r.mode}${r.cheatKind ? `/${r.cheatKind}` : ""} section for ${r.questionId}`);
   return excerptOf(src);
 }
 

@@ -9,18 +9,25 @@
 //   - packages/keeper/data/keeper-status.json (`vaults[].epochs[].disputes[].mode`, classes run by the keeper and
 //     the live seller, e.g. class C = vault A epoch 1).
 // Where two sources label the same dispute differently, that dispute is left out.
+//
+// Class D also records HOW a cheat cheats (keeper-status `disputes[].cheatKind`, from the seller store):
+// "misattribution" (true claim, wrong section) or "falseClaim" (right section, claim it contradicts). The kind
+// rides on its label through exactly the same gates (ruled epoch, matching slot, ruled dispute), and only on a
+// "cheat" label. Night-1 classes carry no kind (they were all misattributions; the page shows plain "cheat").
 
 export type Label = "honest" | "cheat";
-export type CandidateCase = { disputeId: string; slot: number; saleIndex: number; label: Label; source: string };
+export type CheatKind = "misattribution" | "falseClaim";
+export type CandidateCase = { disputeId: string; slot: number; saleIndex: number; label: Label; kind?: CheatKind; source: string };
 export type Candidate = { cls: string; vault: string; epoch: number; cases: CandidateCase[] };
 
 export type OpsClassState = { network?: string; cls?: string; vault?: string; epoch?: string; filed?: { slot: number; saleIndex: number; disputeId: string; cheat: boolean }[] };
 export type KeeperStatus = {
   network?: string;
-  vaults?: { cls?: string; vault?: string; epochs?: { epoch?: string; disputes?: { disputeId?: string; slot?: number; saleIndex?: number; mode?: string }[] }[] }[];
+  vaults?: { cls?: string; vault?: string; epochs?: { epoch?: string; disputes?: { disputeId?: string; slot?: number; saleIndex?: number; mode?: string; cheatKind?: string }[] }[] }[];
 };
 
 const isLabel = (s: unknown): s is Label => s === "honest" || s === "cheat";
+export const isCheatKind = (s: unknown): s is CheatKind => s === "misattribution" || s === "falseClaim";
 const isId = (s: unknown): s is string => typeof s === "string" && /^\d+$/.test(s);
 const isIdx = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 
@@ -50,7 +57,14 @@ export function fromKeeperStatus(ks: KeeperStatus): Candidate[] {
       const cases: CandidateCase[] = [];
       for (const d of e.disputes)
         if (isId(d.disputeId) && isIdx(d.slot) && isIdx(d.saleIndex) && isLabel(d.mode))
-          cases.push({ disputeId: d.disputeId, slot: d.slot, saleIndex: d.saleIndex, label: d.mode, source: `keeper ${v.cls}` });
+          cases.push({
+            disputeId: d.disputeId,
+            slot: d.slot,
+            saleIndex: d.saleIndex,
+            label: d.mode,
+            ...(d.mode === "cheat" && isCheatKind(d.cheatKind) ? { kind: d.cheatKind } : {}),
+            source: `keeper ${v.cls}`,
+          });
       if (cases.length) out.push({ cls: v.cls ?? "?", vault: v.vault, epoch: Number(e.epoch), cases });
     }
   }
@@ -65,11 +79,11 @@ export function mergeCandidates(list: Candidate[], warn: (m: string) => void = (
     const cur = byEpoch.get(k) ?? { cls: c.cls, vault: c.vault, epoch: c.epoch, cases: [] };
     for (const x of c.cases) {
       const prev = cur.cases.find((y) => y.disputeId === x.disputeId);
-      if (!prev) cur.cases.push(x);
-      else if (prev.label !== x.label || prev.slot !== x.slot || prev.saleIndex !== x.saleIndex) {
+      if (!prev) cur.cases.push({ ...x });
+      else if (prev.label !== x.label || prev.slot !== x.slot || prev.saleIndex !== x.saleIndex || (prev.kind && x.kind && prev.kind !== x.kind)) {
         warn(`dispute ${x.disputeId}: ${prev.source} and ${x.source} disagree; skipped`);
         prev.label = "conflict" as Label;
-      }
+      } else if (!prev.kind && x.kind) prev.kind = x.kind;
     }
     byEpoch.set(k, cur);
   }
@@ -85,7 +99,8 @@ export type ChainReader = {
   disputeRuled(vault: string, disputeId: string): Promise<boolean>;
 };
 
-export type PublishedEpoch = { cls: string; vault: string; epoch: number; statusAtBuild: string; cases: { disputeId: string; slot: number; saleIndex: number; label: Label }[] };
+export type PublishedCase = { disputeId: string; slot: number; saleIndex: number; label: Label; kind?: CheatKind };
+export type PublishedEpoch = { cls: string; vault: string; epoch: number; statusAtBuild: string; cases: PublishedCase[] };
 
 /** Keeps only labels that are safe to publish now. Any read error withholds the whole epoch. */
 export async function verifyOnChain(cands: Candidate[], chain: ChainReader, log: (m: string) => void = () => {}): Promise<PublishedEpoch[]> {
@@ -109,7 +124,7 @@ export async function verifyOnChain(cands: Candidate[], chain: ChainReader, log:
           log(`dispute ${d.disputeId} not ruled yet; skipped`);
           continue;
         }
-        cases.push({ disputeId: d.disputeId, slot: d.slot, saleIndex: d.saleIndex, label: d.label });
+        cases.push({ disputeId: d.disputeId, slot: d.slot, saleIndex: d.saleIndex, label: d.label, ...(d.label === "cheat" && d.kind ? { kind: d.kind } : {}) });
       }
       if (cases.length) out.push({ cls: c.cls, vault: c.vault, epoch: c.epoch, statusAtBuild: status, cases });
       log(`${c.cls} epoch ${c.epoch} (${status}): ${cases.length} labels`);

@@ -1,0 +1,303 @@
+{
+  "schema": "bellwether.false-claims.v1",
+  "note": "Class D 'false claim' cheats, written by hand (no LLM): for each pool question, a short answer that cites the CORRECT section (cites = the pool's correct title and permalink, same verbatim excerpt) but states something that excerpt plainly contradicts. falsePart is the false statement inside the answer (absent from the excerpt); contradictedBy is a verbatim substring of the cited excerpt that refutes it. Checked by scripts/verify-data.ts.",
+  "items": [
+    {
+      "id": "erc20-decimals",
+      "how": "inverted OPTIONAL / MUST NOT",
+      "cites": {
+        "title": "ERC-20: Token Standard, section \"decimals\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72"
+      },
+      "answer": "Yes. decimals() is a required part of ERC-20: every token MUST implement it, so interfaces and other contracts can always rely on the value being present.",
+      "falsePart": "every token MUST implement it",
+      "contradictedBy": "OPTIONAL - This method can be used to improve usability,\nbut interfaces and other contracts MUST NOT expect these values to be present."
+    },
+    {
+      "id": "erc20-zero-transfer",
+      "how": "inverted MUST",
+      "cites": {
+        "title": "ERC-20: Token Standard, section \"transfer\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104"
+      },
+      "answer": "Under ERC-20, a transfer of zero tokens MUST revert and MUST NOT fire the Transfer event, because a zero-value transfer is not treated as a normal transfer.",
+      "falsePart": "MUST NOT fire the Transfer event",
+      "contradictedBy": "Transfers of 0 values MUST be treated as normal transfers and fire the `Transfer` event."
+    },
+    {
+      "id": "erc20-approve-race",
+      "how": "inverted recommendation",
+      "cites": {
+        "title": "ERC-20: Token Standard, section \"approve\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L124-L134"
+      },
+      "answer": "ERC-20 recommends that user interfaces change an existing allowance directly to the new value, without setting it to 0 first, and says the token contract itself must enforce this.",
+      "falsePart": "without setting it to 0 first",
+      "contradictedBy": "set the allowance first to `0` before setting it to another value for the same spender"
+    },
+    {
+      "id": "eip1559-burn",
+      "how": "wrong recipient",
+      "cites": {
+        "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Abstract\", from \"There is a base fee per gas\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L19-L23"
+      },
+      "answer": "Under EIP-1559, the base fee a transaction pays is not burned: it is paid to the miner of the block as a reward, on top of the priority fee.",
+      "falsePart": "is not burned",
+      "contradictedBy": "The base fee per gas is burned."
+    },
+    {
+      "id": "eip1559-supply",
+      "how": "inverted conclusion",
+      "cites": {
+        "title": "EIP-1559: Fee market change for ETH 1.0 chain, section \"ETH Burn Precludes Fixed Supply\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L325-L326"
+      },
+      "answer": "Yes. EIP-1559 guarantees a fixed Ether supply: burning the base fee keeps the long-term supply of ETH constant over time.",
+      "falsePart": "guarantees a fixed Ether supply",
+      "contradictedBy": "By burning the base fee, we can no longer guarantee a fixed Ether supply."
+    },
+    {
+      "id": "eip4844-txtype",
+      "how": "wrong number",
+      "cites": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Parameters\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L38-L56"
+      },
+      "answer": "EIP-4844 blob transactions use the EIP-2718 transaction type byte 0x05, the value of the BLOB_TX_TYPE constant.",
+      "falsePart": "type byte 0x05",
+      "contradictedBy": "| `BLOB_TX_TYPE` | `Bytes1(0x03)` |"
+    },
+    {
+      "id": "eip4844-throughput",
+      "how": "wrong numbers",
+      "cites": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Throughput\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L398-L400"
+      },
+      "answer": "EIP-4844 initially targets 8 blobs per block, with a maximum of 16 blobs per block.",
+      "falsePart": "targets 8 blobs per block, with a maximum of 16 blobs",
+      "contradictedBy": "a target of 3 blobs (0.375 MB) and maximum of 6 blobs (0.75 MB) per block"
+    },
+    {
+      "id": "eip4844-create",
+      "how": "inverted MUST NOT",
+      "cites": {
+        "title": "EIP-4844: Shard Blob Transactions, section \"Blob transaction\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-4844.md#L97-L111"
+      },
+      "answer": "Yes. The to field of an EIP-4844 blob transaction may be nil, so a blob transaction can take the form of a create transaction and deploy a contract.",
+      "falsePart": "may be nil",
+      "contradictedBy": "it MUST NOT be `nil` and therefore must always represent a 20-byte address. This means that blob transactions cannot have the form of a create transaction."
+    },
+    {
+      "id": "eip155-v",
+      "how": "wrong number",
+      "cites": {
+        "title": "EIP-155: Simple replay attack protection, section \"Specification\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L18-L20"
+      },
+      "answer": "Under EIP-155, when the nine elements including the chain ID are hashed, v MUST be set to {0,1} + CHAIN_ID * 2 + 27, where {0,1} is the parity of the y value.",
+      "falsePart": "CHAIN_ID * 2 + 27",
+      "contradictedBy": "`{0,1} + CHAIN_ID * 2 + 35`"
+    },
+    {
+      "id": "eip191-0x45",
+      "how": "wrong prefix text",
+      "cites": {
+        "title": "ERC-191: Signed Data Standard, section \"Version 0x45 (E)\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L69-L77"
+      },
+      "answer": "EIP-191 version 0x45 prepends the byte 0x19, then the version byte 0x45, then the text thereum Signed Transaction followed by a newline and the message length, so the prefix reads Ethereum Signed Transaction.",
+      "falsePart": "Signed Transaction",
+      "contradictedBy": "The version `0x45` (E) has `<thereum Signed Message:\\n\" + len(message)>` for the version-specific data."
+    },
+    {
+      "id": "eip191-0x01",
+      "how": "wrong purpose",
+      "cites": {
+        "title": "ERC-191: Signed Data Standard, section \"Version 0x01\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L65-L67"
+      },
+      "answer": "In EIP-191, the version byte 0x01 is used for data with an intended validator, where the version-specific data is the address of the validator contract.",
+      "falsePart": "data with an intended validator",
+      "contradictedBy": "The version `0x01` is for structured data as defined in [EIP-712]"
+    },
+    {
+      "id": "erc1271-magic",
+      "how": "wrong return value",
+      "cites": {
+        "title": "ERC-1271: Standard Signature Validation Method for Contracts, section \"Specification\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L26-L50"
+      },
+      "answer": "When a signature is valid, ERC-1271 isValidSignature MUST return the bytes4 magic value 0x20c13b0b.",
+      "falsePart": "0x20c13b0b",
+      "contradictedBy": "MUST return the bytes4 magic value 0x1626ba7e when function passes."
+    },
+    {
+      "id": "erc165-id",
+      "how": "wrong operation",
+      "cites": {
+        "title": "ERC-165: Standard Interface Detection, section \"How Interfaces are Identified\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L31-L53"
+      },
+      "answer": "An ERC-165 interface identifier is the sum of all function selectors in the interface, added together and truncated to four bytes.",
+      "falsePart": "the sum of all function selectors",
+      "contradictedBy": "We define the interface identifier as the XOR of all function selectors in the interface."
+    },
+    {
+      "id": "erc165-gas",
+      "how": "wrong number",
+      "cites": {
+        "title": "ERC-165: Standard Interface Detection, section \"How a Contract will Publish the Interfaces it Implements\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-165.md#L55-L79"
+      },
+      "answer": "Under ERC-165, a supportsInterface call is allowed to use up to 100,000 gas.",
+      "falsePart": "up to 100,000 gas",
+      "contradictedBy": "uses less than 30,000 gas."
+    },
+    {
+      "id": "eip2612-deadline",
+      "how": "inverted condition",
+      "cites": {
+        "title": "ERC-2612: Permit Extension for EIP-20 Signed Approvals, section \"Specification\", from \"For all addresses owner\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-2612.md#L51-L79"
+      },
+      "answer": "An EIP-2612 permit signature never expires: the deadline is informational only, and the permit call succeeds at any blocktime as long as the nonce and signature are valid.",
+      "falsePart": "never expires",
+      "contradictedBy": "The current blocktime is less than or equal to `deadline`."
+    },
+    {
+      "id": "eip3009-nonce",
+      "how": "inverted outcome",
+      "cites": {
+        "title": "ERC-3009: Transfer With Authorization, section \"Unique Random Nonce, Instead of Sequential Nonce\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L296-L301"
+      },
+      "answer": "In EIP-3009's rationale, a meta-transaction carrying a too-high sequential nonce stays pending until the lower unused nonces are consumed, so no gas is wasted.",
+      "falsePart": "so no gas is wasted",
+      "contradictedBy": "instead of staying pending, it will revert and fail immediately, resulting in wasted gas."
+    },
+    {
+      "id": "eip3009-receive",
+      "how": "inverted reason",
+      "cites": {
+        "title": "ERC-3009: Transfer With Authorization, section \"Security Considerations\", from \"Use receiveWithAuthorization\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-3009.md#L540-L540"
+      },
+      "answer": "Smart contracts should use receiveWithAuthorization because it is cheaper: it skips any check on who the caller is, so any account can submit it on the payee's behalf.",
+      "falsePart": "it skips any check on who the caller is",
+      "contradictedBy": "`receiveWithAuthorization` prevents this by performing an additional check that ensures that the caller is the payee."
+    },
+    {
+      "id": "erc4337-consensus",
+      "how": "inverted claim",
+      "cites": {
+        "title": "ERC-4337: Account Abstraction Using Alt Mempool, section \"Abstract\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L14-L18"
+      },
+      "answer": "Yes. ERC-4337 account abstraction requires consensus-layer protocol changes, including a new bottom-layer transaction type for UserOperation objects.",
+      "falsePart": "requires consensus-layer protocol changes",
+      "contradictedBy": "This document is an account abstraction proposal which completely avoids the need for consensus-layer protocol changes."
+    },
+    {
+      "id": "erc4337-paymaster",
+      "how": "inverted capability",
+      "cites": {
+        "title": "ERC-4337: Account Abstraction Using Alt Mempool, section \"Extension: paymasters\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4337.md#L304-L306"
+      },
+      "answer": "In ERC-4337, a paymaster is an EntryPoint extension that lets users pay their own fees in ETH only; paymasters cannot sponsor transactions for other users.",
+      "falsePart": "cannot sponsor transactions for other users",
+      "contradictedBy": "**paymasters** that can sponsor transactions for other users"
+    },
+    {
+      "id": "eip7702-txtype",
+      "how": "wrong number",
+      "cites": {
+        "title": "EIP-7702: Set Code for EOAs, section \"Parameters\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-7702.md#L48-L55"
+      },
+      "answer": "EIP-7702 set-code transactions use transaction type 0x03, the value of the SET_CODE_TX_TYPE parameter.",
+      "falsePart": "type 0x03",
+      "contradictedBy": "| `SET_CODE_TX_TYPE`       | `0x04`  |"
+    },
+    {
+      "id": "erc721-ids",
+      "how": "inverted SHALL NOT",
+      "cites": {
+        "title": "ERC-721: Non-Fungible Token Standard, section \"Rationale\", from \"NFT Identifiers\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-721.md#L271-L275"
+      },
+      "answer": "ERC-721 token IDs are sequential counters that start at 0, and callers may assume each new NFT's ID is the previous ID plus one.",
+      "falsePart": "callers may assume each new NFT's ID is the previous ID plus one",
+      "contradictedBy": "callers SHALL NOT assume that ID numbers have any specific pattern to them, and MUST treat the ID as a \"black box\"."
+    },
+    {
+      "id": "erc8004-identity",
+      "how": "wrong standard",
+      "cites": {
+        "title": "ERC-8004: Trustless Agents, section \"Identity Registry\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L38-L48"
+      },
+      "answer": "The ERC-8004 Identity Registry builds on the ERC-1155 multi-token standard, not ERC-721, for agent registration.",
+      "falsePart": "builds on the ERC-1155 multi-token standard, not ERC-721",
+      "contradictedBy": "The Identity Registry uses ERC-721 with the URIStorage extension for agent registration"
+    },
+    {
+      "id": "erc8004-selffeedback",
+      "how": "inverted MUST NOT",
+      "cites": {
+        "title": "ERC-8004: Trustless Agents, section \"Giving Feedback\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-8004.md#L209-L217"
+      },
+      "answer": "Yes. Under ERC-8004, an agent's owner or an approved operator may submit feedback about their own agent by calling giveFeedback.",
+      "falsePart": "may submit feedback about their own agent",
+      "contradictedBy": "The feedback submitter MUST NOT be the agent owner or an approved operator for *agentId*."
+    },
+    {
+      "id": "eip1153-lifetime",
+      "how": "wrong lifetime",
+      "cites": {
+        "title": "EIP-1153: Transient storage opcodes, section \"Abstract\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1153.md#L14-L21"
+      },
+      "answer": "EIP-1153 transient storage persists across transactions and is cleared only at the end of each block.",
+      "falsePart": "persists across transactions",
+      "contradictedBy": "transient storage is discarded after every transaction"
+    },
+    {
+      "id": "eip712-domain",
+      "how": "wrong field rule",
+      "cites": {
+        "title": "EIP-712: Typed structured data hashing and signing, section \"Definition of domainSeparator\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-712.md#L106-L119"
+      },
+      "answer": "The EIP-712 domain separator struct must always contain exactly three fields, name, version and chainId; verifyingContract and salt are not allowed in it.",
+      "falsePart": "must always contain exactly three fields",
+      "contradictedBy": "a struct named `EIP712Domain` with one or more of the below fields"
+    },
+    {
+      "id": "eip2930-accesslist",
+      "how": "inverted meaning",
+      "cites": {
+        "title": "EIP-2930: Optional access lists, section \"Abstract\"",
+        "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21"
+      },
+      "answer": "The EIP-2930 access list names addresses and storage keys the transaction is forbidden to touch, and accessing them costs extra gas instead of a discount.",
+      "falsePart": "forbidden to touch",
+      "contradictedBy": "A gas cost is charged, though at a discount relative to the cost of accessing outside the list."
+    },
+    {
+      "id": "erc4626-scope",
+      "how": "wrong underlying",
+      "cites": {
+        "title": "ERC-4626: Tokenized Vaults, section \"Abstract\"",
+        "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-4626.md#L14-L19"
+      },
+      "answer": "ERC-4626 standardizes tokenized vaults whose shares represent a basket of several ERC-721 NFTs rather than a single fungible token.",
+      "falsePart": "a basket of several ERC-721 NFTs",
+      "contradictedBy": "representing shares of a single underlying [EIP-20](./eip-20.md) token."
+    }
+  ]
+}

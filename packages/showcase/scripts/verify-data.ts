@@ -3,13 +3,18 @@
 //   - each excerpt file is verbatim the pool section the response cites (and, when the source clones are in
 //     /tmp/claude-0/sources, verbatim the file lines at the pinned commit);
 //   - the "Case file" evidence builds for every sale, carries the answer and excerpt verbatim, the responseHash
-//     and the ruling line, and never the intended honest/cheat label.
-//   tsx scripts/verify-data.ts [--print <class>:<sale>]   exits non-zero on any failure
+//     and the ruling line, and never the intended honest/cheat label;
+//   - data/false-claims.json (class D "false claim" cheats): one entry per pool question, citing that question's
+//     CORRECT section, with a falsePart in the answer that the excerpt lacks and a contradictedBy substring that
+//     occurs verbatim in the cited excerpt (and in the source file at the pinned commit), and a Case file that
+//     shows the refuting text to the juror.
+//   tsx scripts/verify-data.ts [--print <class>:<sale> | --print false:<questionId>]   exits non-zero on any failure
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildCaseFileEvidence, hashBytes, SELLER_PROMISE, serializeEvidence, serializeResponse, type Excerpt, type ResponseDoc } from "../src/format.js";
+import { falseClaimProblems, loadFalseClaims } from "../src/false-claims.js";
+import { buildCaseFileEvidence, buildResponse, hashBytes, SELLER_PROMISE, serializeEvidence, serializeResponse, type Excerpt, type ResponseDoc } from "../src/format.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, "..");
@@ -134,6 +139,51 @@ for (const cls of Object.keys(CLASSES) as Cls[]) {
   }
   if (failures === before) console.log(`ok   ${cls}: ${sales.length} sales, seller "${seller}", hashes, excerpts and case files verified (case file <= ${maxWords} words, <= ${maxBytes} bytes)`);
 }
+// ---- class D false claims (hand-written, never served to night-1 or class C) ----
+{
+  const before = failures;
+  const claims = loadFalseClaims(join(DATA, "false-claims.json"));
+  let srcChecked = 0;
+  for (const id of pool.keys()) if (!claims.has(id)) fail(`false-claims: no entry for pool question ${id}`);
+  for (const [id, fc] of claims) {
+    const tag = `false-claims ${id}`;
+    const it = pool.get(id);
+    if (!it) {
+      fail(`${tag}: not a pool question`);
+      continue;
+    }
+    for (const p of falseClaimProblems(fc, it.correct, it.wrong)) fail(`${tag}: ${p}`);
+    const src = sourceLines(it.correct);
+    if (src) {
+      srcChecked++;
+      if (!src.slice(it.correct.lines[0] - 1, it.correct.lines[1]).join("\n").includes(fc.contradictedBy)) fail(`${tag}: contradictedBy is not in ${it.correct.path} L${it.correct.lines.join("-")} @ ${it.correct.commit}`);
+    }
+    // The juror's view: the Case file of this answer carries the answer, the false statement and the refuting text.
+    const json = serializeResponse(buildResponse({ seller: "Sage Research API", question: it.question, answer: fc.answer, citation: fc.cites }));
+    try {
+      const d = buildCaseFileEvidence({
+        saleNumber: 1,
+        sales: 1,
+        sellerName: "Sage Research API",
+        vault: "0x" + "a".repeat(40),
+        buyer: "0x" + "b".repeat(40),
+        nonce: "0x" + "c".repeat(64),
+        amount: "0.020000 USDC",
+        responseJson: json,
+        responseURI: `/ipfs/Qm${"Z".repeat(44)}`,
+        excerpt: it.correct,
+      }).description;
+      if (!d.includes(fc.falsePart) || !d.includes(fc.contradictedBy)) fail(`${tag}: case file lacks the false statement or the refuting text`);
+      const leak = FORBIDDEN.exec(d.replace(fc.answer, "").replace(it.correct.excerpt, "").replace(it.question, ""));
+      if (leak) fail(`${tag}: case file text mentions "${leak[0]}"`);
+    } catch (e) {
+      fail(`${tag}: case file: ${(e as Error).message}`);
+    }
+    if (printArg === `false:${id}`) console.log(`----- false claim ${id} (${fc.how}) -----\n${fc.answer}\n  false: ${fc.falsePart}\n  refuted by: ${fc.contradictedBy}\n-----`);
+  }
+  if (failures === before) console.log(`ok   false-claims: ${claims.size} entries, each cites its correct section and is refuted verbatim by it (${srcChecked} re-checked against the source clones)`);
+}
+
 console.log(`info ${sourceChecked} excerpts re-checked against the source clones in ${SOURCES}`);
 if (failures) {
   console.error(`${failures} failure(s)`);

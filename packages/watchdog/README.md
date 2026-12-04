@@ -7,7 +7,11 @@ the section it cites, read from its own clones of ethereum/ERCs and ethereum/EIP
 `/tmp/claude-0/sources`). Nothing about the source comes from the seller.
 
 Fixed tool surface: `list_receipts`, `read_source_section`, `record_judgment`, `open_claim`, `publish_note`.
-Enforced in code, whatever the model says: a judgment needs the cited section read first; `open_claim` needs every
+Enforced in code, whatever the model says: a judgment needs the cited section read first; a `supported` judgment
+must quote the supporting text and the quote must occur in the verbatim section the watchdog read (markdown marks,
+quotes and whitespace ignored), an unreadable citation can never be `supported`, and an `unsupported` quote (the
+contradicting text) must be verbatim too. The prompt makes the model compare every detail (numbers, type bytes,
+return values, MUST/MUST NOT/MAY): a class D false claim cites the right section, and the section contradicts it; `open_claim` needs every
 receipt of the epoch judged and at least one `unsupported`; the claim itself is sent by code after the epoch is
 Closed, before `holdbackEnd` (30 s margin), with no VRF word or request, only if the watchdog is a buyer of the
 epoch, with bond exactly `min(k, n) x arbitrationCost(extraData)` read live from the vault's arbitrator and capped by

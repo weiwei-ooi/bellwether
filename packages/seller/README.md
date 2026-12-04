@@ -26,6 +26,15 @@ never stored or printed. `GET /health` publishes `cheatSaltCommitment = keccak25
 after the demo lets anyone re-check every recorded mode. The mode of each sale is also recorded in the store. A cheat
 response cites the pool's **wrong** real section (misattribution).
 
+Cheat mix (class D): `CHEAT_MODE=mix` (default `misattribution`: unchanged behaviour) with `CHEAT_FALSE_SHARE`
+(default `0.5`). Each cheat is then a misattribution or, with that probability, a **false claim**: the hand-written
+answer of `packages/showcase/data/false-claims.json` (no model call), citing the **correct** section, which
+contradicts it. The kind is `top32(HMAC-SHA256(salt, "bellwether:cheat-kind:v1" || from || nonce)) / 2^32 <
+CHEAT_FALSE_SHARE`, so it is as unpredictable as the mode; it is recorded in the store as `cheatKind` (cheats only;
+absent = misattribution) and never in the response, headers or receipt. Answers are cached by
+`(questionId, mode, kind)` (`<id>:cheat` stays the misattribution key). Mix mode refuses to start unless every pool
+question has a false claim, and `loadPool` refuses a false claim that fails the verify-data checks.
+
 Store (gitignored): `data/seller-<network>.jsonl`, one line per SERVED response (plus `served: false` lines for
 requests that passed verify but were not served, because a settle that timed out can still land: the keeper may
 disclose such a Sale and prefers a served line of the same `(from, nonce)`) (`from, nonce, epoch, saleIndex`

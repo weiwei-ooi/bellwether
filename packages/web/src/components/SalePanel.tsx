@@ -8,7 +8,7 @@ import type { CaseEvidence, Justification, KlerosStatus, RefundRow, SaleRow } fr
 import type { Conversion } from "@/lib/uniswap";
 import { RULING_TEXT, type SampledSale } from "@/lib/sample";
 import { MiniMarkdown, firstParagraph } from "@/lib/miniMarkdown";
-import type { Label } from "@/lib/groundTruth";
+import { labelText, type CheatKind, type Label } from "@/lib/groundTruth";
 import type { FfwdRuling } from "@/lib/config";
 import { FFWD_RULINGS_URL } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
@@ -28,6 +28,8 @@ type Props = {
   evidence: { status: "loading" | "ok" | "error"; data?: CaseEvidence | undefined };
   votes: { status: "loading" | "ok" | "error"; data?: Justification[] };
   label: Label | undefined;
+  /** Class D: how a ruled cheat cheated (only ever set with its label, after the ruling). */
+  cheatKind?: CheatKind;
   /** Set on the fast-forward demo vault only. */
   ffwd?: { mockArbitrator: string; ruling: FfwdRuling | null } | null;
   /** An unlisted vault whose arbitrator is not KlerosCore: no Kleros case link (N2-L2). */
@@ -122,7 +124,7 @@ export function SalePanel(p: Props) {
               <RulingBadge s={s} kleros={p.kleros} />
               {p.label && (
                 <Badge tone="neutral">
-                  planted label: {p.label}
+                  planted label: {labelText(p.label, p.cheatKind)}
                   {agree === null ? "" : `${ff ? " · Claude juror" : " · testnet AI juror"} ${agree ? "agreed" : "disagreed"}`}
                 </Badge>
               )}

@@ -10,7 +10,7 @@ import express from "express";
 import { getAddress, type Address, type Hex } from "viem";
 import { buildResponse, hashBytes, serializeResponse } from "../../showcase/src/format.js";
 import type { AnswerBook } from "./answers.js";
-import { cheatSaltCommitment, modeFor, type Mode } from "./cheat.js";
+import { cheatKindFor, cheatSaltCommitment, DEFAULT_CHEAT_MIX, modeFor, type CheatKind, type CheatMix, type Mode } from "./cheat.js";
 import { excerptOf, type PoolItem } from "./pool.js";
 import { signReceipt, type TypedDataSigner } from "./receipt.js";
 import type { SellerStore, StoreRecord } from "./store.js";
@@ -39,6 +39,8 @@ export type SellerConfig = {
   answers: AnswerBook;
   store: SellerStore;
   cheatRate: number;
+  /** How cheats are made (CHEAT_MODE / CHEAT_FALSE_SHARE); default: every cheat is a misattribution. */
+  cheatMix?: CheatMix;
   /** Secret salt of the cheat mode (cheat.ts deriveCheatSalt); never logged, only keccak256(salt) is public. */
   cheatSalt: Hex;
   maxTimeoutSeconds?: number;
@@ -60,9 +62,14 @@ export function payerOf(header: string | undefined): { from: Address; nonce: Hex
   }
 }
 
-/** The response for one sale: canonical bytes, hash, and the cited excerpt. Pure given the answer. */
-export function composeResponse(item: PoolItem, mode: "honest" | "cheat", answer: string, sellerName: string) {
-  const src = mode === "cheat" ? item.wrong : item.correct;
+/** The section a sale cites: the wrong one for a misattribution cheat, else the correct one (an honest answer, or a
+ *  false claim, which cites the right section and states something it contradicts). */
+export const citedSection = (item: PoolItem, mode: Mode, kind: CheatKind = "misattribution") => (mode === "cheat" && kind === "misattribution" ? item.wrong : item.correct);
+
+/** The response for one sale: canonical bytes, hash, and the cited excerpt. Pure given the answer. The format is
+ *  the same for every mode and kind. */
+export function composeResponse(item: PoolItem, mode: Mode, answer: string, sellerName: string, kind: CheatKind = "misattribution") {
+  const src = citedSection(item, mode, kind);
   const doc = buildResponse({ seller: sellerName, question: item.question, answer, citation: { title: src.title, url: src.url } });
   const json = serializeResponse(doc);
   return { json, bytes: new TextEncoder().encode(json), responseHash: hashBytes(json), excerpt: excerptOf(src) };
@@ -70,12 +77,18 @@ export function composeResponse(item: PoolItem, mode: "honest" | "cheat", answer
 
 export function createSellerApp(cfg: SellerConfig) {
   const log = cfg.log ?? console.log;
+  const cheatMix = cfg.cheatMix ?? DEFAULT_CHEAT_MIX;
+  if (cheatMix.mode === "mix") {
+    const missing = [...cfg.pool.values()].filter((it) => !it.falseClaim).map((it) => it.id);
+    if (missing.length) throw new Error(`CHEAT_MODE=mix needs a false claim for every pool question; missing: ${missing.join(", ")}`);
+  }
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
 
   app.get("/health", (_req, res) => {
-    res.json({ ok: true, seller: cfg.sellerName, vault: cfg.vault, network: cfg.network, cheatRate: cfg.cheatRate, cheatSaltCommitment: cheatSaltCommitment(cfg.cheatSalt), cachedAnswers: cfg.answers.size() });
+    // The disclosed demo settings only; the mode and kind of each sale stay in the (private) store.
+    res.json({ ok: true, seller: cfg.sellerName, vault: cfg.vault, network: cfg.network, cheatRate: cfg.cheatRate, cheatMix, cheatSaltCommitment: cheatSaltCommitment(cfg.cheatSalt), cachedAnswers: cfg.answers.size() });
   });
 
   app.get("/questions", (_req, res) => {
@@ -116,7 +129,7 @@ export function createSellerApp(cfg: SellerConfig) {
   // its question and response: a request with the same authorization and question gets the identical bytes and
   // receipt, and one with another question is refused (409, no receipt). Records already in the store (an earlier
   // run of this process) are honoured the same way.
-  type Composed = { questionId: string; mode: Mode; answerOrigin: string; responseHash: Hex; responseFile: string; receiptSig: Hex; bytes: Uint8Array };
+  type Composed = { questionId: string; mode: Mode; cheatKind?: CheatKind; answerOrigin: string; responseHash: Hex; responseFile: string; receiptSig: Hex; bytes: Uint8Array };
   const byAuth = new Map<string, { questionId: string; p: Promise<Composed> }>();
   const authKey = (from: Address, nonce: Hex) => `${from}:${nonce}`.toLowerCase();
   let stored: Map<string, StoreRecord> | null = null;
@@ -146,11 +159,12 @@ export function createSellerApp(cfg: SellerConfig) {
           questionId: item.id,
           p: (async (): Promise<Composed> => {
             const mode = modeFor(payer.from, payer.nonce, cfg.cheatRate, cfg.cheatSalt);
-            const ans = await cfg.answers.get(item, mode);
-            const r = composeResponse(item, mode, ans.answer, cfg.sellerName);
+            const cheatKind = mode === "cheat" ? cheatKindFor(payer.from, payer.nonce, cheatMix, cfg.cheatSalt) : undefined;
+            const ans = await cfg.answers.get(item, mode, cheatKind);
+            const r = composeResponse(item, mode, ans.answer, cfg.sellerName, cheatKind);
             const receiptSig = await signReceipt(cfg.signer, { chainId: cfg.chainId, vault: cfg.vault, buyer: payer.from, nonce: payer.nonce, responseHash: r.responseHash });
             const responseFile = cfg.store.writeResponse(r.bytes, r.responseHash);
-            return { questionId: item.id, mode, answerOrigin: ans.origin, responseHash: r.responseHash, responseFile, receiptSig, bytes: r.bytes };
+            return { questionId: item.id, mode, cheatKind, answerOrigin: ans.origin, responseHash: r.responseHash, responseFile, receiptSig, bytes: r.bytes };
           })(),
         };
     byAuth.set(k, entry);
@@ -187,6 +201,7 @@ export function createSellerApp(cfg: SellerConfig) {
         responseFile: r.responseFile,
         receiptSig: r.receiptSig,
         mode: r.mode,
+        ...(r.cheatKind ? { cheatKind: r.cheatKind } : {}),
         questionId: item.id,
         answerOrigin: r.answerOrigin,
         settleTx: null,
@@ -242,7 +257,7 @@ export function createSellerApp(cfg: SellerConfig) {
       return;
     }
     if (rec.served === false) return log(`[answer] unserved record ${rec.questionId} ${rec.from} ${rec.nonce} epoch ${rec.epoch} sale ${rec.saleIndex}`);
-    log(`[answer] served ${rec.questionId} (${rec.mode}) to ${rec.from} epoch ${rec.epoch} sale ${rec.saleIndex} hash ${rec.responseHash}`);
+    log(`[answer] served ${rec.questionId} (${rec.mode}${rec.cheatKind ? `/${rec.cheatKind}` : ""}) to ${rec.from} epoch ${rec.epoch} sale ${rec.saleIndex} hash ${rec.responseHash}`);
   }
 
   return app;

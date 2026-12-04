@@ -5,7 +5,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { keccak256, type Address, type Hex } from "viem";
-import type { Mode } from "./cheat.js";
+import type { CheatKind, Mode } from "./cheat.js";
 
 export const SELLER_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DATA_DIR = process.env.SELLER_DATA_DIR ?? join(SELLER_DIR, "data");
@@ -26,6 +26,10 @@ export type StoreRecord = {
   responseFile: string;
   receiptSig: Hex;
   mode: Mode;
+  /** Cheats only: how the answer cheats (private, like mode). Absent on records written before class D: those are
+   *  misattributions. misattribution = true claim citing the wrong section; falseClaim = the correct section cited
+   *  for a claim it contradicts. */
+  cheatKind?: CheatKind;
   questionId: string;
   answerOrigin: string;
   settleTx: Hex | null;

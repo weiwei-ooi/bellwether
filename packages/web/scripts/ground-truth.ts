@@ -7,7 +7,8 @@
 //
 // Sources (see scripts/ground-truth-lib.ts): packages/ops/state/arbitrumSepolia-<class>.json for the night-1
 // classes (cross-checked with docs/showcase.md), and packages/keeper/data/keeper-status.json for the classes the
-// keeper runs (class C = vault A epoch 1, `disputes[].mode`).
+// keeper runs (class C = vault A epoch 1, `disputes[].mode`; class D also `disputes[].cheatKind`, published with
+// its label under the same gates).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,7 +91,7 @@ async function main() {
   const epochs = block === null ? [] : await verifyOnChain(candidates(), reader, (m) => console.log(`ground-truth: ${m}`));
   const out = {
     schema: "bellwether.ground-truth.v1",
-    note: "Planted honest/cheat labels of sampled sales, published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
+    note: "Planted honest/cheat labels of sampled sales (and, for class D cheats, the kind: misattribution = true claim citing the wrong section, falseClaim = right section cited for a claim it contradicts), published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
     generatedAt: new Date().toISOString(),
     checkedAtBlock: block?.toString() ?? null,
     epochs: epochs.map((e) => ({ ...e, vault: getAddress(e.vault) })),

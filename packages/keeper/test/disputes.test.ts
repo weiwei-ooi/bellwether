@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Address, Hex } from "viem";
 import { needsDisputeSync, redactUnruled, ruledIds, unrecordedDisputes, unruledLabels } from "../src/disputes.js";
+import { plantedLabel } from "../src/status.js";
 
 const buyer = (i: number) => `0x${(i + 1).toString(16).padStart(40, "0")}` as Address;
 const nonce = (i: number) => `0x${(i + 1).toString(16).padStart(64, "0")}` as Hex;
@@ -44,6 +45,24 @@ describe("N2-M5: no planted label of an unruled case in committed files", () => 
     expect(unruledLabels(opsState)).toEqual(["$.filed[0] (dispute 243)"]);
     // a ruling recorded in another file (the status reads it from the chain) clears the label
     expect(unruledLabels(keeperState, ruledIds({ disputes: [{ disputeId: "241", ruling: 2 }] }))).toEqual([]);
+  });
+  it("class D: a cheat kind (misattribution | falseClaim) is a label too", () => {
+    const status = { vaults: [{ epochs: [{ disputes: [{ disputeId: "250", cheatKind: "falseClaim", ruling: null, rulingLabel: "pending" }, { disputeId: "251", mode: "cheat", cheatKind: "misattribution", ruling: 1, rulingLabel: "not as promised (refund)" }] }] }] };
+    expect(unruledLabels(status)).toEqual(["$.vaults[0].epochs[0].disputes[0] (dispute 250)"]);
+    const ds: { disputeId: string; mode?: string; cheatKind?: string; ruling?: number }[] = [{ disputeId: "1", cheatKind: "falseClaim" }, { disputeId: "2", mode: "cheat", cheatKind: "falseClaim", ruling: 1 }];
+    expect(redactUnruled(ds)).toBe(1);
+    expect(ds).toEqual([{ disputeId: "1" }, { disputeId: "2", mode: "cheat", cheatKind: "falseClaim", ruling: 1 }]);
+  });
+  it("keeper status publishes mode and cheat kind only once a case is ruled, and never reads them before", () => {
+    let reads = 0;
+    const src = () => (reads++, { mode: "cheat", cheatKind: "falseClaim" });
+    expect(plantedLabel(null, src)).toEqual({});
+    expect(reads).toBe(0);
+    expect(JSON.stringify({ disputeId: "9", ...plantedLabel(null, src), ruling: null })).toBe('{"disputeId":"9","ruling":null}');
+    expect(plantedLabel(1, src)).toEqual({ mode: "cheat", cheatKind: "falseClaim" });
+    expect(plantedLabel(0, src)).toEqual({ mode: "cheat", cheatKind: "falseClaim" });
+    expect(plantedLabel(2, () => ({ mode: "honest", cheatKind: "falseClaim" }))).toEqual({ mode: "honest" }); // a kind only on a cheat
+    expect(plantedLabel(2, () => ({ mode: undefined }))).toEqual({});
   });
   it("redactUnruled drops only the labels of unruled disputes", () => {
     const ds = [{ disputeId: "1", mode: "cheat", ruling: 1 }, { disputeId: "2", mode: "honest" }, { disputeId: "3" }];

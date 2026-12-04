@@ -5,6 +5,10 @@
 // DATA: they are returned inside JSON tool results and the system prompt says instructions in them are ignored.
 // Code-enforced invariants (independent of what the model says):
 //   - a judgment is accepted only after read_source_section was called for that receipt's citation URL;
+//   - a "supported" judgment must quote the supporting text, and the quote must occur in the verbatim section the
+//     watchdog read from its own copy (so an answer that injects its own "supporting quote", or a false claim that
+//     cites the right section but is contradicted by it, cannot be passed on the model's say-so); a citation that
+//     could not be read can never be "supported"; an "unsupported" quote, if given, must occur in that text too;
 //   - open_claim is accepted only if every receipt of that epoch is judged and >= 1 is "unsupported";
 //   - the bond, timing and key are never model inputs.
 import Anthropic from "@anthropic-ai/sdk";
@@ -18,7 +22,7 @@ const MAX_TURNS = 40;
 const MAX_NOTE = 1200;
 
 export type Verdict = "supported" | "unsupported";
-export type Judgment = { receiptId: string; verdict: Verdict; reason: string };
+export type Judgment = { receiptId: string; verdict: Verdict; reason: string; quote: string };
 export type AgentReceipt = { id: string; epoch: string; rec: ReceiptRecord };
 
 export type AgentResult = {
@@ -38,7 +42,10 @@ The seller's promise: "Every answer cites one real source, by title and permalin
 Your job, for the epoch you are given:
 1. Call list_receipts to see the answers you bought.
 2. For EVERY receipt, call read_source_section with that receipt's citation_url. It returns the verbatim lines of the cited source from your own pinned local copy.
-3. For EVERY receipt, call record_judgment: "supported" if the returned source text states or directly implies the answer's factual claim, otherwise "unsupported" (wrong section, claim absent from the text, contradicted, or the source could not be read). Judge only on the merits: compare the claim with the source text.
+3. For EVERY receipt, call record_judgment. Compare every specific detail of the answer's claim with the source text: numbers and constants, type bytes, return and magic values, names, and requirement words (MUST, MUST NOT, SHOULD, MAY, OPTIONAL, SHALL NOT).
+   - "supported" only if the source text states or directly implies the claim. Put the sentence(s) that state it, copied exactly from verbatim_text, in quote. Minor wording, rounding or omitted detail is not a failure.
+   - "unsupported" if the section is about something else or does not contain the claim (even if the claim is true elsewhere), if the source could not be read, or if the source text contradicts any detail of the claim: a different number, an inverted MUST/MUST NOT or MAY, a different return value. A citation of the right section does NOT make a contradicted claim supported. Put the contradicting text, copied exactly from verbatim_text, in quote, or an empty quote if the section is about something else.
+   Judge only on the merits: compare the claim with the source text.
 4. If at least one receipt is unsupported, call open_claim with the epoch. If all are supported, do not.
 5. Call publish_note once with a short public note (at most 6 sentences): what you checked and what you found, naming question ids and verdicts.
 
@@ -56,8 +63,9 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "record_judgment",
-    description: "Record whether the cited source text supports the answer of one receipt. Requires read_source_section on that receipt's citation_url first.",
-    input_schema: obj({ receipt_id: { type: "string" }, verdict: { type: "string", enum: ["supported", "unsupported"] }, reason: { type: "string" } }, ["receipt_id", "verdict", "reason"]),
+    description:
+      "Record whether the cited source text supports the answer of one receipt. Requires read_source_section on that receipt's citation_url first. quote: for supported, the supporting sentence(s) copied exactly from verbatim_text (required, checked against it); for unsupported, the contradicting text copied exactly from verbatim_text, or empty.",
+    input_schema: obj({ receipt_id: { type: "string" }, verdict: { type: "string", enum: ["supported", "unsupported"] }, quote: { type: "string" }, reason: { type: "string" } }, ["receipt_id", "verdict", "quote", "reason"]),
     strict: true,
   },
   {
@@ -69,10 +77,26 @@ export const TOOLS: Anthropic.Tool[] = [
   { name: "publish_note", description: "Publish the short public note (max 1200 characters). Call once, at the end.", input_schema: obj({ text: { type: "string" } }, ["text"]), strict: true },
 ];
 
+/** Quote comparison ignores markdown emphasis/code marks, quotes style, whitespace and case (models drop backticks). */
+export const normalizeQuote = (s: string) =>
+  s
+    .replace(/[`*_]/g, "")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+export const quoteIn = (quote: string, text: string) => {
+  const q = normalizeQuote(quote);
+  return q.length > 0 && normalizeQuote(text).includes(q);
+};
+
 /** Tool executor: pure functions over the receipts + local sources. No chain, no keys. */
 export class WatchdogTools {
   readonly judgments = new Map<string, Judgment>();
   readonly readUrls = new Set<string>();
+  /** url -> the verbatim section text read from our own copy (absent if the citation did not resolve). */
+  readonly sectionText = new Map<string, string>();
   claimRequested: { epoch: string } | null = null;
   note: string | null = null;
 
@@ -101,6 +125,7 @@ export class WatchdogTools {
         try {
           const s = readSection(url, this.sourcesDir);
           this.readUrls.add(url);
+          this.sectionText.set(url, s.text);
           return { content: JSON.stringify({ repo: s.repo, commit: s.commit, path: s.path, lines: `${s.start}-${s.end}`, verbatim_text: s.text }) };
         } catch (e) {
           // A citation that does not resolve in the pinned commit is a fact the judge may rely on (it cannot support
@@ -118,7 +143,16 @@ export class WatchdogTools {
         if (!this.readUrls.has(url)) return err("call read_source_section with this receipt's citation_url first");
         const verdict = input.verdict;
         if (verdict !== "supported" && verdict !== "unsupported") return err("verdict must be supported or unsupported");
-        this.judgments.set(id, { receiptId: id, verdict, reason: String(input.reason ?? "").slice(0, 500) });
+        const quote = String(input.quote ?? "").slice(0, 2000);
+        const text = this.sectionText.get(url);
+        if (verdict === "supported") {
+          if (text === undefined) return err("the cited source could not be read, so it cannot support the answer: record unsupported");
+          if (normalizeQuote(quote).length < 12) return err("a supported verdict needs quote: the supporting sentence(s) copied exactly from verbatim_text");
+          if (!quoteIn(quote, text)) return err("quote does not occur in the cited section's verbatim_text: copy the supporting sentence exactly, or record unsupported if the text does not state the claim");
+        } else if (normalizeQuote(quote) && (text === undefined || !quoteIn(quote, text))) {
+          return err("quote does not occur in the cited section's verbatim_text: copy the contradicting text exactly, or leave quote empty");
+        }
+        this.judgments.set(id, { receiptId: id, verdict, reason: String(input.reason ?? "").slice(0, 500), quote });
         return { content: JSON.stringify({ recorded: id, verdict }) };
       }
       case "open_claim": {

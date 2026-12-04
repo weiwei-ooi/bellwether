@@ -1,6 +1,7 @@
 // tsx src/main.ts [--network fork|arbitrumSepolia] [--deployments arbitrumSepolia] [--class A] [--port 4021]
 //                 [--host 127.0.0.1] [--facilitator http://127.0.0.1:4022] [--seed-cache]
-// CHEAT_RATE (default 0.4, the disclosed demo setting). The signer key is the vault class's sellerKey
+// CHEAT_RATE (default 0.4, the disclosed demo setting); CHEAT_MODE=mix with CHEAT_FALSE_SHARE (default 0.5) makes
+// that share of cheats hand-written false claims citing the right section (class D); default: all misattributions. The signer key is the vault class's sellerKey
 // (packages/ops/lib/keys.ts); it must equal vault.signer() on chain.
 import { join } from "node:path";
 import { getAddress, type Address, type Hex } from "viem";
@@ -9,7 +10,7 @@ import { arg, flag, loadDeployments, networkFromArgs, NETWORKS, type ClassName, 
 import { account } from "../../ops/lib/keys.js";
 import { AnswerBook } from "./answers.js";
 import { createSellerApp } from "./app.js";
-import { cheatRateFromEnv, cheatSaltCommitment, deriveCheatSalt } from "./cheat.js";
+import { cheatMixFromEnv, cheatRateFromEnv, cheatSaltCommitment, deriveCheatSalt } from "./cheat.js";
 import { loadPool } from "./pool.js";
 import { DATA_DIR, SellerStore } from "./store.js";
 
@@ -37,6 +38,7 @@ const answers = new AnswerBook(join(DATA_DIR, "answer-cache.json"), sellerName);
 if (flag("seed-cache")) console.log(`seeded ${answers.seedFromShowcase()} judged night-1 answers into the cache`);
 const store = new SellerStore(net.name);
 const cheatRate = cheatRateFromEnv();
+const cheatMix = cheatMixFromEnv();
 const cheatSalt = await deriveCheatSalt((m) => signer.signMessage(m), vault); // secret: never printed
 
 const app = createSellerApp({
@@ -50,6 +52,7 @@ const app = createSellerApp({
   answers,
   store,
   cheatRate,
+  cheatMix,
   cheatSalt,
   saleOf: async (from: Address, nonce: Hex) => {
     const [epoch, indexPlus1] = await read<readonly [bigint, bigint]>("saleOf", [from, nonce]);
@@ -58,6 +61,6 @@ const app = createSellerApp({
 });
 app.listen(port, host, () => {
   console.log(`${sellerName} on http://${host}:${port} (network ${net.name}, vault ${cls} ${vault})`);
-  console.log(`  signer ${signer.address}, facilitator ${facilitatorUrl}, CHEAT_RATE ${cheatRate} (salt commitment ${cheatSaltCommitment(cheatSalt)}), cached answers ${answers.size()}`);
+  console.log(`  signer ${signer.address}, facilitator ${facilitatorUrl}, CHEAT_RATE ${cheatRate}, cheats ${cheatMix.mode === "mix" ? `mixed (${cheatMix.falseShare} false claims)` : "misattributions"} (salt commitment ${cheatSaltCommitment(cheatSalt)}), cached answers ${answers.size()}`);
   console.log(`  store ${store.file}`);
 });

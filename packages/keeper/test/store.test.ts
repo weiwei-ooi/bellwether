@@ -20,8 +20,9 @@ const nonce = (i: number) => keccak256(toHex(`n${i}`));
 
 function record(i: number, mode: "honest" | "cheat", over: Partial<StoreRecord> = {}): StoreRecord {
   const item = items[i % items.length];
-  const src = mode === "cheat" ? item.wrong : item.correct;
-  const json = serializeResponse(buildResponse({ seller: "Sage Research API", question: item.question, answer: `answer ${i}`, citation: { title: src.title, url: src.url } }));
+  const src = mode === "cheat" && over.cheatKind !== "falseClaim" ? item.wrong : item.correct;
+  const answer = over.cheatKind === "falseClaim" ? item.falseClaim!.answer : `answer ${i}`;
+  const json = serializeResponse(buildResponse({ seller: "Sage Research API", question: item.question, answer, citation: { title: src.title, url: src.url } }));
   const responseHash = hashBytes(json);
   return {
     v: 1,
@@ -104,6 +105,22 @@ describe("Case file source from the seller store", () => {
     expect(doc.name).toBe("Case file: sale 12 of 12");
     expect(doc.description).toContain(item.wrong.excerpt);
     expect(doc.description).not.toMatch(/cheat|honest/i);
+  });
+  it("class D: a false-claim cheat cites the correct section; its Case file shows the refuting text", () => {
+    const f = record(14, "cheat", { cheatKind: "falseClaim" });
+    const m = record(15, "cheat", { cheatKind: "misattribution" });
+    const item = pool.get(f.questionId)!;
+    const src = caseFileSource(store, pool, f, { cid: "Qm" + "1".repeat(44), stub: true });
+    expect(src.excerpt.url).toBe(item.correct.url);
+    expect(caseFileSource(store, pool, m, { cid: "Qm" + "1".repeat(44), stub: true }).excerpt.url).toBe(pool.get(m.questionId)!.wrong.url);
+    const doc = buildCaseFileEvidence({ saleNumber: 1, sales: 15, sellerName: "Sage Research API", vault: VAULT, buyer: f.from, nonce: f.nonce, amount: "0.020000 USDC", responseJson: src.responseJson, responseURI: `/ipfs/${src.cid}`, excerpt: src.excerpt });
+    expect(doc.description).toContain(item.falseClaim!.falsePart);
+    expect(doc.description).toContain(item.falseClaim!.contradictedBy);
+    expect(doc.description).not.toMatch(/cheat|honest|false ?claim|misattribut/i);
+    // the kind must match the bytes: a false claim recorded as a misattribution (or the reverse) is refused
+    const json = new TextDecoder().decode(store.responseBytes(f));
+    expect(() => excerptForRecord(pool, { ...f, cheatKind: "misattribution" }, json)).toThrow(/cheat\/misattribution section/);
+    expect(() => excerptForRecord(pool, { ...f, cheatKind: undefined }, json)).toThrow(/not the pool's cheat section/);
   });
   it("refuses a record whose mode does not match the citation in its bytes", () => {
     const r = record(12, "honest");

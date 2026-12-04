@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { keccak256, toHex, type Hex } from "viem";
 import { buildResponse, serializeResponse } from "../../showcase/src/format.js";
 import { SHOWCASE_DIR } from "../../ops/lib/config.js";
+import { loadFalseClaims, type FalseClaim } from "../../showcase/src/false-claims.js";
 import type { ReceiptRecord } from "../../buyers/src/store.js";
 import type { AgentReceipt } from "../src/agent.js";
 
@@ -10,6 +11,9 @@ type Ex = { title: string; url: string; excerpt: string };
 export type PoolItem = { id: string; question: string; correct: Ex; wrong: Ex };
 export const POOL: PoolItem[] = JSON.parse(readFileSync(join(SHOWCASE_DIR, "data", "question-pool.json"), "utf8")).items;
 export const item = (id: string) => POOL.find((p) => p.id === id)!;
+/** Class D: the hand-written false claim of a question (cites the correct section, contradicted by it). */
+export const FALSE_CLAIMS: Map<string, FalseClaim> = loadFalseClaims(join(SHOWCASE_DIR, "data", "false-claims.json"));
+export const falseClaim = (id: string) => FALSE_CLAIMS.get(id)!;
 
 export function receipt(id: string, questionId: string, answer: string, cite: "correct" | "wrong", epoch = "1"): AgentReceipt {
   const it = item(questionId);

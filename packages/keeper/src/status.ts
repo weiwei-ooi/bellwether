@@ -10,8 +10,11 @@ export type DisputeStatus = {
   slot: number;
   primary: boolean;
   saleIndex: number;
-  /** The seller store's own label (honest | cheat); never part of any evidence. */
+  /** The seller store's own label (honest | cheat); never part of any evidence. Only once the case is ruled. */
   mode?: string;
+  /** Cheats only (class D): misattribution (true claim, wrong section) | falseClaim (right section, contradicted
+   *  claim). From the seller store; only once the case is ruled, like mode. */
+  cheatKind?: string;
   questionId?: string;
   ruling: number | null;
   rulingLabel: string;
@@ -57,6 +60,20 @@ const iso = (t: bigint) => (t === 0n ? null : new Date(Number(t) * 1000).toISOSt
 
 export function harm(ep: Pick<EpochView, "liable" | "decided">) {
   return { liable: ep.liable, decided: ep.decided, rate: ep.decided ? ep.liable / ep.decided : null };
+}
+
+/**
+ * N2-M5: keeper-status.json is committed, so the planted label (mode) and, for class D, the cheat kind are published
+ * only once the case is ruled. Before that neither key is present at all (not even undefined-valued), and the label
+ * source is not even read. Night-1 cases are all misattributions and never carry a kind.
+ */
+export function plantedLabel(ruling: number | null, label: () => { mode?: string; cheatKind?: string }): { mode?: string; cheatKind?: string } {
+  if (ruling === null) return {};
+  const l = label();
+  const out: { mode?: string; cheatKind?: string } = {};
+  if (l.mode !== undefined) out.mode = l.mode;
+  if (l.mode === "cheat" && l.cheatKind !== undefined) out.cheatKind = l.cheatKind;
+  return out;
 }
 
 export async function buildStatus(k: Keeper, _pub: PublicClient | unknown): Promise<KeeperStatus> {
@@ -114,8 +131,11 @@ async function epochStatus(k: Keeper, vr: ReturnType<typeof vaultReader>, e: big
       slot: f.slot,
       primary: f.primary,
       saleIndex: f.saleIndex,
-      // N2-M5: keeper-status.json is committed; a planted label is published only once its case is ruled.
-      mode: ruling === null ? undefined : rec?.origin === "night1" ? f.mode : (k.labelOf(rec!.vault, f as unknown as { buyer: Address; nonce: Hex; mode?: string }) ?? f.mode),
+      ...plantedLabel(ruling, () =>
+        rec?.origin === "night1"
+          ? { mode: f.mode }
+          : { mode: k.labelOf(rec!.vault, f as unknown as { buyer: Address; nonce: Hex; mode?: string }) ?? f.mode, cheatKind: k.kindOf(rec!.vault, f as unknown as { buyer: Address; nonce: Hex }) },
+      ),
       questionId: f.questionId,
       ruling,
       rulingLabel: ruling === null ? "pending" : RULING_LABEL[ruling],
