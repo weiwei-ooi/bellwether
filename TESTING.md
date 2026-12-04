@@ -103,6 +103,8 @@ Expected: `0.60`.
 
 **The whole record:** `pnpm --filter @bellwether/ens lookup sage.bellwether.eth` (about 2 seconds) prints every Bellwether record, the payee (the vault A address) and the agent description. Try `atlas.bellwether.eth` too: 0.00, 0.00-0.57, 3 cases.
 
+**Who can write it:** `pnpm --filter @bellwether/ens prove:acl` (about 5 seconds, read-only: eth_call from public addresses, no key file) simulates on real Sepolia the seller and the keeper EOA writing `eth.bellwether.harm-rate` (both revert `EACUnauthorizedAccountRoles`) and the keeper lowering the case count through the writer (reverts `CounterDecreased`), and reads `hasRoles`. Expected: `all 17 checks passed`. See packages/ens/README.md.
+
 **What it proves:** the court's result is stored on the seller's ENS name, where any agent can read it with standard ENS tools.
 
 ## 4. The buyer guard refuses Sage and pays Atlas

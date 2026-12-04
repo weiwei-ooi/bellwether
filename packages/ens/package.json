@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "setup": "tsx scripts/setup.ts",
     "prove:fork": "tsx scripts/prove-fork.ts",
+    "prove:acl": "tsx scripts/prove-acl.ts",
     "guard:rehearse": "tsx scripts/guard-rehearsal.ts"
   },
   "dependencies": {
