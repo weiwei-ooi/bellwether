@@ -52,6 +52,25 @@ interface IAggregatorV3 {
     function latestRoundData() external view returns (uint80, int256, uint256, uint256, uint80);
 }
 
+/// The v4 PoolId of the hookless USDC/WETH9 pool with this fee and tick spacing 1.
+function usdcWethPoolId(address usdc, address weth, uint24 fee) pure returns (bytes32) {
+    return keccak256(abi.encode(PoolKey(Currency.wrap(usdc), Currency.wrap(weth), fee, 1, IHooks(address(0)))));
+}
+
+/// The fee of the pool the fork tests create and seed. The live pool (fee 100) while it is still uninitialized on the
+/// fork, as it was before the live run (block 334,842,302); once it exists (it is live and seeded, and its price moves
+/// with every real conversion), the first uninitialized hookless USDC/WETH9 pool with tick spacing 1 and a fee within
+/// 5 pips of 100. Same PoolManager, same tokens, same converter code: only the fee pips and the pool id differ, so the
+/// tests keep their exact starting state (no liquidity, price at Chainlink) whatever the live pool has done since.
+function forkTestFee(address stateView, address usdc, address weth) view returns (uint24) {
+    for (uint24 i; i <= 10; ++i) {
+        uint24 fee = i % 2 == 0 ? 100 + i / 2 : 100 - (i + 1) / 2; // 100, 99, 101, 98, 102, ...
+        (uint160 sp,,,) = IStateView(stateView).getSlot0(usdcWethPoolId(usdc, weth, fee));
+        if (sp == 0) return fee;
+    }
+    revert("fork: no uninitialized USDC/WETH9 test pool near fee 100");
+}
+
 /// A smart-wallet buyer: ERC-1271 accepts only signatures by its owner key. Etched over a live class C buyer's
 /// address, so the real vault A sale and the real USDC balance belong to a wallet the test can sign for.
 contract OwnedWallet {
@@ -75,7 +94,10 @@ contract OwnedWallet {
 
 /// Fork tests against the real Uniswap v4 deployment on Arbitrum Sepolia (PoolManager, PositionManager, Permit2,
 /// StateView, V4Quoter), Circle USDC, WETH9, Chainlink ETH/USD and live vault A (class C, epoch 1: 65 sales, 4 of 5
-/// ruled liable, every buyer refunded 0.016 USDC). Runs only when FORK_RPC_URL is set:
+/// ruled liable, every buyer refunded 0.016 USDC). Each test creates and seeds its own pool on the fork (see
+/// forkTestFee: the live pool before it existed, a sibling pool with a neighbouring fee since) and converts the refunds
+/// of class C sales that the live converter has not converted, whose 0.016 USDC is still in the buyer's wallet.
+/// Runs only when FORK_RPC_URL is set:
 ///   FORK_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc forge test --match-path test/uniswap/RefundConverter.fork.t.sol -vv
 contract RefundConverterForkTest is Test, IUnlockCallback {
     address constant USDC = 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d;
@@ -90,6 +112,8 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     address constant VAULT_A = 0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179;
     address constant VAULT_SMOKE = 0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9;
     address constant WATCHDOG = 0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95;
+    address constant LIVE_CONVERTER = 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3;
+    /// the live pool: USDC/WETH9, fee 100, tick spacing 1, hookless
     bytes32 constant POOL_ID = 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754;
     bytes32 constant RWA_TYPEHASH = keccak256(
         "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
@@ -106,6 +130,9 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     int24 seedTick;
     uint128 seedL;
     uint256 seedUsdcIn; // USDC the seeding mint paid (must be 0)
+    bytes32 poolId; // the pool these tests seed: POOL_ID while it is uninitialized, else a sibling (forkTestFee)
+    uint256[] freshSales; // class C sale indices found by _s, in order
+    uint256 scanNext; // the next sale index _s examines
     bool skipAll;
 
     function setUp() public {
@@ -116,8 +143,11 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
         }
         vm.createSelectFork(rpc);
         owner = vm.addr(ownerKey);
-        conv = new BellwetherRefundConverter(IPoolManager(PM), IUSDC3009(USDC), IWETH9(WETH), 100, 1);
-        assertEq(conv.poolId(), POOL_ID);
+        assertEq(usdcWethPoolId(USDC, WETH, 100), POOL_ID, "the live configuration");
+        uint24 fee = forkTestFee(STATE_VIEW, USDC, WETH);
+        conv = new BellwetherRefundConverter(IPoolManager(PM), IUSDC3009(USDC), IWETH9(WETH), fee, 1);
+        poolId = conv.poolId();
+        assertEq(poolId, usdcWethPoolId(USDC, WETH, fee));
         _seed();
     }
 
@@ -136,10 +166,11 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     function _seed() internal {
         (, clPrice,,,) = IAggregatorV3(CHAINLINK_ETH_USD).latestRoundData();
         PoolKey memory key = conv.poolKey();
-        (uint160 sp,,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
-        if (sp == 0) IPoolManager(PM).initialize{gas: 1_000_000}(key, _sqrtPriceFromChainlink(clPrice));
+        (uint160 sp,,,) = IStateView(STATE_VIEW).getSlot0(poolId);
+        assertEq(sp, 0, "the test pool starts uninitialized");
+        IPoolManager(PM).initialize{gas: 1_000_000}(key, _sqrtPriceFromChainlink(clPrice));
         int24 tick;
-        (sp, tick,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
+        (sp, tick,,) = IStateView(STATE_VIEW).getSlot0(poolId);
         seedTick = tick;
         // single-sided WETH9: [tick - 500, tick] lies at or below the price, so it holds only token1
         uint160 sL = TickMath.getSqrtPriceAtTick(tick - RANGE_TICKS);
@@ -173,6 +204,24 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
             vm.prank(USDC_HOLDER);
             IUSDC3009(USDC).transfer(at, REFUND);
         }
+    }
+
+    /// The k-th class C sale (by index) whose refund is still the buyer's to convert: not converted by the live
+    /// converter (no RefundConverted for it), not the watchdog's (its five were), and the buyer still holds exactly the
+    /// 0.016 USDC. Picked from the chain, not hard-coded, because the live converter keeps converting.
+    function _s(uint256 k) internal returns (uint256) {
+        while (freshSales.length <= k) {
+            require(scanNext < 65, "fork: fewer unconverted class C refunds than this test needs");
+            uint256 i = scanNext++;
+            IBellwetherVaultView.SaleEntry memory s = _sale(i);
+            if (s.buyer == WATCHDOG) continue;
+            if (LIVE_CONVERTER.code.length > 0) {
+                if (BellwetherRefundConverter(payable(LIVE_CONVERTER)).converted(VAULT_A, s.buyer, s.nonce)) continue;
+            }
+            if (IUSDC3009(USDC).balanceOf(s.buyer) != REFUND) continue;
+            freshSales.push(i);
+        }
+        return freshSales[k];
     }
 
     function _sale(uint256 index) internal view returns (IBellwetherVaultView.SaleEntry memory) {
@@ -242,10 +291,11 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     // ------------------------------------------------------------------ the seed
 
     function test_fork_seed_priceAndPosition() public forked {
-        (uint160 sp, int24 tick,, uint24 lpFee) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
-        assertEq(lpFee, 100);
+        (uint160 sp, int24 tick,, uint24 lpFee) = IStateView(STATE_VIEW).getSlot0(poolId);
+        assertEq(lpFee, conv.fee());
+        emit log_named_uint("test pool fee (pips)", lpFee);
         assertEq(sp, _sqrtPriceFromChainlink(clPrice));
-        assertEq(IStateView(STATE_VIEW).getLiquidity(POOL_ID), 0, "range ends at the price: not active until the first swap");
+        assertEq(IStateView(STATE_VIEW).getLiquidity(poolId), 0, "range ends at the price: not active until the first swap");
         assertEq(seedUsdcIn, 0, "seeded position holds 0 USDC");
         emit log_named_int("chainlink ETH/USD (1e8)", clPrice);
         emit log_named_int("seed tick", tick);
@@ -256,7 +306,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     // ------------------------------------------------------------------ conversions of live class C refunds
 
     function test_fork_convert_toETH_effectivePrice_quoterMatches() public forked {
-        BellwetherRefundConverter.Order memory o = _order(0, address(0), 0);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 0);
         _wallet(o.buyer, false);
         uint256 q = _quote(REFUND);
         o.minOut = (q * 99) / 100;
@@ -280,7 +330,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_convert_toWETH() public forked {
-        BellwetherRefundConverter.Order memory o = _order(1, WETH, 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), WETH, 1);
         _wallet(o.buyer, false);
         uint256 g = gasleft();
         conv.convert(o, _sign(o, REFUND));
@@ -290,7 +340,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_receiverRejectsETH_getsWETH() public forked {
-        BellwetherRefundConverter.Order memory o = _order(2, address(0), 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1);
         _wallet(o.buyer, true);
         uint256 eth0 = o.buyer.balance;
         conv.convert(o, _sign(o, REFUND));
@@ -300,7 +350,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_slippage_fallsBack_thenFreshOrderSucceeds() public forked {
-        BellwetherRefundConverter.Order memory o = _order(3, address(0), 1 ether);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1 ether);
         _wallet(o.buyer, false);
         uint256 usdc0 = IUSDC3009(USDC).balanceOf(o.buyer);
         vm.recordLogs();
@@ -331,14 +381,15 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
         vm.prank(USDC_HOLDER);
         IUSDC3009(USDC).transfer(address(this), 50_000_000);
         IPoolManager(PM).unlock(abi.encode(uint256(50_000_000), TickMath.getSqrtPriceAtTick(seedTick - RANGE_TICKS - 10)));
-        (uint160 sp, int24 t,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
+        (uint160 sp, int24 t,,) = IStateView(STATE_VIEW).getSlot0(poolId);
         assertEq(sp, TickMath.getSqrtPriceAtTick(seedTick - RANGE_TICKS - 10));
         // the price sits exactly on the limit's tick boundary; v4 reports that tick or the one below it
         assertLe(t, seedTick - RANGE_TICKS - 10);
         assertGe(t, seedTick - RANGE_TICKS - 11);
 
         // a floored order: the pool is already below its limit, the PoolManager refuses at once (no scan)
-        BellwetherRefundConverter.Order memory o = _order(4, address(0), minOut);
+        uint256 i0 = _s(0);
+        BellwetherRefundConverter.Order memory o = _order(i0, address(0), minOut);
         _wallet(o.buyer, false);
         uint256 usdc0 = IUSDC3009(USDC).balanceOf(o.buyer);
         vm.expectEmit(true, true, true, true, address(conv));
@@ -346,7 +397,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
             VAULT_A,
             CLASS_C_EPOCH,
             o.buyer,
-            4,
+            i0,
             REFUND,
             abi.encodeWithSignature("PriceLimitAlreadyExceeded(uint160,uint160)", sp, conv.priceLimit(REFUND, minOut))
         );
@@ -357,11 +408,12 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
         _assertEmpty();
 
         // an order without a floor: MAX_TICK_MOVE bounds the scan, nothing fills, PartialFill
-        BellwetherRefundConverter.Order memory z = _order(11, address(0), 0);
+        uint256 i1 = _s(1);
+        BellwetherRefundConverter.Order memory z = _order(i1, address(0), 0);
         _wallet(z.buyer, false);
         vm.expectEmit(true, true, true, true, address(conv));
         emit BellwetherRefundConverter.ConversionFellBack(
-            VAULT_A, CLASS_C_EPOCH, z.buyer, 11, REFUND, abi.encodeWithSelector(BellwetherRefundConverter.PartialFill.selector)
+            VAULT_A, CLASS_C_EPOCH, z.buyer, i1, REFUND, abi.encodeWithSelector(BellwetherRefundConverter.PartialFill.selector)
         );
         g = gasleft();
         conv.convert{gas: 500_000}(z, _sign(z, REFUND));
@@ -394,22 +446,22 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_wrongVault_and_wrongSale() public forked {
-        BellwetherRefundConverter.Order memory o = _order(5, address(0), 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1);
         _wallet(o.buyer, false);
         bytes memory sig = _sign(o, REFUND);
         BellwetherRefundConverter.Order memory w = o;
         w.vault = VAULT_SMOKE;
         vm.expectRevert(BellwetherRefundConverter.NotRefunded.selector);
         conv.convert(w, sig);
-        w = _order(5, address(0), 1);
-        w.saleNonce = _sale(6).nonce; // someone else's sale
+        w = _order(_s(0), address(0), 1);
+        w.saleNonce = _sale(_s(1)).nonce; // someone else's sale
         vm.expectRevert(BellwetherRefundConverter.NotRefunded.selector);
         conv.convert(w, sig);
         assertEq(IUSDC3009(USDC).balanceOf(o.buyer), REFUND);
     }
 
     function test_fork_lowGas_reverts_nothingMoves() public forked {
-        BellwetherRefundConverter.Order memory o = _order(7, address(0), 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1);
         _wallet(o.buyer, false);
         bytes memory sig = _sign(o, REFUND);
         vm.expectRevert(BellwetherRefundConverter.LowGas.selector);
@@ -418,14 +470,14 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_replayedAuthorization() public forked {
-        BellwetherRefundConverter.Order memory o = _order(8, address(0), 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1);
         _wallet(o.buyer, false);
         bytes memory sig = _sign(o, REFUND);
         conv.convert(o, sig);
         vm.expectRevert(BellwetherRefundConverter.AlreadyConverted.selector);
         conv.convert(o, sig);
         // after a fallback, the used authorization cannot be replayed on USDC either
-        BellwetherRefundConverter.Order memory f = _order(9, address(0), 1 ether);
+        BellwetherRefundConverter.Order memory f = _order(_s(1), address(0), 1 ether);
         _wallet(f.buyer, false);
         bytes memory fs = _sign(f, REFUND);
         conv.convert(f, fs);
@@ -434,7 +486,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_frontRunReceiveWithAuthorization() public forked {
-        BellwetherRefundConverter.Order memory o = _order(10, address(0), 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1);
         _wallet(o.buyer, false);
         bytes memory sig = _sign(o, REFUND);
         bytes32 n = conv.orderNonce(o);
@@ -475,7 +527,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
         BellwetherRefundConverter.Order[] memory os = new BellwetherRefundConverter.Order[](6);
         bytes[] memory ss = new bytes[](6);
         for (uint256 i; i < 6; ++i) {
-            os[i] = _order(20 + i, address(0), 1);
+            os[i] = _order(_s(i), address(0), 1);
             _wallet(os[i].buyer, false);
             ss[i] = _sign(os[i], REFUND);
         }
@@ -495,7 +547,7 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
         BellwetherRefundConverter.Order[] memory os = new BellwetherRefundConverter.Order[](5);
         bytes[] memory ss = new bytes[](5);
         for (uint256 i; i < 5; ++i) {
-            os[i] = _order(30 + i, address(0), 1);
+            os[i] = _order(_s(i), address(0), 1);
             _wallet(os[i].buyer, false);
             ss[i] = _sign(os[i], REFUND);
         }
@@ -507,10 +559,17 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     /// The watchdog (5 class C sales) as a re-entrant payee: when paid ETH for one sale it re-enters convertBatch with
-    /// an order for another of its sales. The inner order is skipped, the outer conversion completes.
+    /// an order for another of its sales. The inner order is skipped, the outer conversion completes. The live
+    /// converter has converted all five of the watchdog's refunds, so the test gives it back the two it spends here
+    /// (this test's converter is a fresh deploy: for it, none of the five is converted yet).
     function test_fork_reentrancyFromPayee() public forked {
         vm.etch(WATCHDOG, address(new ReentrantBuyer()).code);
         ReentrantBuyer rb = ReentrantBuyer(payable(WATCHDOG));
+        uint256 have = IUSDC3009(USDC).balanceOf(WATCHDOG);
+        if (have < 2 * REFUND) {
+            vm.prank(USDC_HOLDER);
+            IUSDC3009(USDC).transfer(WATCHDOG, 2 * REFUND - have);
+        }
         BellwetherRefundConverter.Order memory o1 = _order(60, address(0), 1);
         BellwetherRefundConverter.Order memory o2 = _order(61, address(0), 1);
         rb.arm(conv, o2, hex"01", 2);

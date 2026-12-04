@@ -13,7 +13,9 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
 import {BellwetherRefundConverter} from "../../src/uniswap/BellwetherRefundConverter.sol";
 import {IUSDC3009, IWETH9} from "../../src/uniswap/IRefundConverterDeps.sol";
-import {RefundConverterForkTest, IStateView, IPermit2, IPositionManager, IAggregatorV3} from "./RefundConverter.fork.t.sol";
+import {
+    RefundConverterForkTest, IStateView, IPermit2, IPositionManager, IAggregatorV3, forkTestFee
+} from "./RefundConverter.fork.t.sol";
 import {UnlockGriefer} from "./RefundConverterMocks.sol";
 
 /// Moves the price of an empty region for free: an exact-input oneForZero swap of 1 wei with no active liquidity.
@@ -47,7 +49,7 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
         os = new BellwetherRefundConverter.Order[](n);
         ss = new bytes[](n);
         for (uint256 i; i < n; ++i) {
-            os[i] = _order(from + i, address(0), minOut);
+            os[i] = _order(_s(from + i), address(0), minOut);
             _wallet(os[i].buyer, false);
             ss[i] = _sign(os[i], REFUND);
         }
@@ -79,13 +81,13 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
         uint256 minOut = (q * 99) / 100; // what the signer signs
         PricePusher p = new PricePusher();
         p.push(conv.poolKey(), TickMath.getSqrtPriceAtTick(seedTick + 12_000));
-        (, int24 t,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
+        (, int24 t,,) = IStateView(STATE_VIEW).getSlot0(poolId);
         assertGe(t, seedTick + 11_999, "pushed");
         assertEq(p.d0(), 0, "push cost 0 USDC");
         assertEq(p.d1(), 0, "push cost 0 WETH");
         assertEq(_quote(REFUND), q, "the Quoter still quotes the full output");
 
-        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _batch(40, 3, minOut);
+        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _batch(0, 3, minOut);
         _cool(os[0].buyer);
         uint256 g = gasleft();
         // the relayer's execution gas for 3 orders (350k x n + 300k), minus intrinsic and calldata gas
@@ -96,7 +98,7 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
         assertEq(c, 3, "all converted");
         assertEq(f + s, 0);
         for (uint256 i; i < 3; ++i) assertGe(os[i].buyer.balance, minOut);
-        (, int24 t2,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
+        (, int24 t2,,) = IStateView(STATE_VIEW).getSlot0(poolId);
         assertLe(t2, seedTick, "the price is back in the seeded range");
         _assertEmpty();
     }
@@ -107,7 +109,7 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
         uint256 minOut = (_quote(REFUND) * 99) / 100;
         PricePusher p = new PricePusher();
         p.push(conv.poolKey(), TickMath.getSqrtPriceAtTick(seedTick + 60_000));
-        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _batch(43, 1, minOut);
+        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _batch(0, 1, minOut);
         (uint256 c, uint256 f, uint256 s) = conv.convertBatch{gas: 650_000}(os, ss);
         assertEq(c + f, 0);
         assertEq(s, 1);
@@ -124,7 +126,7 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
     /// PoolManagerUnlocked); the authorization stays unused and the order converts when relayed normally.
     function test_review_U3_convertInsideUnlock_reverts() public forked {
         uint256 minOut = (_quote(REFUND) * 99) / 100;
-        BellwetherRefundConverter.Order memory o = _order(50, address(0), minOut);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), minOut);
         _wallet(o.buyer, false);
         bytes memory sig = _sign(o, REFUND);
         UnlockGriefer g = new UnlockGriefer(IPoolManager(PM));
@@ -141,7 +143,7 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
     /// is that minus intrinsic, calldata and 60,000 poster gas (about 5x the 12,624 measured on 4 Dec), with every
     /// touched account cold. The old rule (a 500k limit) skips it LowGas at 25,000 poster gas.
     function test_review_U4_singleOrderChunk_gasRule() public forked {
-        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _batch(51, 1, 1);
+        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _batch(0, 1, 1);
         uint256 cdGas = _calldataGas(abi.encodeCall(BellwetherRefundConverter.convertBatch, (os, ss)));
 
         uint256 snap = vm.snapshotState();
@@ -161,7 +163,7 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
 
     /// U-6: a buyer that rejects ETH is paid WETH9, and RefundConverted now says WETH9 (it said native ETH).
     function test_review_U6_rejectEth_eventNamesWeth() public forked {
-        BellwetherRefundConverter.Order memory o = _order(52, address(0), 1);
+        BellwetherRefundConverter.Order memory o = _order(_s(0), address(0), 1);
         _wallet(o.buyer, true);
         vm.recordLogs();
         (, uint256 out) = conv.convert(o, _sign(o, REFUND));
@@ -183,7 +185,9 @@ contract RefundConverterReviewForkTest is RefundConverterForkTest {
 /// front-run between that check and the mint: the range [chainlink tick - 500, chainlink tick] is below the attacker's
 /// price, holds only WETH9 and sells it at the Chainlink price, so buying it costs real USDC (before the fix the
 /// range sat at the attacker's price and 0.001 WETH went for 0.0103 USDC). A price pushed below the range makes the
-/// mint revert, since the range would then need USDC and amount0Max is 0.
+/// mint revert, since the range would then need USDC and amount0Max is 0. The live pool has existed since the live run,
+/// so on a fork after it these tests play the scenario on the uninitialized sibling pool forkTestFee picks (same
+/// tokens, tick spacing and PoolManager, a neighbouring fee); before it, on the live pool id itself.
 contract RefundConverterSeedForkTest is Test, IUnlockCallback {
     address constant USDC = 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d;
     address constant WETH = 0x980B62Da83eFf3D4576C647993b0c1D7faf17c73;
@@ -193,8 +197,8 @@ contract RefundConverterSeedForkTest is Test, IUnlockCallback {
     address constant STATE_VIEW = 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB;
     address constant CHAINLINK_ETH_USD = 0xd30e2101a97dcbAeBCBC04F14C3f624E67A35165;
     address constant USDC_HOLDER = 0x66EEAB70aC52459Dd74C6AD50D578Ef76a441bbf;
-    bytes32 constant POOL_ID = 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754;
     BellwetherRefundConverter conv;
+    bytes32 poolId;
     bool skipAll;
 
     function setUp() public {
@@ -204,9 +208,10 @@ contract RefundConverterSeedForkTest is Test, IUnlockCallback {
             return;
         }
         vm.createSelectFork(rpc);
-        conv = new BellwetherRefundConverter(IPoolManager(PM), IUSDC3009(USDC), IWETH9(WETH), 100, 1);
-        (uint160 sp,,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
-        if (sp != 0) skipAll = true; // already initialized on chain: the scenario no longer applies
+        conv = new BellwetherRefundConverter(IPoolManager(PM), IUSDC3009(USDC), IWETH9(WETH), forkTestFee(STATE_VIEW, USDC, WETH), 1);
+        poolId = conv.poolId();
+        (uint160 sp,,,) = IStateView(STATE_VIEW).getSlot0(poolId);
+        assertEq(sp, 0, "the pool the front-runner initializes first");
     }
 
     function _clTick() internal view returns (int24, int256) {
@@ -240,7 +245,7 @@ contract RefundConverterSeedForkTest is Test, IUnlockCallback {
         (int24 cl, int256 answer) = _clTick();
         vm.prank(makeAddr("mallory"));
         IPoolManager(PM).initialize(key, uint160(Math.sqrt(uint256(1e11)) << 96)); // 10 USDC/ETH
-        (, int24 poolTick,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
+        (, int24 poolTick,,) = IStateView(STATE_VIEW).getSlot0(poolId);
         assertGt(poolTick, cl + 40_000, "the attacker's price");
         int24 top = cl < poolTick ? cl : poolTick;
         uint256 pmUsdc = IUSDC3009(USDC).balanceOf(PM);

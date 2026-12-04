@@ -199,13 +199,13 @@ cd packages/contracts && forge test --match-path 'test/uniswap/*'
 
 Expected: "40 tests passed, 0 failed, 39 skipped (79 total tests)". The 39 skipped are the fork tests, which run only when `FORK_RPC_URL` is set.
 
-**The fork tests against the real v4 contracts** (about 15 seconds):
+**The fork tests against the real v4 contracts** (about 20 seconds on the public endpoint):
 
 ```sh
 cd packages/contracts && FORK_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc forge test --match-path 'test/uniswap/*.fork.t.sol'
 ```
 
-These create and seed the pool themselves, so they were written for the chain as it was before the live run, when the pool did not exist yet. On that state all 39 passed (block 334,839,489, see [docs/security/uniswap-review.md](docs/security/uniswap-review.md)). Run at today's chain head, where our pool now exists at a moved price, the result on 4 Dec at 02:46 UTC was 29 passed, 8 failed and 2 skipped. The failures, in both fork suites, are the seed-price check (`test_fork_seed_priceAndPosition`), the effective-price check (`test_fork_convert_toETH_effectivePrice_quoterMatches`) and the payee-reentrancy test (`transfer amount exceeds balance`), plus the two U-1 review tests (`CurrencyNotSettled`); the 2 skipped are the seed-script tests, which skip once the pool exists. To reproduce the pre-deploy result, point `FORK_RPC_URL` at an anvil fork of Arbitrum Sepolia pinned before block 334,842,302 (the converter deploy); that needs an archive RPC, which the public endpoint is not.
+Expected: "39 tests passed, 0 failed, 0 skipped (39 total tests)" (on 4 Dec at 03:15 UTC, at block 334,853,772 through an anvil fork and at the head of the public endpoint). Each test creates and seeds its own pool with the Chainlink price, then converts real class C refunds through the real PoolManager. Before the live run that was our pool itself (USDC/WETH9, fee 100, tick spacing 1, hookless); now that it is live and its price moves with every real conversion, the tests use the first uninitialized sibling pool with a neighbouring fee (99 today, logged as `test pool fee`), so they start from the same state as before whatever the live pool does. They convert only refunds that are still in the buyer's wallet: sales the live converter has not converted and whose buyer still holds the 0.016 USDC, read from the chain at each run. The payee-reentrancy test needs the watchdog's own sales, all five of which the live converter has converted, so it gives the watchdog back the 0.032 USDC it spends. Earlier on 4 Dec (02:46 UTC), when the tests still assumed our pool did not exist, the same run at the chain head gave 29 passed, 8 failed and 2 skipped; on the chain before the live run all 39 passed (block 334,839,489, see [docs/security/uniswap-review.md](docs/security/uniswap-review.md)).
 
 **Balances, read-only** (about 1 second):
 
