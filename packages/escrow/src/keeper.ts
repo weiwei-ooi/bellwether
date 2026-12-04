@@ -1,0 +1,630 @@
+// Escrow keeper (spec §5.5): drives each BellwetherEscrowVault epoch through the court with the exact rail's own
+// state machine (packages/keeper/src/plan.ts nextStep, imported read-only), and turns final outcomes into money
+// movements with BellwetherEscrowOperator.settleBatch: capture the seller's share and void the refund straight
+// from the escrow's TokenStore back to each buyer. Keys: 9100 (keeper: permissionless calls, fees, settlement) and
+// 9102 (signer: commit, close early, disclose). It never sends from DEPLOYER or any exact-rail key, and writes only
+// the escrow state directory.
+import { decodeEventLog, getAddress, type Address, type Hex, type TransactionReceipt } from "viem";
+import { nextStep, type Facts, type Step } from "../../keeper/src/plan.js";
+import { caseFileSource, committedOf, indexCommitted, indexEpoch, proofFor, type CommittedTree } from "../../keeper/src/store.js";
+import { buildCaseFile } from "../../ops/lib/flow.js";
+import { NETWORKS } from "../../ops/lib/config.js";
+import type { EpochView, SaleView, SlotView } from "../../ops/lib/lifecycle.js";
+import { pin } from "../../ops/lib/pin.js";
+import type { PoolItem } from "../../seller/src/pool.js";
+import type { SellerStore, StoreRecord } from "../../seller/src/store.js";
+import { coreAbi, escrowAbi, evidenceAbi, operatorAbi, vaultAbi } from "./abi.js";
+import { asImpersonated, clients, installArbSysStub, revertReason, sender, type Call, type Sender } from "./chain.js";
+import { ARBITRATOR_EXTRA_DATA, ESCROW, EVIDENCE_MODULE, KLEROS_CORE, readJson, statePath, VRF_COORDINATOR, writeJson, type EscrowDeployment, type EscrowNet } from "./config.js";
+import type { EscrowAccount } from "./keys.js";
+import { fromJson, paymentHash, PAYMENT_INFO_COMPONENTS, toJson, type PaymentInfo, type PaymentInfoJson } from "./paymentInfo.js";
+
+/** settleBatch chunk: about 62k gas per payment on the fork, so 40 is about 2.5M gas (spec §5.5). */
+export const SETTLE_CHUNK = 40;
+/** Alert when a Held payment is this close to its authorizationExpiry (after it, only a full void is possible). */
+export const EXPIRY_ALERT_SECONDS = 3n * 86_400n;
+/** Alert when a final outcome has Held payments this long after the keeper first saw it final. */
+export const UNSETTLED_ALERT_SECONDS = 86_400n;
+export const PAY_STATE = ["None", "Held", "VoidPending", "Done"] as const;
+
+// ---------------------------------------------------------------- pure helpers (unit-tested)
+
+export function chunks<T>(xs: readonly T[], size = SETTLE_CHUNK): T[][] {
+  if (!Number.isInteger(size) || size < 1) throw new Error(`bad chunk size ${size}`);
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += size) out.push(xs.slice(i, i + size));
+  return out;
+}
+
+export type SettleOutcome<T> = { sent: { items: T[]; tx: Hex }[]; skipped: { item: T; reason: string }[] };
+
+/**
+ * Settles `items` in chunks: each chunk is simulated as one batch; a chunk that would revert is retried entry by
+ * entry (each simulated alone), and the entries that still revert are reported, never sent. One bad entry (an
+ * already-settled payment, a blacklisted seller) therefore costs one skipped entry, not the batch.
+ */
+export async function settleInChunks<T>(
+  items: readonly T[],
+  io: { simulateBatch: (xs: T[]) => Promise<void>; sendBatch: (xs: T[]) => Promise<Hex>; simulateOne: (x: T) => Promise<void>; sendOne: (x: T) => Promise<Hex> },
+  size = SETTLE_CHUNK,
+): Promise<SettleOutcome<T>> {
+  const out: SettleOutcome<T> = { sent: [], skipped: [] };
+  for (const c of chunks(items, size)) {
+    let batchOk = true;
+    try {
+      await io.simulateBatch(c);
+    } catch {
+      batchOk = false;
+    }
+    if (batchOk) {
+      out.sent.push({ items: c, tx: await io.sendBatch(c) });
+      continue;
+    }
+    for (const x of c) {
+      try {
+        await io.simulateOne(x);
+      } catch (e) {
+        out.skipped.push({ item: x, reason: revertReason(e) });
+        continue;
+      }
+      out.sent.push({ items: [x], tx: await io.sendOne(x) });
+    }
+  }
+  return out;
+}
+
+/** The refund/capture split of one payment, as the operator computes it (floor on the refund). */
+export function split(amount: bigint, liable: bigint, decided: bigint): { capture: bigint; refund: bigint } {
+  if (decided === 0n) throw new Error("decided = 0");
+  const refund = (amount * liable) / decided;
+  return { capture: amount - refund, refund };
+}
+
+// ---------------------------------------------------------------- state
+
+export type KnownPayment = { hash: Hex; epoch: string; index: string; payer: Address; info: PaymentInfoJson; authorizeTx: Hex; state: (typeof PAY_STATE)[number]; settleTx?: Hex; captured?: string; voided?: string; voidOk?: boolean; retryTx?: Hex };
+export type FiledDispute = { disputeId: string; slot: number; saleIndex: number; buyer: Address; nonce: Hex; fileTx: Hex; evidenceTx?: Hex; evidenceNote?: string; ruling?: number; ruledBy?: "kleros" | "fork-simulated" };
+export type EpochRec = {
+  committed?: CommittedTree;
+  pins: Record<number, { cid: string; stub: boolean }>;
+  disputes: FiledDispute[];
+  txs: { what: string; tx: Hex }[];
+  finalSeenAt?: string;
+  outcome?: { liable: string; decided: string };
+  lastStep?: string;
+  lastError?: string;
+};
+export type KeeperState = { v: 1; vault: Address; operator: Address; scannedTo: string; payments: Record<string, KnownPayment>; epochs: Record<string, EpochRec>; alerts: string[]; updatedAt: string };
+
+export type EscrowKeeperOpts = {
+  net: EscrowNet;
+  d: EscrowDeployment;
+  keeper: EscrowAccount;
+  signer: EscrowAccount;
+  store: SellerStore;
+  pool: Map<string, PoolItem>;
+  log?: (m: string) => void;
+  /** Close as soon as the signer may (n >= k) instead of waiting for epochDuration. */
+  closeEarly?: boolean;
+  minSales?: number;
+  commitLead?: bigint;
+  /** Fork only: play the VRF coordinator with this word. */
+  forkWord?: (epoch: bigint) => bigint;
+  /** Fork only: play KlerosCore with these rulings (fast-forward; labelled fork-simulated in the state). */
+  forkRuling?: (r: { epoch: bigint; slot: number; record?: StoreRecord }) => bigint;
+  /** Stub CIDs (fork only; buildCaseFile refuses them on a real network). */
+  stubPins: boolean;
+  /** Cap on any single fee-pool top-up (wei). */
+  maxTopUpWei: bigint;
+  chunk?: number;
+  statePath?: string;
+  /** Only drive these epochs through the court (default: all). Settlement always covers every ready payment. */
+  epochs?: (e: bigint) => boolean;
+};
+
+const empty = (): EpochRec => ({ pins: {}, disputes: [], txs: [] });
+
+export class EscrowKeeper {
+  readonly state: KeeperState;
+  private readonly send: Sender;
+  private readonly pub;
+  private readonly log: (m: string) => void;
+  private readonly V: { address: Address; abi: typeof vaultAbi };
+  private readonly O: { address: Address; abi: typeof operatorAbi };
+  private readonly file: string;
+  private records: StoreRecord[] = [];
+
+  constructor(readonly o: EscrowKeeperOpts) {
+    this.log = o.log ?? console.log;
+    this.send = sender(o.net, this.log);
+    this.pub = clients(o.net).pub;
+    this.V = { address: o.d.vault, abi: vaultAbi };
+    this.O = { address: o.d.operator, abi: operatorAbi };
+    this.file = o.statePath ?? statePath(o.net);
+    const s = readJson<KeeperState | null>(this.file, null);
+    if (s && (s.vault !== o.d.vault || s.operator !== o.d.operator)) throw new Error(`${this.file} belongs to vault ${s.vault}, not ${o.d.vault}`);
+    this.state = s ?? { v: 1, vault: o.d.vault, operator: o.d.operator, scannedTo: (BigInt(o.d.deployBlock) - 1n).toString(), payments: {}, epochs: {}, alerts: [], updatedAt: "" };
+    if (o.forkWord || o.forkRuling) if (!o.net.isFork) throw new Error("fork-simulated VRF/rulings on a real network");
+  }
+
+  save() {
+    this.state.updatedAt = new Date().toISOString();
+    writeJson(this.file, this.state);
+  }
+  private rec(e: bigint): EpochRec {
+    return (this.state.epochs[e.toString()] ??= empty());
+  }
+  private tx(rec: EpochRec, what: string, r: TransactionReceipt | Hex) {
+    rec.txs.push({ what, tx: typeof r === "string" ? r : r.transactionHash });
+  }
+  private read<T>(functionName: string, args: readonly unknown[] = []): Promise<T> {
+    return this.pub.readContract({ ...this.V, functionName, args } as never) as Promise<T>;
+  }
+  private readOp<T>(functionName: string, args: readonly unknown[] = []): Promise<T> {
+    return this.pub.readContract({ ...this.O, functionName, args } as never) as Promise<T>;
+  }
+  private vcall(functionName: string, args: readonly unknown[] = [], value?: bigint): Call {
+    return { ...this.V, functionName, args, value };
+  }
+  private async now() {
+    return (await this.pub.getBlock()).timestamp;
+  }
+
+  // ------------------------------------------------------------ one pass
+
+  /** One keeper pass: discover new payments, move every epoch as far as it can go now, settle, retry voids. */
+  async tick(): Promise<{ steps: string[]; settled: number; skipped: { hash: Hex; reason: string }[]; retried: number; alerts: string[] }> {
+    this.records = this.o.store.records();
+    const steps: string[] = [];
+    await this.scanPayments();
+    const cur = await this.read<bigint>("currentEpoch");
+    for (let e = 0n; e <= cur; e++) if (!this.o.epochs || this.o.epochs(e)) steps.push(...(await this.driveEpoch(e)));
+    const s = await this.settleReady();
+    const retried = await this.retryVoids();
+    const alerts = await this.alerts();
+    this.save();
+    return { steps, settled: s.settled, skipped: s.skipped, retried, alerts };
+  }
+
+  // ------------------------------------------------------------ payments
+
+  /** New EscrowSale events of our operator, each joined with the escrow's PaymentAuthorized of the same tx. */
+  async scanPayments(range = 50_000n) {
+    const latest = await this.pub.getBlockNumber();
+    for (let from = BigInt(this.state.scannedTo) + 1n; from <= latest; from += range) {
+      const to = from + range - 1n > latest ? latest : from + range - 1n;
+      const sales = await this.pub.getContractEvents({ ...this.O, eventName: "EscrowSale", fromBlock: from, toBlock: to } as never);
+      for (const ev of sales as unknown as { args: { paymentHash: Hex; epoch: bigint; index: bigint; payer: Address }; transactionHash: Hex }[]) {
+        const h = ev.args.paymentHash;
+        if (this.state.payments[h]) continue;
+        const r = await this.pub.getTransactionReceipt({ hash: ev.transactionHash });
+        const info = paymentInfoFromReceipt(r, h, this.o.d.operator, this.o.net.chainId);
+        if (!info) throw new Error(`EscrowSale ${h} in ${ev.transactionHash} has no matching PaymentAuthorized`);
+        this.state.payments[h] = { hash: h, epoch: ev.args.epoch.toString(), index: ev.args.index.toString(), payer: getAddress(ev.args.payer), info: toJson(info), authorizeTx: ev.transactionHash, state: "Held" };
+      }
+      this.state.scannedTo = to.toString();
+    }
+    this.save();
+  }
+
+  private async payState(h: Hex) {
+    const [, st] = await this.readOp<readonly [bigint, number]>("pays", [h]);
+    return PAY_STATE[st] ?? "None";
+  }
+
+  /** Every Held payment whose `preview` says ready, settled in simulated chunks (`settleBatch`). */
+  async settleReady(): Promise<{ settled: number; skipped: { hash: Hex; reason: string }[] }> {
+    const ready: KnownPayment[] = [];
+    for (const p of Object.values(this.state.payments)) {
+      if (p.state === "Done") continue;
+      p.state = await this.payState(p.hash);
+      if (p.state !== "Held") continue;
+      const [, , ok] = await this.readOp<readonly [bigint, bigint, boolean]>("preview", [fromJson(p.info)]);
+      if (ok) ready.push(p);
+    }
+    if (!ready.length) return { settled: 0, skipped: [] };
+    const asArg = (xs: KnownPayment[]) => xs.map((x) => fromJson(x.info));
+    const sim = async (functionName: string, args: unknown[]) => {
+      await this.pub.simulateContract({ ...this.O, functionName, args, account: this.o.keeper } as never);
+    };
+    const res = await settleInChunks(
+      ready,
+      {
+        simulateBatch: (xs) => sim("settleBatch", [asArg(xs)]),
+        sendBatch: async (xs) => (await this.send(this.o.keeper, { ...this.O, functionName: "settleBatch", args: [asArg(xs)] }, "settle", `settleBatch ${xs.length}`)).transactionHash,
+        simulateOne: (x) => sim("settle", [fromJson(x.info)]),
+        sendOne: async (x) => (await this.send(this.o.keeper, { ...this.O, functionName: "settle", args: [fromJson(x.info)] }, "settle", `settle ${x.hash.slice(0, 10)}`)).transactionHash,
+      },
+      this.o.chunk ?? SETTLE_CHUNK,
+    );
+    for (const s of res.sent) {
+      const r = await this.pub.getTransactionReceipt({ hash: s.tx });
+      for (const l of r.logs) {
+        if (l.address.toLowerCase() !== this.o.d.operator.toLowerCase()) continue;
+        try {
+          const ev = decodeEventLog({ abi: operatorAbi, data: l.data, topics: l.topics }) as unknown as { eventName: string; args: { paymentHash: Hex; captured: bigint; voided: bigint; voidOk: boolean } };
+          if (ev.eventName !== "EscrowSettled") continue;
+          const p = this.state.payments[ev.args.paymentHash];
+          if (!p) continue;
+          Object.assign(p, { state: ev.args.voidOk ? "Done" : "VoidPending", settleTx: s.tx, captured: ev.args.captured.toString(), voided: ev.args.voided.toString(), voidOk: ev.args.voidOk });
+          this.rec(BigInt(p.epoch)).txs.push({ what: `settle ${p.hash.slice(0, 10)}`, tx: s.tx });
+        } catch {
+          /* other operator events */
+        }
+      }
+    }
+    for (const k of res.skipped) this.log(`  settle ${k.item.hash}: skipped (${k.reason})`);
+    this.save();
+    return { settled: res.sent.reduce((a, s) => a + s.items.length, 0), skipped: res.skipped.map((k) => ({ hash: k.item.hash, reason: k.reason })) };
+  }
+
+  /** retryVoid for every VoidPending payment whose void would now succeed (e.g. the buyer was un-blacklisted). */
+  async retryVoids(): Promise<number> {
+    let n = 0;
+    for (const p of Object.values(this.state.payments)) {
+      if (p.state !== "VoidPending") continue;
+      p.state = await this.payState(p.hash);
+      if (p.state !== "VoidPending") continue;
+      try {
+        await this.pub.simulateContract({ ...this.O, functionName: "retryVoid", args: [fromJson(p.info)], account: this.o.keeper } as never);
+      } catch (e) {
+        this.log(`  retryVoid ${p.hash.slice(0, 10)}: not yet (${revertReason(e)})`);
+        continue;
+      }
+      const r = await this.send(this.o.keeper, { ...this.O, functionName: "retryVoid", args: [fromJson(p.info)] }, "settle", `retryVoid ${p.hash.slice(0, 10)}`);
+      p.state = "Done";
+      p.retryTx = r.transactionHash;
+      n++;
+    }
+    return n;
+  }
+
+  /** Spec §5.5 alerts: Held within 3 days of authorizationExpiry; a final outcome still Held after 1 day. */
+  async alerts(): Promise<string[]> {
+    const now = await this.now();
+    const out: string[] = [];
+    for (const p of Object.values(this.state.payments)) {
+      if (p.state !== "Held") continue;
+      const left = BigInt(p.info.authorizationExpiry) - now;
+      if (left < EXPIRY_ALERT_SECONDS) out.push(`payment ${p.hash} (epoch ${p.epoch}) still Held, authorizationExpiry in ${left}s`);
+      const rec = this.state.epochs[p.epoch];
+      if (rec?.finalSeenAt && now - BigInt(Math.floor(Date.parse(rec.finalSeenAt) / 1000)) > UNSETTLED_ALERT_SECONDS) out.push(`epoch ${p.epoch} final since ${rec.finalSeenAt} but payment ${p.hash} is still Held`);
+    }
+    this.state.alerts = out;
+    for (const a of out) this.log(`  ALERT ${a}`);
+    return out;
+  }
+
+  // ------------------------------------------------------------ court
+
+  private constsP?: Promise<{ k: number; epochDuration: bigint; disclosureWindow: bigint; commitGrace: bigint; vrfRetryAfter: bigint; courtTimeout: bigint; vrfTimeout: bigint; auditBps: number; sellerName: string }>;
+  private consts() {
+    this.constsP ??= (async () => {
+      const [k, epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, auditBps, sellerName] = await Promise.all([
+        this.read<number>("k"),
+        this.read<bigint>("epochDuration"),
+        this.read<bigint>("disclosureWindow"),
+        this.read<bigint>("COMMIT_GRACE"),
+        this.read<bigint>("VRF_RETRY_AFTER"),
+        this.read<bigint>("COURT_TIMEOUT"),
+        this.read<bigint>("VRF_TIMEOUT"),
+        this.read<number>("auditBps"),
+        this.read<string>("sellerName"),
+      ]);
+      return { k: Number(k), epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, auditBps: Number(auditBps), sellerName };
+    })();
+    return this.constsP;
+  }
+
+  private async index(e: bigint, ep: EpochView) {
+    const sales = await this.read<readonly SaleView[]>("salesPage", [e, 0n, 10_000n]);
+    const idx = indexEpoch(this.records, this.o.d.vault, e, sales);
+    const rec = this.rec(e);
+    // W2-R3 (as the exact keeper): disclose against the tree that was committed, not a recomputation.
+    const didx = rec.committed && rec.committed.root.toLowerCase() === ep.responseRoot.toLowerCase() ? indexCommitted(rec.committed, this.records, this.o.d.vault, sales) : idx;
+    return { sales, idx, didx };
+  }
+
+  async facts(e: bigint): Promise<{ f: Facts; ep: EpochView; ix: Awaited<ReturnType<EscrowKeeper["index"]>> }> {
+    const c = await this.consts();
+    const [ep, cur, now] = await Promise.all([this.read<EpochView>("epochView", [e]), this.read<bigint>("currentEpoch"), this.now()]);
+    const ix = await this.index(e, ep);
+    let disclosable = 0;
+    let primariesUndisclosed = 0;
+    if (ep.sampledAt > 0n && ep.status === 2) {
+      const [slots, [primary]] = await Promise.all([this.read<readonly SlotView[]>("slotsOf", [e]), this.read<readonly [number, number, number]>("courts", [e])]);
+      const rootOk = ix.didx.root !== null && ix.didx.root === ep.responseRoot;
+      slots.forEach((sl, i) => {
+        if (i < primary && !sl.disclosed) primariesUndisclosed++;
+        if (!sl.disclosed && !sl.filed && rootOk && ix.didx.bySale.has(sl.saleIndex)) disclosable++;
+      });
+    }
+    const f: Facts = {
+      now,
+      ep,
+      isCurrent: e === cur,
+      sales: ix.sales.length,
+      k: c.k,
+      epochDuration: c.epochDuration,
+      disclosureWindow: c.disclosureWindow,
+      commitGrace: c.commitGrace,
+      vrfRetryAfter: c.vrfRetryAfter,
+      courtTimeout: c.courtTimeout,
+      vrfTimeout: c.vrfTimeout,
+      commitLead: this.o.commitLead ?? 120n,
+      storeRoot: ix.idx.root,
+      disclosable,
+      primariesUndisclosed,
+      closeEarly: !!this.o.closeEarly,
+      minSales: this.o.minSales ?? 0,
+      night1: false,
+      simulateVrf: !!this.o.forkWord && this.o.net.isFork,
+      fileForeign: false,
+      auditBps: c.auditBps,
+    };
+    return { f, ep, ix };
+  }
+
+  /** Runs plan.ts steps for one epoch until it has to wait. `distribute` (Ruled) and a release are settlement. */
+  async driveEpoch(e: bigint, maxSteps = 16): Promise<string[]> {
+    const done: string[] = [];
+    const rec = this.rec(e);
+    for (let i = 0; i < maxSteps; i++) {
+      const { f, ep, ix } = await this.facts(e);
+      const step: Step = nextStep(f);
+      const label = "do" in step ? `${step.do} (${step.why})` : "wait" in step ? `wait: ${step.wait}` : `done: ${step.done}`;
+      rec.lastStep = label;
+      if (ep.status === 4 || ep.status === 5) {
+        if (!rec.finalSeenAt) rec.finalSeenAt = new Date().toISOString();
+        if (ep.status === 4) rec.outcome = { liable: ep.liable.toString(), decided: ep.decided.toString() };
+        else rec.outcome ??= { liable: "0", decided: "1" };
+      }
+      if (!("do" in step) || step.do === "distribute") break;
+      this.log(`  epoch ${e}: ${label}`);
+      try {
+        const progressed = await this.exec(e, step.do, ep, ix, rec);
+        done.push(`${e}:${step.do}`);
+        if (!progressed) break;
+      } catch (err) {
+        rec.lastError = (err as Error).message;
+        this.log(`  epoch ${e}: ${step.do} failed: ${rec.lastError}`);
+        this.save();
+        throw err;
+      }
+      this.save();
+    }
+    return done;
+  }
+
+  private async exec(e: bigint, what: string, ep: EpochView, ix: Awaited<ReturnType<EscrowKeeper["index"]>>, rec: EpochRec): Promise<boolean> {
+    const { keeper, signer } = this.o;
+    switch (what) {
+      case "commit": {
+        const c = committedOf(ix.idx);
+        if (!c) return false;
+        rec.committed = c; // saved before the tx (W2-R3)
+        this.save();
+        this.tx(rec, "commitResponses", await this.send(signer, this.vcall("commitResponses", [e, c.root]), "court", `commitResponses e${e}`));
+        return true;
+      }
+      case "close":
+        this.tx(rec, "closeEpoch", await this.send(signer, this.vcall("closeEpoch"), "court", `closeEpoch e${e}`));
+        return true;
+      case "requestRandomness":
+        await installArbSysStub(this.o.net);
+        this.tx(rec, "requestRandomness", await this.send(keeper, this.vcall("requestRandomness", [e]), "court", `requestRandomness e${e}`));
+        return true;
+      case "fulfilVrf": {
+        const word = this.o.forkWord!(e);
+        const r = await asImpersonated(this.o.net, VRF_COORDINATOR, (acct) => this.send(acct, this.vcall("rawFulfillRandomWords", [ep.vrfRequestId, [word]]), "fork-only", `fork: VRF word for e${e}`));
+        this.tx(rec, "fork: rawFulfillRandomWords", r);
+        return true;
+      }
+      case "release":
+        this.tx(rec, "release", await this.send(keeper, this.vcall("release", [e]), "court", `release e${e}`));
+        return true;
+      case "drawSample":
+        this.tx(rec, "drawSample", await this.send(keeper, this.vcall("drawSample", [e]), "court", `drawSample e${e}`));
+        return true;
+      case "disclose":
+        return this.disclose(e, ep, ix, rec);
+      case "file": {
+        const [primary] = await this.read<readonly [number, number, number]>("courts", [e]);
+        await this.ensureFees(BigInt(primary), rec, `file e${e}`);
+        const r = await this.send(keeper, this.vcall("fileDisputes", [e]), "court", `fileDisputes e${e}`);
+        this.tx(rec, "fileDisputes", r);
+        await this.recordFiled(e, r.transactionHash, rec);
+        await this.caseFiles(e, rec);
+        return true;
+      }
+      case "court":
+        return this.court(e, rec);
+      case "expire":
+        this.tx(rec, "expire", await this.send(keeper, this.vcall("expire", [e]), "court", `expire e${e}`));
+        return true;
+      default:
+        throw new Error(`unknown step ${what}`);
+    }
+  }
+
+  private async disclose(e: bigint, ep: EpochView, ix: Awaited<ReturnType<EscrowKeeper["index"]>>, rec: EpochRec): Promise<boolean> {
+    if (ix.didx.root !== ep.responseRoot) throw new Error(`store root ${ix.didx.root} != committed ${ep.responseRoot}: cannot disclose`);
+    const slots = await this.read<readonly SlotView[]>("slotsOf", [e]);
+    let n = 0;
+    for (let i = 0; i < slots.length; i++) {
+      const sl = slots[i];
+      if (sl.disclosed || sl.filed) continue;
+      const r = ix.didx.bySale.get(sl.saleIndex);
+      if (!r) continue;
+      const bytes = this.o.store.responseBytes(r);
+      const pinned = (rec.pins[sl.saleIndex] ??= await pin(new TextDecoder().decode(bytes), `response-${r.responseHash}.json`, { stub: this.o.stubPins }));
+      this.save();
+      const proof = proofFor(ix.didx, r);
+      this.tx(rec, `disclose slot ${i}`, await this.send(this.o.signer, this.vcall("disclose", [e, BigInt(i), r.responseHash, pinned.cid, r.receiptSig, proof]), "court", `disclose e${e} slot ${i}`));
+      n++;
+    }
+    return n > 0;
+  }
+
+  private async ensureFees(cases: bigint, rec: EpochRec, label: string) {
+    const cost = await this.pub.readContract({ address: KLEROS_CORE, abi: coreAbi, functionName: "arbitrationCost", args: [ARBITRATOR_EXTRA_DATA] });
+    const pool = await this.read<bigint>("feePool");
+    const need = cost * cases;
+    if (pool >= need) return;
+    const topUp = need - pool;
+    if (topUp > this.o.maxTopUpWei) throw new Error(`${label}: fee pool top-up ${topUp} wei exceeds the cap ${this.o.maxTopUpWei} wei`);
+    this.tx(rec, "fundFees", await this.send(this.o.keeper, this.vcall("fundFees", [], topUp), "fees", `fundFees ${label}`));
+  }
+
+  private async recordFiled(e: bigint, fileTx: Hex, rec: EpochRec) {
+    const [slots, sales] = await Promise.all([this.read<readonly SlotView[]>("slotsOf", [e]), this.read<readonly SaleView[]>("salesPage", [e, 0n, 10_000n])]);
+    slots.forEach((sl, i) => {
+      if (!sl.filed || rec.disputes.some((d) => d.slot === i)) return;
+      const s = sales[sl.saleIndex];
+      rec.disputes.push({ disputeId: sl.disputeId.toString(), slot: i, saleIndex: sl.saleIndex, buyer: s.buyer, nonce: s.nonce, fileTx });
+    });
+    this.save();
+  }
+
+  /** One "Case file" per filed dispute (built with ops/lib/flow buildCaseFile against the escrow vault, the same
+   *  CaseData), submitted from the escrow keeper key. An undisclosed slot gets no Case file. */
+  private async caseFiles(e: bigint, rec: EpochRec) {
+    const slots = await this.read<readonly SlotView[]>("slotsOf", [e]);
+    const c = await this.consts();
+    const opsNet = { ...NETWORKS[this.o.net.name], rpcUrl: this.o.net.rpcUrl };
+    for (const d of rec.disputes) {
+      if (d.evidenceTx || d.evidenceNote) continue;
+      const sl = slots[d.slot];
+      const r = this.records.find((x) => x.vault.toLowerCase() === this.o.d.vault.toLowerCase() && x.from.toLowerCase() === d.buyer.toLowerCase() && x.nonce.toLowerCase() === d.nonce.toLowerCase() && x.responseHash === sl.responseHash);
+      if (!sl.disclosed || !r) {
+        d.evidenceNote = "not disclosed: no Case file (the policy counts it as not as promised)";
+        continue;
+      }
+      const pinned = rec.pins[d.saleIndex] ?? { cid: sl.responseCid, stub: false };
+      const src = caseFileSource(this.o.store, this.o.pool, r, { cid: sl.responseCid, stub: pinned.stub });
+      const { json } = await buildCaseFile(opsNet, { vault: this.o.d.vault, sellerName: c.sellerName, epoch: e, saleIndex: d.saleIndex, src });
+      const tr = await this.send(this.o.keeper, { address: EVIDENCE_MODULE, abi: evidenceAbi, functionName: "submitEvidence", args: [BigInt(d.disputeId), json] }, "evidence", `Case file #${d.disputeId}`);
+      d.evidenceTx = tr.transactionHash;
+      this.tx(rec, `evidence #${d.disputeId}`, tr);
+      this.save();
+    }
+  }
+
+  /** InCourt: rulings (fork: impersonated KlerosCore; live: passPeriod/executeRuling when due), spares for
+   *  refused cases, finalize when every primary has a final ruling. Returns whether anything changed. */
+  private async court(e: bigint, rec: EpochRec): Promise<boolean> {
+    let changed = false;
+    const slots = await this.read<readonly SlotView[]>("slotsOf", [e]);
+    for (const d of rec.disputes) {
+      const [, , , ruled, ruling] = await this.read<readonly [bigint, number, boolean, boolean, number]>("disputes", [BigInt(d.disputeId)]);
+      if (ruled) {
+        d.ruling = Number(ruling);
+        d.ruledBy ??= this.o.forkRuling ? "fork-simulated" : "kleros";
+        continue;
+      }
+      if (this.o.forkRuling) {
+        const r = this.records.find((x) => x.from.toLowerCase() === d.buyer.toLowerCase() && x.nonce.toLowerCase() === d.nonce.toLowerCase());
+        const want = this.o.forkRuling({ epoch: e, slot: d.slot, record: slots[d.slot].disclosed ? r : undefined });
+        const tr = await asImpersonated(this.o.net, KLEROS_CORE, (core) => this.send(core, this.vcall("rule", [BigInt(d.disputeId), want]), "fork-only", `fork: KlerosCore rule(${d.disputeId}, ${want})`));
+        this.tx(rec, `fork: rule #${d.disputeId}`, tr);
+        Object.assign(d, { ruling: Number(want), ruledBy: "fork-simulated" });
+        changed = true;
+        continue;
+      }
+      changed = (await this.followKleros(BigInt(d.disputeId), rec)) || changed;
+    }
+    // A refused primary (ruling 0) with a spare left: replace it (pays one more arbitration cost).
+    const [primary, m, nextSpare] = await this.read<readonly [number, number, number]>("courts", [e]);
+    if (nextSpare < m) {
+      const fresh = await this.read<readonly SlotView[]>("slotsOf", [e]);
+      for (let p = 0; p < primary; p++) {
+        let a = p;
+        while (fresh[a].replacedByPlus1 !== 0) a = fresh[a].replacedByPlus1 - 1;
+        const dv = await this.read<readonly [bigint, number, boolean, boolean, number]>("disputes", [fresh[a].disputeId]);
+        if (dv[3] && dv[4] === 0) {
+          await this.ensureFees(1n, rec, `spare e${e}`);
+          const r = await this.send(this.o.keeper, this.vcall("replaceRefused", [e, BigInt(p)]), "court", `replaceRefused e${e} slot ${p}`);
+          this.tx(rec, `replaceRefused slot ${p}`, r);
+          await this.recordFiled(e, r.transactionHash, rec);
+          await this.caseFiles(e, rec);
+          return true;
+        }
+      }
+    }
+    try {
+      await this.pub.simulateContract({ ...this.V, functionName: "finalize", args: [e], account: this.o.keeper } as never);
+    } catch {
+      return changed;
+    }
+    this.tx(rec, "finalize", await this.send(this.o.keeper, this.vcall("finalize", [e]), "court", `finalize e${e}`));
+    return true;
+  }
+
+  private async followKleros(id: bigint, rec: EpochRec): Promise<boolean> {
+    const [court, , period, coreRuled, lastChange] = await this.pub.readContract({ address: KLEROS_CORE, abi: coreAbi, functionName: "disputes", args: [id] });
+    const times = await this.pub.readContract({ address: KLEROS_CORE, abi: coreAbi, functionName: "getTimesPerPeriod", args: [court] });
+    const now = await this.now();
+    const fn = period === 4 && !coreRuled ? "executeRuling" : period < 4 && now >= lastChange + times[period] ? "passPeriod" : null;
+    if (!fn) return false;
+    try {
+      await this.pub.simulateContract({ address: KLEROS_CORE, abi: coreAbi, functionName: fn, args: [id], account: this.o.keeper });
+    } catch {
+      return false;
+    }
+    this.tx(rec, `${fn}(${id})`, await this.send(this.o.keeper, { address: KLEROS_CORE, abi: coreAbi, functionName: fn, args: [id] }, "court", `${fn}(${id})`));
+    return true;
+  }
+}
+
+/** The PaymentInfo of payment `h` from the escrow's PaymentAuthorized log in an authorize receipt, checked:
+ *  operator is ours and the hash recomputes. */
+export function paymentInfoFromReceipt(r: { logs: readonly { address: string; data: Hex; topics: readonly Hex[] }[] }, h: Hex, operator: Address, chainId: number): PaymentInfo | undefined {
+  for (const l of r.logs) {
+    if (l.address.toLowerCase() !== ESCROW.toLowerCase()) continue;
+    try {
+      const ev = decodeEventLog({ abi: escrowAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] });
+      if (ev.eventName !== "PaymentAuthorized" || ev.args.paymentInfoHash.toLowerCase() !== h.toLowerCase()) continue;
+      const pi = ev.args.paymentInfo as unknown as PaymentInfo;
+      const info: PaymentInfo = { ...pi, operator: getAddress(pi.operator), payer: getAddress(pi.payer), receiver: getAddress(pi.receiver), token: getAddress(pi.token), feeReceiver: getAddress(pi.feeReceiver), preApprovalExpiry: Number(pi.preApprovalExpiry), authorizationExpiry: Number(pi.authorizationExpiry), refundExpiry: Number(pi.refundExpiry), minFeeBps: Number(pi.minFeeBps), maxFeeBps: Number(pi.maxFeeBps) };
+      if (info.operator !== getAddress(operator)) continue;
+      if (paymentHash(info, chainId, ESCROW).toLowerCase() !== h.toLowerCase()) continue;
+      return info;
+    } catch {
+      /* other escrow events */
+    }
+  }
+  return undefined;
+}
+
+export { PAYMENT_INFO_COMPONENTS };
+
+/** `tsx src/keeper.ts --fork|--live [--once] [--interval 60] [--max-topup-wei 3300000000000000] [--close-early]`.
+ *  Live: real VRF and Kleros rulings only (the fork-simulated word/rulings are demo-script options). */
+export async function main(argv = process.argv) {
+  const { arg, KEY_INDEX, loadDeployment, netFromArgs } = await import("./config.js");
+  const { escrowAccount } = await import("./keys.js");
+  const { escrowStore } = await import("./serve.js");
+  const { loadPool } = await import("../../seller/src/pool.js");
+  const net = netFromArgs(argv);
+  const d = loadDeployment(net);
+  const k = new EscrowKeeper({
+    net,
+    d,
+    keeper: await escrowAccount(net, KEY_INDEX.keeper),
+    signer: await escrowAccount(net, KEY_INDEX.signer),
+    store: escrowStore(net),
+    pool: loadPool(),
+    stubPins: net.isFork,
+    maxTopUpWei: BigInt(arg("max-topup-wei", argv) ?? "3300000000000000"),
+    closeEarly: argv.includes("--close-early"),
+  });
+  const interval = Number(arg("interval", argv) ?? 60) * 1000;
+  for (;;) {
+    const r = await k.tick();
+    console.log(`[escrow-keeper] ${new Date().toISOString()} steps ${r.steps.join(", ") || "-"}; settled ${r.settled}; retried voids ${r.retried}; skipped ${r.skipped.length}; alerts ${r.alerts.length}`);
+    if (argv.includes("--once")) return;
+    await new Promise((res) => setTimeout(res, interval));
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) void main();

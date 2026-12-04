@@ -1,0 +1,3 @@
+state/
+# the vendored x402 dist is source here (the root .gitignore ignores dist/)
+!vendor/x402-evm-kleros/dist/

@@ -1,0 +1,280 @@
+--- src/BellwetherVault.sol
++++ src/escrow/BellwetherEscrowVault.sol
+@@ -6,26 +6,25 @@
+ import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+ import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+ import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
+-import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
+ import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+ 
+-import {IArbitratorV2} from "./interfaces/IArbitratorV2.sol";
+-import {IArbitrableV2} from "./interfaces/IArbitrableV2.sol";
+-import {ILegacyDisputeRequest} from "./interfaces/ILegacyDisputeRequest.sol";
+-import {IEIP3009} from "./interfaces/IEIP3009.sol";
+-import {IVRFCoordinatorV2Plus} from "./interfaces/IVRFCoordinatorV2Plus.sol";
+-import {VRFV2PlusClient} from "./libraries/VRFV2PlusClient.sol";
+-
+-/// @title BellwetherVault (v0)
+-/// @notice One vault per x402 seller. Buyers pay `price` USDC per call straight into this vault (x402 payTo).
++import {IArbitratorV2} from "../interfaces/IArbitratorV2.sol";
++import {IArbitrableV2} from "../interfaces/IArbitrableV2.sol";
++import {ILegacyDisputeRequest} from "../interfaces/ILegacyDisputeRequest.sol";
++import {IVRFCoordinatorV2Plus} from "../interfaces/IVRFCoordinatorV2Plus.sol";
++import {VRFV2PlusClient} from "../libraries/VRFV2PlusClient.sol";
++
++/// @title BellwetherEscrowVault (v0.2E)
++/// @notice Court-only copy of BellwetherVault for the escrow rail (docs/spec/escrow-rail.md). It holds no USDC:
++///         buyers' money stays in AuthCaptureEscrow (Coinbase commerce-payments v1.1, deployed by Diogo's
++///         kleros-x402) under BellwetherEscrowOperator, the only `recorder`, which captures the seller's share and
++///         voids the rest from `outcome()`. Everything except the money code is the v0 court, unchanged.
+ ///         Each epoch's revenue is held back. With probability auditBps/10000 (Chainlink VRF), or when a
+ ///         buyer opens a claim, a random sample of k sales goes to a Kleros court. The share ruled liable
+ ///         (liable / decided) is the epoch's harm rate and every buyer in the epoch is refunded that share;
+ ///         the seller receives the rest. Spec: docs/spec/vault-v0.md.
+-contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransient, EIP712 {
+-    using SafeERC20 for IERC20;
++contract BellwetherEscrowVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransient, EIP712 {
+     using SafeCast for uint256;
+     using Strings for uint256;
+     using Strings for address;
+@@ -38,7 +37,7 @@
+         IArbitratorV2 arbitrator;
+         bytes arbitratorExtraData;
+         bool legacyDisputeRequest;
+-        IEIP3009 usdc;
++        address recorder; // v0.2E: the escrow operator, the only caller of recordSale
+         address vrfCoordinator;
+         bytes32 vrfKeyHash;
+         uint256 vrfSubId;
+@@ -175,7 +174,7 @@
+ 
+     IArbitratorV2 public immutable arbitrator;
+     bool public immutable legacyDisputeRequest;
+-    IEIP3009 public immutable usdc;
++    address public immutable recorder;
+     address public immutable COORDINATOR;
+     bytes32 public immutable vrfKeyHash;
+     uint256 public immutable vrfSubId;
+@@ -214,12 +213,6 @@
+     mapping(uint256 => Slot[]) internal _slots;
+     mapping(uint256 => DisputeRef) public disputes;
+ 
+-    /// @notice USDC accounting: accounted = Σ sales; released = Σ paid to seller; refunded = Σ paid to buyers.
+-    uint256 public accounted;
+-    uint256 public released;
+-    uint256 public refunded;
+-    mapping(address => uint256) public owed;
+-    uint256 public totalOwed;
+ 
+     /// @notice ETH that pays arbitration fees (top-ups + claim bonds − fees paid).
+     uint256 public feePool;
+@@ -245,13 +238,10 @@
+     );
+     event DisputeFiled(uint256 indexed epoch, uint256 indexed slot, uint256 saleIndex, uint256 indexed disputeId);
+     event Finalized(uint256 indexed epoch, uint256 liable, uint256 decided);
+-    event Refund(uint256 indexed epoch, uint256 indexed index, address indexed buyer, uint256 amount, bool pushed);
+-    event Distributed(uint256 indexed epoch, uint256 liable, uint256 decided, uint256 paidOut);
+     event Released(uint256 indexed epoch, uint256 amount);
+     event TemplateIdSet(uint256 templateId);
+     event FeesFunded(address indexed from, uint256 amount);
+     event FeesWithdrawn(address indexed to, uint256 amount);
+-    event OwedClaimed(address indexed buyer, uint256 amount);
+     event Equivocation(uint256 indexed epoch, address indexed buyer, bytes32 nonce, bytes32 h1, bytes32 h2);
+     event Expired(uint256 indexed epoch);
+     /// @notice N2-M1: expire() of an epoch nobody claimed, whose VRF word never came (no sample, no court). Buyers
+@@ -269,7 +259,7 @@
+     error WrongPrice();
+     error ForbiddenPayer();
+     error DuplicateSale();
+-    error TransferMismatch();
++    error NotRecorder();
+     error NotSellerOrSigner();
+     error TooEarly();
+     error TooLate();
+@@ -294,8 +284,6 @@
+     error NotRefused();
+     error NoSpareLeft();
+     error NotReady();
+-    error NothingOwed();
+-    error AlreadyReleased();
+     error Frozen();
+     error CourtPending();
+     error EthTransferFailed();
+@@ -307,7 +295,7 @@
+ 
+     constructor(Config memory c) Ownable(msg.sender) EIP712("Bellwether", "1") {
+         if (
+-            address(c.arbitrator) == address(0) || address(c.usdc) == address(0) || c.vrfCoordinator == address(0)
++            address(c.arbitrator) == address(0) || c.recorder == address(0) || c.vrfCoordinator == address(0)
+                 || c.seller == address(0) || c.signer == address(0) || c.price == 0 || c.price > type(uint96).max
+                 || c.auditBps > 10_000 || c.k == 0 || c.epochDuration == 0 || uint256(c.k) + c.spares > MAX_SAMPLE
+                 || c.holdback > MAX_PERIOD || c.epochDuration > MAX_PERIOD || c.disclosureWindow > MAX_PERIOD
+@@ -317,7 +305,7 @@
+         arbitrator = c.arbitrator;
+         arbitratorExtraData = c.arbitratorExtraData;
+         legacyDisputeRequest = c.legacyDisputeRequest;
+-        usdc = c.usdc;
++        recorder = c.recorder;
+         COORDINATOR = c.vrfCoordinator;
+         vrfKeyHash = c.vrfKeyHash;
+         vrfSubId = c.vrfSubId;
+@@ -369,33 +357,23 @@
+     // Epochs and sales
+     // =============================================================================================
+ 
+-    /// @notice Settles an x402 `exact` payment (EIP-3009) into this vault and records the sale.
+-    function settleX402(
+-        address from,
+-        uint256 value,
+-        uint256 validAfter,
+-        uint256 validBefore,
+-        bytes32 nonce,
+-        bytes calldata signature
+-    ) external nonReentrant {
+-        uint256 e = currentEpoch;
+-        if (_epochs[e].status != Status.Open) revert WrongStatus();
++    /// @notice v0.2E: records an escrowed sale. No USDC moves: the money sits in AuthCaptureEscrow under the
++    ///         recorder (operator), which captures/voids it from this epoch's outcome. `ref` = escrow payment hash.
++    function recordSale(address from, uint256 value, bytes32 ref) external returns (uint256 e, uint256 index) {
++        if (msg.sender != recorder) revert NotRecorder();
++        e = currentEpoch;
+         if (value != price) revert WrongPrice();
+-        if (from == seller || from == signer || from == address(this)) revert ForbiddenPayer();
+-        if (saleOf[from][nonce].indexPlus1 != 0) revert DuplicateSale();
+-
+-        uint256 before = usdc.balanceOf(address(this));
+-        usdc.transferWithAuthorization(from, address(this), value, validAfter, validBefore, nonce, signature);
+-        if (usdc.balanceOf(address(this)) != before + value) revert TransferMismatch();
+-
++        if (from == address(0) || from == seller || from == signer || from == address(this) || from == recorder) {
++            revert ForbiddenPayer();
++        }
++        if (saleOf[from][ref].indexPlus1 != 0) revert DuplicateSale();
+         SaleEntry[] storage s = _sales[e];
+-        uint256 index = s.length;
+-        s.push(SaleEntry({buyer: from, amount: value.toUint96(), nonce: nonce}));
+-        saleOf[from][nonce] = SaleRef({epoch: e.toUint128(), indexPlus1: (index + 1).toUint128()});
++        index = s.length;
++        s.push(SaleEntry({buyer: from, amount: value.toUint96(), nonce: ref}));
++        saleOf[from][ref] = SaleRef({epoch: e.toUint128(), indexPlus1: (index + 1).toUint128()});
+         isBuyer[e][from] = true;
+         _epochs[e].revenue += value;
+-        accounted += value;
+-        emit Sale(e, index, from, nonce, value);
++        emit Sale(e, index, from, ref, value);
+     }
+ 
+     /// @notice Commits the Merkle root (OZ StandardMerkleTree, leaf types address,bytes32,bytes32 =
+@@ -780,81 +758,25 @@
+     // Money out
+     // =============================================================================================
+ 
+-    /// @notice Pushes refunds of amount × liable / decided to the next `maxCount` buyers. A failing push
+-    ///         (revert or false) is credited to `owed` instead. Resumable in any batch size.
+-    function distribute(uint256 epochId, uint256 maxCount) external nonReentrant {
++    /// @notice v0.2E: marks an unclaimed, unaudited epoch past holdback as released (r = 0). State only: the
++    ///         operator captures in full from the escrow. Once Settled, equivocation can no longer re-rule it.
++    function release(uint256 epochId) external {
+         Epoch storage ep = _epochs[epochId];
+-        if (ep.status != Status.Ruled) revert WrongStatus();
+-        SaleEntry[] storage s = _sales[epochId];
+-        uint256 n = s.length;
+-        uint256 i = ep.distributeCursor;
+-        uint256 end = maxCount > n - i ? n : i + maxCount;
+-        uint256 liable = ep.liable;
+-        uint256 decided = ep.decided;
+-        uint256 paid;
+-        for (; i < end; ++i) {
+-            SaleEntry storage sale = s[i];
+-            uint256 refund = (uint256(sale.amount) * liable) / decided;
+-            bool pushed;
+-            if (refund > 0) {
+-                pushed = _tryTransfer(sale.buyer, refund);
+-                if (pushed) {
+-                    refunded += refund;
+-                } else {
+-                    owed[sale.buyer] += refund;
+-                    totalOwed += refund;
+-                }
+-            }
+-            paid += refund;
+-            emit Refund(epochId, i, sale.buyer, refund, pushed);
+-        }
+-        ep.distributeCursor = i.toUint32();
+-        ep.paidOut += paid;
+-        if (i == n) {
+-            ep.status = Status.Settled;
+-            emit Distributed(epochId, liable, decided, ep.paidOut);
+-        }
+-    }
+-
+-    /// @notice Pull a refund whose push failed.
+-    function claimOwed() external nonReentrant {
+-        uint256 amount = owed[msg.sender];
+-        if (amount == 0) revert NothingOwed();
+-        owed[msg.sender] = 0;
+-        totalOwed -= amount;
+-        refunded += amount;
+-        IERC20(address(usdc)).safeTransfer(msg.sender, amount);
+-        emit OwedClaimed(msg.sender, amount);
+-    }
+-
+-    /// @notice Pays the seller the epoch's releasable amount, once.
+-    function release(uint256 epochId) external nonReentrant {
+-        Epoch storage ep = _epochs[epochId];
+-        if (ep.released) revert AlreadyReleased();
+-        uint256 amount;
+-        if (ep.status == Status.Closed) {
+-            if (!ep.wordSet) revert WordNotSet();
+-            if (ep.claimant != address(0) || _isAudited(ep)) revert Frozen();
+-            if (block.timestamp < ep.holdbackEnd) revert TooEarly();
+-            amount = ep.revenue;
+-            ep.status = Status.Settled;
+-        } else if (ep.status == Status.Settled) {
+-            amount = ep.revenue - ep.paidOut;
+-        } else {
+-            revert WrongStatus();
+-        }
++        if (ep.status != Status.Closed) revert WrongStatus();
++        if (!ep.wordSet) revert WordNotSet();
++        if (ep.claimant != address(0) || _isAudited(ep)) revert Frozen();
++        if (block.timestamp < ep.holdbackEnd) revert TooEarly();
++        ep.status = Status.Settled;
+         ep.released = true;
+-        released += amount;
+-        if (amount > 0) IERC20(address(usdc)).safeTransfer(seller, amount);
+-        emit Released(epochId, amount);
++        emit Released(epochId, ep.revenue);
+     }
+ 
+-    function _tryTransfer(address to, uint256 amount) internal returns (bool) {
+-        (bool ok, bytes memory ret) = address(usdc).call(abi.encodeCall(IERC20.transfer, (to, amount)));
+-        if (!ok) return false;
+-        if (ret.length == 0) return address(usdc).code.length > 0;
+-        if (ret.length < 32) return false;
+-        return abi.decode(ret, (uint256)) == 1;
++    /// @notice v0.2E: the final refund share of an epoch, liable/decided. Ruled is terminal for this vault;
++    ///         Settled means released with no court (0/1). `final_` false until one of the two.
++    function outcome(uint256 epochId) external view returns (bool final_, uint256 liable, uint256 decided) {
++        Epoch storage ep = _epochs[epochId];
++        if (ep.status == Status.Ruled) return (true, ep.liable, ep.decided);
++        if (ep.status == Status.Settled) return (true, 0, 1);
+     }
+ 
+     // =============================================================================================
+@@ -966,13 +888,6 @@
+         cd.agreementURI = string.concat("/ipfs/", agreementCid);
+     }
+ 
+-    /// @notice Unaccounted USDC (donations, mistaken transfers). Never payable to the seller.
+-    function surplus() external view returns (uint256) {
+-        uint256 held = accounted - released - refunded;
+-        uint256 bal = usdc.balanceOf(address(this));
+-        return bal > held ? bal - held : 0;
+-    }
+-
+     // =============================================================================================
+     // Internal helpers
+     // =============================================================================================

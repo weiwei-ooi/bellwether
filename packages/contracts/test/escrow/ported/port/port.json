@@ -1,0 +1,90 @@
+{
+ "BellwetherVault.t.sol": {
+  "drop_contracts": [
+   "NoopUSDC",
+   "ReentrantUSDC"
+  ],
+  "drop_functions": [
+   "test_revert_settleX402",
+   "test_revert_settleX402_transferMismatch",
+   "test_distribute_falseReturnCreditsOwed",
+   "test_surplusNeverPaidToSeller",
+   "test_reentrancyChangesNothing",
+   "testFuzz_conservation",
+   "_hpPayout"
+  ],
+  "replace": [
+   [
+    "    function _hpRulings() internal {",
+    "    /// @dev escrow: v0's batched distribute + owed/claimOwed become settle batches + VoidPending/retryVoid.\n    function _hpPayout() internal {\n        uint256 e = hpE;\n        uint256 n = 11;\n        usdc.setBlacklisted(buyers[1], true);\n        uint256 b0 = usdc.balanceOf(buyers[0]);\n        _distribute(e, 3);\n        _distribute(e, 1);\n        _distribute(e, 100);\n        assertEq(uint256(_status(e)), uint256(BellwetherEscrowVault.Status.Ruled)); // Ruled is terminal on v0.2E\n\n        uint256 refund = PRICE * 2 / 4;\n        // buyers 0..3 get sales i%4: buyer0 \u2192 i=0,4,8 (3 sales), buyer1 \u2192 1,5,9 (3 sales)\n        assertEq(usdc.balanceOf(buyers[0]) - b0, 3 * refund);\n        assertEq(usdc.balanceOf(seller), n * PRICE - n * refund);\n        assertEq(usdc.balanceOf(_store()), 3 * refund, \"the blacklisted buyer's refunds stay in escrow\");\n\n        // blacklisted buyer's voids retried after unblacklisting\n        usdc.setBlacklisted(buyers[1], false);\n        uint256 b1 = usdc.balanceOf(buyers[1]);\n        for (uint256 i = 1; i < 11; i += 4) {\n            op.retryVoid(_paysOf(e)[i]);\n        }\n        assertEq(usdc.balanceOf(buyers[1]) - b1, 3 * refund);\n        vm.expectRevert(BellwetherEscrowOperator.NotVoidPending.selector);\n        op.retryVoid(_paysOf(e)[1]);\n\n        assertEq(usdc.balanceOf(_store()), 0);\n        assertEq(usdc.balanceOf(address(vault)), 0);\n    }\n\n    function _hpRulings() internal {"
+   ],
+   [
+    "import {VaultFixture} from \"./utils/VaultFixture.sol\";\n",
+    "import {VaultFixture} from \"./utils/VaultFixture.sol\";\nimport {BellwetherEscrowOperator} from \"../src/escrow/BellwetherEscrowOperator.sol\";\n"
+   ]
+  ],
+  "post": [
+   [
+    "        vm.expectRevert(BellwetherEscrowVault.WrongStatus.selector);\n        _distribute(0, 1);\n        uint256 e = _toCourt(5);",
+    "        vm.expectRevert(BellwetherEscrowVault.WrongStatus.selector);\n        vault.release(0); // escrow: Open epoch with no payments yet\n        uint256 e = _toCourt(5);"
+   ]
+  ]
+ },
+ "BellwetherVault.edge.t.sol": {
+  "drop_contracts": [
+   "MocksTest",
+   "BadReceiver"
+  ],
+  "drop_functions": [
+   "test_tryTransfer_emptyAndShortReturn",
+   "test_maliciousBuyer_reentersDuringPush",
+   "test_maliciousBuyer_refusesThenReentersClaim",
+   "_useToken",
+   "_hookCourt"
+  ],
+  "replace": [
+   [
+    "    MaliciousBuyer internal mb;\n    HookUSDC internal hook;\n",
+    ""
+   ],
+   [
+    "import {OddReturnUSDC, HookUSDC, MaliciousBuyer} from \"./utils/TestTokens.sol\";\n",
+    ""
+   ]
+  ],
+  "post": [
+   [
+    "        assertEq(vault.surplus(), 0);\n",
+    "        assertEq(usdc.balanceOf(vault.recorder()), 0); // escrow: no surplus(); neither contract holds USDC\n        assertEq(usdc.balanceOf(address(vault)), 0);\n"
+   ]
+  ]
+ },
+ "BellwetherVault.v01.t.sol": {
+  "post": [
+   [
+    "        vm.warp(block.timestamp + 400 days);\n        vm.expectRevert(BellwetherEscrowVault.TooEarly.selector);",
+    "        vm.warp(block.timestamp + 30 days); // escrow: 400 days would pass the payments' authorizationExpiry\n        vm.expectRevert(BellwetherEscrowVault.TooEarly.selector);"
+   ],
+   [
+    "        vault = new BellwetherEscrowVault(_cfg()); // no setTemplateId\n        delete leaves;\n",
+    "        vault = _deployNoTemplate(_cfg()); // escrow: vault + operator, no setTemplateId\n"
+   ]
+  ]
+ },
+ "BellwetherVault.w1.t.sol": {
+  "post": [
+   [
+    "        _buy(0, late); // settled",
+    "        late = _buy(0, late); // escrow: the sale's nonce is the payment hash; settled"
+   ]
+  ]
+ },
+ "BellwetherVault.night2.t.sol": {
+  "replace": [
+   [
+    "        uint256 p = vault.price();\n        bytes memory sig = _sign3009(buyerPks[b], buyers[b], address(vault), p, block.timestamp + 1 hours, nonce);\n        vm.prank(buyers[b]);\n        vault.settleX402(buyers[b], p, 0, block.timestamp + 1 hours, nonce, sig);",
+    "        _pay(buyerPks[b], uint256(nonce)); // escrow: the buyer relays its own auth-capture payload to the operator"
+   ]
+  ]
+ }
+}

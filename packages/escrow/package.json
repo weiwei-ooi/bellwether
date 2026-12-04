@@ -1,0 +1,39 @@
+{
+  "name": "@bellwether/escrow",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Bellwether escrow rail: x402 auth-capture payments held in Kleros x402 (Diogo) / Coinbase commerce-payments escrow, settled by BellwetherEscrowOperator from the court outcome",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "facilitator": "tsx src/facilitator.ts",
+    "serve": "tsx src/serve.ts",
+    "keeper": "tsx src/keeper.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "demo": "tsx scripts/demo.ts",
+    "e2e:fork": "bash scripts/e2e-fork.sh",
+    "refresh-abi": "tsx scripts/refresh-abi.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bellwether/ops": "workspace:*",
+    "@bellwether/seller": "workspace:*",
+    "@openzeppelin/merkle-tree": "1.0.8",
+    "@x402/core": "2.33.0",
+    "@x402/express": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "express": "^5.1.0",
+    "viem": "^2.48.11"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}
