@@ -10,7 +10,8 @@ export const KEYS_FILE = `${SECRETS_DIR}bellwether-keys.env`;
 
 const PK_NAMES = ["SELLER_A_PK", "SELLER_B_PK", "SMOKE_SELLER_PK", "WATCHDOG_PK", "FACILITATOR_PK"] as const;
 /** Keys added after the first generation: appended to an existing bellwether-keys.env by ensureExtraKeys(). */
-const EXTRA_PK_NAMES = ["ENS_KEEPER_PK"] as const;
+/** REFUNDER_PK: gas-only relayer for packages/uniswap convert-refunds (never the keeper's key: both run at once). */
+const EXTRA_PK_NAMES = ["ENS_KEEPER_PK", "REFUNDER_PK"] as const;
 export type KeyName = (typeof PK_NAMES)[number] | (typeof EXTRA_PK_NAMES)[number] | "DEPLOYER_PK";
 
 /** Minimal dotenv: KEY=VALUE lines, optional quotes, # comments. */

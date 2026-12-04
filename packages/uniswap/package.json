@@ -1,0 +1,29 @@
+{
+  "name": "@bellwether/uniswap",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "pool": "tsx scripts/pool.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "sign": "tsx scripts/sign-order.ts",
+    "convert": "tsx scripts/convert-refunds.ts",
+    "ens:watchdog": "tsx scripts/ens-watchdog.ts",
+    "rehearse:fork": "bash scripts/rehearse-fork.sh",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bellwether/ens": "workspace:*",
+    "@bellwether/ops": "workspace:*",
+    "@ensdomains/ensjs": "5.4.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}

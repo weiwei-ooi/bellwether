@@ -308,6 +308,34 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  packages/uniswap:
+    dependencies:
+      '@bellwether/ens':
+        specifier: workspace:*
+        version: link:../ens
+      '@bellwether/ops':
+        specifier: workspace:*
+        version: link:../ops
+      '@ensdomains/ensjs':
+        specifier: 5.4.0
+        version: 5.4.0(viem@2.58.8(typescript@5.9.3)(zod@4.6.7))
+      viem:
+        specifier: 2.58.8
+        version: 2.58.8(typescript@5.9.3)(zod@4.6.7)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.7
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.7)(jiti@1.21.7)(tsx@4.23.15)
+
   packages/watchdog:
     dependencies:
       '@anthropic-ai/sdk':

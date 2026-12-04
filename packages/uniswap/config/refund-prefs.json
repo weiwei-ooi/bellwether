@@ -1,0 +1,14 @@
+{
+  "default": "usdc",
+  "hd": [
+    { "from": 3000, "to": 3004, "asset": "eth", "note": "class C demo mix: these five buyers take their refund in ETH; every other wallet keeps USDC" }
+  ],
+  "named": [
+    {
+      "key": "WATCHDOG_PK",
+      "ens": "watchdog.bellwether.eth",
+      "asset": "usdc",
+      "note": "the watchdog's preference comes from the ENSIP-31 payment-preference of its own name; USDC if the name does not resolve to it"
+    }
+  ]
+}

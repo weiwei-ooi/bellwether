@@ -1,0 +1,60 @@
+{
+  "network": "fork",
+  "chainId": 11155111,
+  "steps": {
+    "resolver:watchdog": {
+      "tx": "0x61d10d74716345c30f8f3287314fb06f8b661ec7e2555d00aabcbc6fbd003315",
+      "done": true,
+      "address": "0x14a1F23EeD32C8C4Ce0EE60F4E324B4c1a9Ef119"
+    },
+    "grant:watchdog-pref": {
+      "tx": "0xfcaf83a2d8c2a93b00efe593e2166c79b1a4c204bc98d5cdf8efffee06e894d6",
+      "done": true
+    },
+    "subname:watchdog": {
+      "tx": "0xcebabe81c4912583637ca5078fa8366a67918b01f20bdd400db6bf5bc913a13a",
+      "done": true
+    },
+    "records:watchdog": {
+      "tx": "0x2817fdb01b36239154646c683b1b1d398a98214cd74ef15b6ca35a12ed271043",
+      "done": true
+    }
+  },
+  "resolvers": {
+    "watchdog": "0x14a1F23EeD32C8C4Ce0EE60F4E324B4c1a9Ef119"
+  },
+  "gas": [
+    {
+      "step": "resolver:watchdog",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x61d10d74716345c30f8f3287314fb06f8b661ec7e2555d00aabcbc6fbd003315",
+      "gasUsed": "178262",
+      "gasPrice": "1000004339",
+      "costWei": "178262773478818"
+    },
+    {
+      "step": "grant:watchdog-pref",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xfcaf83a2d8c2a93b00efe593e2166c79b1a4c204bc98d5cdf8efffee06e894d6",
+      "gasUsed": "87568",
+      "gasPrice": "1000003798",
+      "costWei": "87568332583264"
+    },
+    {
+      "step": "subname:watchdog",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xcebabe81c4912583637ca5078fa8366a67918b01f20bdd400db6bf5bc913a13a",
+      "gasUsed": "125420",
+      "gasPrice": "1000003324",
+      "costWei": "125420416896080"
+    },
+    {
+      "step": "records:watchdog",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x2817fdb01b36239154646c683b1b1d398a98214cd74ef15b6ca35a12ed271043",
+      "gasUsed": "371899",
+      "gasPrice": "1000002910",
+      "costWei": "371900082226090"
+    }
+  ]
+}

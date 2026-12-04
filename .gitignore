@@ -11,3 +11,6 @@ coverage/
 lcov.info
 .next/
 dist/
+
+# Signed conversion orders are bearer authorizations until they expire: kept local, not committed
+packages/uniswap/state/orders/

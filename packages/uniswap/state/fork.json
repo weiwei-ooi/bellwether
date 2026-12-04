@@ -1,0 +1,118 @@
+{
+  "network": "fork",
+  "chainId": 421614,
+  "steps": [
+    {
+      "step": "converter:deploy",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xfaef95f45cd6d0dd8da1cc63d82654d3c2161314c540b349b7a79fc034329864",
+      "gasUsed": "1871092",
+      "gasPrice": "17570001",
+      "costWei": "32875088311092",
+      "at": "2026-12-04T01:32:58.413Z"
+    },
+    {
+      "step": "relayer:fund",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x8e1758e8a0149a26cf35d17e96556a545771278f2a2ef92a553a1bdd3afc001c",
+      "gasUsed": "21000",
+      "gasPrice": "15373751",
+      "costWei": "322848771000",
+      "at": "2026-12-04T01:32:58.432Z"
+    },
+    {
+      "step": "pool:initialize",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xfa0fa15a4639bae4d591b1b3ee0fbf954dc32fd3d72ff69e6656444b1c48bcd5",
+      "gasUsed": "51904",
+      "gasPrice": "13452033",
+      "costWei": "698214320832",
+      "at": "2026-12-04T01:33:01.459Z"
+    },
+    {
+      "step": "pool:weth-deposit",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x5a818d613059b38800261fa30171dbe9cd3f9a6b98b347fa610d3078f9e9c784",
+      "gasUsed": "58051",
+      "gasPrice": "11770529",
+      "costWei": "683290978979",
+      "at": "2026-12-04T01:33:01.762Z"
+    },
+    {
+      "step": "pool:weth-approve-permit2",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xb09de862c2286cfbde8978dab4c85d2bcbf301d52daeb39897d4e73203cc31a7",
+      "gasUsed": "53456",
+      "gasPrice": "10299213",
+      "costWei": "550554730128",
+      "at": "2026-12-04T01:33:01.819Z"
+    },
+    {
+      "step": "pool:permit2-approve",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x60f474a6b4ff5c7a328294b10f654e623499372e8db694b5f4a3a74dd37da58e",
+      "gasUsed": "47626",
+      "gasPrice": "9011812",
+      "costWei": "429196558312",
+      "at": "2026-12-04T01:33:01.924Z"
+    },
+    {
+      "step": "pool:mint",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x9183bb71675db9f50033f8708df5463c67016f60349a11cb1d13a37b046895b3",
+      "gasUsed": "353107",
+      "gasPrice": "7885336",
+      "costWei": "2784367338952",
+      "at": "2026-12-04T01:33:03.137Z"
+    }
+  ],
+  "converter": {
+    "address": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
+    "tx": "0xfaef95f45cd6d0dd8da1cc63d82654d3c2161314c540b349b7a79fc034329864",
+    "block": "334836501",
+    "poolId": "0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754",
+    "codeSize": 8402
+  },
+  "relayer": {
+    "address": "0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026",
+    "fundTx": "0x8e1758e8a0149a26cf35d17e96556a545771278f2a2ef92a553a1bdd3afc001c"
+  },
+  "pool": {
+    "poolId": "0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754",
+    "key": {
+      "currency0": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+      "currency1": "0x980B62Da83eFf3D4576C647993b0c1D7faf17c73",
+      "fee": 100,
+      "tickSpacing": 1,
+      "hooks": "0x0000000000000000000000000000000000000000"
+    },
+    "initialize": {
+      "tx": "0xfa0fa15a4639bae4d591b1b3ee0fbf954dc32fd3d72ff69e6656444b1c48bcd5",
+      "sqrtPriceX96": "1978567428855458360703183916892160",
+      "tick": 202521,
+      "chainlink": {
+        "roundId": "18446744073711037695",
+        "answer": "160345751195",
+        "updatedAt": "1796347926",
+        "block": "334836502"
+      }
+    },
+    "mint": {
+      "tx": "0x9183bb71675db9f50033f8708df5463c67016f60349a11cb1d13a37b046895b3",
+      "tokenId": "855",
+      "owner": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tickLower": 202021,
+      "tickUpper": 202521,
+      "liquidity": "1621926006344",
+      "weth": "1000000000000000",
+      "usdcPaid": "0"
+    },
+    "readBack": {
+      "sqrtPriceX96": "1978567428855458360703183916892160",
+      "tick": 202521,
+      "liquidity": "0",
+      "priceUsdcPerEth": 1603.45751195,
+      "at": "2026-12-04T01:33:03.188Z"
+    }
+  }
+}

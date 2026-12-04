@@ -1,0 +1,116 @@
+forks: arbitrum sepolia block 334836500, sepolia block 12266540
+
+== ens-watchdog (Sepolia fork)
+watchdog.bellwether.eth on fork (http://127.0.0.1:8603)
+  deployer 0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9 0.044999996572150993 ETH (Sepolia), watchdog 0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95, subregistry 0x48C9e39049eb682E536347a8930cF4bF9778153C
+  ✓ resolver:watchdog                      gas   178262  0x61d10d74716345c30f8f3287314fb06f8b661ec7e2555d00aabcbc6fbd003315
+  ✓ grant:watchdog-pref                    gas    87568  0xfcaf83a2d8c2a93b00efe593e2166c79b1a4c204bc98d5cdf8efffee06e894d6
+  ✓ subname:watchdog                       gas   125420  0xcebabe81c4912583637ca5078fa8366a67918b01f20bdd400db6bf5bc913a13a
+  ✓ records:watchdog                       gas   371899  0x2817fdb01b36239154646c683b1b1d398a98214cd74ef15b6ca35a12ed271043
+  read back via the Universal Resolver: payment-preference 0x0001000003066eee14eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee0001000003066eee1475faf114eafb1bdbe2f0316df893fd58ce46aa4d -> eth
+  resolver:watchdog      gas   178262
+  grant:watchdog-pref    gas    87568
+  subname:watchdog       gas   125420
+  records:watchdog       gas   371899
+  total gas 763149, 0.000763151605184252 ETH at the gas prices paid (Sepolia, deployer)
+
+== deploy
+converter on fork (http://127.0.0.1:8602)
+  deployer 0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9  0.014621988043792 ETH
+  relayer  0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026  0 ETH
+  converter:deploy             gas  1871092  0xfaef95f45cd6d0dd8da1cc63d82654d3c2161314c540b349b7a79fc034329864
+  converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3: pool 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754, 8402 bytes
+  relayer:fund                 gas    21000  0x8e1758e8a0149a26cf35d17e96556a545771278f2a2ef92a553a1bdd3afc001c
+  deployer now 0.013588790106709908 ETH
+
+== pool
+pool on fork (http://127.0.0.1:8602), id 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754
+  deployer 0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9  0.013588790106709908 ETH
+  Chainlink ETH/USD 1603.46 (round 18446744073711037695, 50 s old, block 334836502)
+  pool:initialize              gas    51904  0xfa0fa15a4639bae4d591b1b3ee0fbf954dc32fd3d72ff69e6656444b1c48bcd5
+  mint [202021, 202521] L=1621926006344 with 0.001 WETH9
+  pool:weth-deposit            gas    58051  0x5a818d613059b38800261fa30171dbe9cd3f9a6b98b347fa610d3078f9e9c784
+  pool:weth-approve-permit2    gas    53456  0xb09de862c2286cfbde8978dab4c85d2bcbf301d52daeb39897d4e73203cc31a7
+  pool:permit2-approve         gas    47626  0x60f474a6b4ff5c7a328294b10f654e623499372e8db694b5f4a3a74dd37da58e
+  pool:mint                    gas   353107  0x9183bb71675db9f50033f8708df5463c67016f60349a11cb1d13a37b046895b3
+  pool: tick 202521, 1603.46 USDC/ETH, active liquidity 0 (0 until the first swap enters the range)
+  LP NFT 855 owned by 0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9
+  deployer now 0.012583644482782705 ETH
+
+== balances before
+  hd:3000    0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  hd:3001    0x3880737fF6D434196FBa120ECdea7Dd306a5DEc5  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  hd:3002    0xee6D7878f44E74Fe2759b25D4F720d854e16Afb8  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  hd:3003    0x93E49B18217AfC878e246554a14BC3C4580CE822  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  hd:3004    0xfD462B6b5a8a2Db57A9bdd02c154A3c735dF13ed  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  hd:3005    0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  watchdog   0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95  USDC 0.080000  ETH 0.00002100798 (21007980000000 wei)  WETH 0
+  converter  0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  ETH 0 (0 wei)  WETH 0
+
+== sign: HD 3000-3004 (config) + watchdog (ENS)
+sign-order on fork: vault A 0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179 epoch 1, converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3, 6 wallet(s)
+  hd:3000   sale   0  refund  16000  eth  (config)  sign quote 9974571941834 wei (oracle 9978437146452) minOut 9874826222415
+  hd:3001   sale   1  refund  16000  eth  (config)  sign quote 9969660457230 wei (oracle 9978437146452) minOut 9869963852657
+  hd:3002   sale   4  refund  16000  eth  (config)  sign quote 9965375320934 wei (oracle 9978437146452) minOut 9865721567724
+  hd:3003   sale   6  refund  16000  eth  (config)  sign quote 9959848058215 wei (oracle 9978437146452) minOut 9860249577632
+  hd:3004   sale   2  refund  16000  eth  (config)  sign quote 9955569552234 wei (oracle 9978437146452) minOut 9856013856711
+  watchdog  sale  60  refund  16000  eth  (ens:watchdog.bellwether.eth)  sign quote 9948948067354 wei (oracle 9978437146452) minOut 9849458586680
+  watchdog  sale  61  refund  16000  eth  (ens:watchdog.bellwether.eth)  sign quote 9945157294289 wei (oracle 9978437146452) minOut 9845705721346
+  watchdog  sale  62  refund  16000  eth  (ens:watchdog.bellwether.eth)  sign quote 9940888708306 wei (oracle 9978437146452) minOut 9841479821222
+  watchdog  sale  63  refund  16000  eth  (ens:watchdog.bellwether.eth)  sign quote 9935381039136 wei (oracle 9978437146452) minOut 9836027228744
+  watchdog  sale  64  refund  16000  eth  (ens:watchdog.bellwether.eth)  sign quote 9931119050179 wei (oracle 9978437146452) minOut 9831807859677
+signed 10 order(s); 0 not signed
+
+== sign: HD 3005 with an unreachable minOut (fallback demo)
+sign-order on fork: vault A 0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179 epoch 1, converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3, 1 wallet(s)
+  hd:3005   sale   5  refund  16000  eth  (flag)  sign quote 9925619192234 wei (oracle 9978437146452) minOut 1000000000000000000
+signed 1 order(s); 0 not signed
+
+== relay
+convert-refunds on fork: 11 order(s) in /home/user/bellwether/packages/uniswap/state/orders/fork-A-1.jsonl
+  relayer 0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026  0.001 ETH, converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3
+  simulate chunk 1: ok (10 orders)
+  convertBatch 0x44d14f780337e89308a97c8ef63f72b20149e88f110fd768f6165775f8e65678: gas 1826363 (limit 3650000) for 10 orders
+    logs: 10 AuthorizationUsed, 10 PoolManager Swap on 0xad7714fb…, 10 WETH unwrap (burn)
+  simulate chunk 2: ok (1 orders)
+  convertBatch 0x228f947e9e436885a00bf3b16877c5d2a2cf3d6270eade60aad8300025381318: gas 163121 (limit 500000) for 1 orders
+    logs: 1 AuthorizationUsed, 0 PoolManager Swap on 0xad7714fb…, 0 WETH unwrap (burn)
+  hd:3000   sale   0 -> eth  converted  9974571941834 wei, 1604.08 USDC/ETH vs Chainlink 1603.46 (3.87 bps)
+  hd:3001   sale   1 -> eth  converted  9969660457230 wei, 1604.87 USDC/ETH vs Chainlink 1603.46 (8.79 bps)
+  hd:3002   sale   4 -> eth  converted  9964752599360 wei, 1605.66 USDC/ETH vs Chainlink 1603.46 (13.71 bps)
+  hd:3003   sale   6 -> eth  converted  9959848364654 wei, 1606.45 USDC/ETH vs Chainlink 1603.46 (18.62 bps)
+  hd:3004   sale   2 -> eth  converted  9954947749546 wei, 1607.24 USDC/ETH vs Chainlink 1603.46 (23.54 bps)
+  watchdog  sale  60 -> eth  converted  9948948679262 wei, 1608.21 USDC/ETH vs Chainlink 1603.46 (29.55 bps)
+  watchdog  sale  61 -> eth  converted  9945157905812 wei, 1608.82 USDC/ETH vs Chainlink 1603.46 (33.35 bps)
+  watchdog  sale  62 -> eth  converted  9940268127750 wei, 1609.61 USDC/ETH vs Chainlink 1603.46 (38.25 bps)
+  watchdog  sale  63 -> eth  converted  9935381955069 wei, 1610.41 USDC/ETH vs Chainlink 1603.46 (43.14 bps)
+  watchdog  sale  64 -> eth  converted  9930499384225 wei, 1611.20 USDC/ETH vs Chainlink 1603.46 (48.04 bps)
+  hd:3005   sale   5 -> eth  fell-back  PriceLimitAlreadyExceeded(1973689900216667165590542655198349, 626353620937619827966034503924015807)
+converted 10, fell back 1, skipped 0
+relayer now 0.000986413901941138 ETH
+
+== balances after
+  hd:3000    0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447  USDC 0.000000  ETH 0.000009974571941834 (9974571941834 wei)  WETH 0
+  hd:3001    0x3880737fF6D434196FBa120ECdea7Dd306a5DEc5  USDC 0.000000  ETH 0.00000996966045723 (9969660457230 wei)  WETH 0
+  hd:3002    0xee6D7878f44E74Fe2759b25D4F720d854e16Afb8  USDC 0.000000  ETH 0.00000996475259936 (9964752599360 wei)  WETH 0
+  hd:3003    0x93E49B18217AfC878e246554a14BC3C4580CE822  USDC 0.000000  ETH 0.000009959848364654 (9959848364654 wei)  WETH 0
+  hd:3004    0xfD462B6b5a8a2Db57A9bdd02c154A3c735dF13ed  USDC 0.000000  ETH 0.000009954947749546 (9954947749546 wei)  WETH 0
+  hd:3005    0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31  USDC 0.016000  ETH 0 (0 wei)  WETH 0
+  watchdog   0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95  USDC 0.000000  ETH 0.000070708236052118 (70708236052118 wei)  WETH 0
+  converter  0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  ETH 0 (0 wei)  WETH 0
+
+== sign again: everything converted is skip:already
+sign-order on fork: vault A 0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179 epoch 1, converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3, 6 wallet(s)
+  hd:3000   sale   0  refund  16000  eth  (config)  skip:already
+  hd:3001   sale   1  refund  16000  eth  (config)  skip:already
+  hd:3002   sale   4  refund  16000  eth  (config)  skip:already
+  hd:3003   sale   6  refund  16000  eth  (config)  skip:already
+  hd:3004   sale   2  refund  16000  eth  (config)  skip:already
+  watchdog  sale  60  refund  16000  eth  (ens:watchdog.bellwether.eth)  skip:already
+  watchdog  sale  61  refund  16000  eth  (ens:watchdog.bellwether.eth)  skip:already
+  watchdog  sale  62  refund  16000  eth  (ens:watchdog.bellwether.eth)  skip:already
+  watchdog  sale  63  refund  16000  eth  (ens:watchdog.bellwether.eth)  skip:already
+  watchdog  sale  64  refund  16000  eth  (ens:watchdog.bellwether.eth)  skip:already
+signed 0 order(s); 10 not signed
+
+rehearsal done (logs in /tmp/claude-0/-home-user/fdd16d72-0911-5965-b605-8fd041d93e91/scratchpad/uni-rehearsal2)
