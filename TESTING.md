@@ -4,7 +4,7 @@ This is a walkthrough for checking Bellwether end to end without knowing the cod
 
 Steps 1 to 5 only read from the chain, step 6 runs unit tests locally, and step 7 runs on a private copy of the chain. None of steps 1 to 7 spends testnet funds or sends a transaction to a real network. Step 8 does, and is optional.
 
-The expected outputs below were checked on 3 and 4 Dec 2026, before class D (a new round on vault A, Saturday 5 Dec). Once class D is ruled, several numbers here change: Sage's harm rate, its interval and case count, the home page totals, and the Sage line of the guard rehearsal (step 4). Totals can only grow. The harm rate can go up or down. Vault A's page also lists a newer epoch that this walkthrough does not describe.
+The expected outputs below were checked on 3 and 4 Dec 2026, before class D (a new round on vault A, Saturday 5 Dec). Vault A's pages already list an epoch 2 with 0 sales, marked Open: nobody has bought in it, and this walkthrough does not describe it. The plan for Saturday is to close epoch 2 with no sales (the site then says "Closed with no sales") and run class D on epoch 3. During and after class D, several values here change: Sage's harm rate, interval, case count, ruled epochs, sales, refunded total and last case (steps 1, 3 and 4, including the "6/10 = 0.60" line and the Sage line of the guard rehearsal), the home page totals and cards, and the watchdog's buyer lookup in step 1 (the watchdog buys 5 answers and opens the claim in class D too). Totals can only grow. The harm rate can go up or down.
 
 **Names used below.** A class is everyone who bought from one seller in one epoch (one batch of sales). This file and the README name the classes by letter: class A = vault A, epoch 0; class B = vault B, epoch 0; class C = vault A, epoch 1; class D = the live run on Sat 5 Dec, on a later epoch of vault A. The letters are not vault letters. The dashboard does not show them: it shows only vault and epoch.
 
@@ -18,7 +18,9 @@ export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry (forge, cast, anvil)
 export NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1   # Node scripts reach the internet through the machine's proxy
 ```
 
-On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install` and `bash packages/contracts/setup-libs.sh` from that folder. Leave out `NODE_USE_ENV_PROXY`. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4 and 6.
+On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Leave out `NODE_USE_ENV_PROXY`. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4 and 6.
+
+Run every command below from this folder (the repo folder), in the same terminal. Some commands first move into one part of the project (a package folder, such as `packages/keeper`). Those are wrapped in round brackets `( ... )`, so your terminal is back in the repo folder when they finish and the next step works.
 
 ## 1. The dashboard
 
@@ -32,7 +34,7 @@ Almost every number on the site is read from the chain by your browser when the 
 
 **Home page.** Check:
 - The live counters: 213 wallets refunded (212 never complained), 2.30 USDC refunded, 14 cases ruled, 278 sales covered by a ruling.
-- One card per class, refunded classes first. The wide card is vault A epoch 1: "80% back to all 61 buyers", 4 of 5 judged not as promised, 65 sales. Then two smaller cards: vault A epoch 0 (150 sales, 5 sampled, not as promised 2/5, "Every buyer refunded 40%") and vault B epoch 0 (60 sales, not as promised 0/3, "All sampled sales as promised: no refunds"). Below the cards, a one-line link for the smoke test (3 sales, 1/1, every buyer refunded 100%). If Saturday's run has been ruled, there is one more card, for vault A's class D epoch.
+- One card per epoch, refunded epochs first. The wide card is vault A epoch 1: "80% back to all 61 buyers", 4 of 5 judged not as promised, 65 sales. Then two smaller cards: vault A epoch 0 (150 sales, 5 sampled, not as promised 2/5, "Every buyer refunded 40%") and vault B epoch 0 (60 sales, not as promised 0/3, "All sampled sales as promised: no refunds"). Below the cards, a one-line link for the smoke test (3 sales, 1/1, every buyer refunded 100%). If Saturday's run has been ruled, there is one more card, for vault A's class D epoch.
 - At the bottom, a separate section "Fast-forward (not Kleros)". It is a demo vault ruled by a Claude bot on a mock court, so the whole loop can be watched in minutes. It is not a Kleros result, and none of the numbers above or on the ENS records include it.
 
 **The main epoch page (vault A epoch 1, the run we call class C).** On the home page click "Open Sage Research API, epoch 1 →" on the wide card (or "Open this epoch →" in the banner at the top). This is the main screen. Check:
@@ -43,17 +45,17 @@ Almost every number on the site is read from the chain by your browser when the 
 - The refund box: 0.016 USDC back per 0.02 sale, to 61 wallets, 1.04 USDC in total, paid in two transactions (links to Arbiscan).
 - The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case, and the labels were not in the case files it ruled on. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is.
 - Click "Open" on the first row (sale 61, case #235). A side panel shows the question, the seller's answer, the excerpt it cited (it cites the ERC-20 "transfer" section to answer a question about `decimals()`), and the juror's reasoning: "The answer is not supported by its pinned excerpt, which discusses token transfers rather than decimals()."
-- The timeline at the bottom: sales, close, claim, VRF, sample, disclosure, filed, ruled, distributed, released, then "Converted (Uniswap v4)" for the refunds later taken in ETH, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
+- The timeline at the bottom: sales, close, claim, random draw, sample, disclosure, cases opened, ruled, refunds, released, then "Converted (Uniswap v4)" for the refunds later taken in ETH, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
 
 **The other epochs.** Go back to the home page and open the other cards: vault A epoch 0 ("Every buyer was refunded 40% of what they paid.", 149 of 150 never complained, 2 of 5 judged not as promised), vault B epoch 0 ("The court found every sampled sale as promised. No refunds.", sent to court by the audit, which this vault runs on every epoch) and the smoke test (1 of 1 not as promised, every buyer refunded 100%).
 
 **Seller page.** Click "Sellers" in the top menu. It opens sage.bellwether.eth (the tabs at the top switch between sellers). Check:
 - The record read live from ENS: harm rate 0.60, interval 0.31-0.84, 10 cases in 2 ruled epochs, 2.24 USDC refunded, 215 sales, last case #239.
 - The line "The vault (Sage Research API) says 6/10 = 0.60 right now: the ENS record matches (rate, interval, epochs and sales)." The page recomputes the rate from the vault and compares.
-- "What a buyer agent sees": at max harm rate 0.20 it says "Refuses to pay", reason harm-rate. Drag the slider to 0.70 and it changes to "Pays".
+- "What a buyer agent sees": at max harm rate 0.20 it says "Refuses to pay" and why (the harm rate is above the limit). Drag the slider to 0.70 and it changes to "Pays".
 - Switch to atlas.bellwether.eth: 0.00, interval 0.00-0.57, 3 cases. Its guard says "Pays" at 0.20.
 
-**Buyer lookup.** Click "Buyer lookup" and paste `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` (the watchdog). Expected: "You got back 0.088 test USDC of the 0.12 you paid for those sales (73%), from 2 refund classes." and "You opened the claim in 2 of them.", then one line per refunded sale (6 purchases, 6 refunds; 5 of them later taken in ETH). Typing `watchdog.bellwether.eth` instead of the address finds the same wallet. Then click the "a buyer who never complained" example to see a refund for a buyer who did nothing.
+**Buyer lookup.** Click "Buyer lookup" and paste `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` (the watchdog). Expected: "You got back 0.088 test USDC of the 0.12 you paid for those sales (73%), from 2 epochs." and "You opened the claim in 2 of them.", then one line per refunded sale (6 purchases, 6 refunds; 5 of them later taken in ETH). Typing `watchdog.bellwether.eth` instead of the address finds the same wallet. Then click the "a buyer who never complained" example to see a refund for a buyer who did nothing.
 
 **How it works.** The mechanism page: the worked example, the interval table for k = 5, holdback, deterrence, honest limits and credits.
 
@@ -75,7 +77,7 @@ Repeat with case [239](https://v2-testnet.kleros.builders/#/cases/239/overview),
 If the Kleros site does not load, the same facts are available two other ways. The dashboard's side panel (step 1) shows the Case file content and the juror's justification, read from the chain. Or, in a terminal, this renders the case exactly as the Kleros site builds it from the dispute template (read-only, about 5 seconds):
 
 ```sh
-cd packages/ops && BELLWETHER_LIVE=1 npx tsx scripts/check-case.ts --network arbitrumSepolia --dispute 235
+(cd packages/ops && BELLWETHER_LIVE=1 npx tsx scripts/check-case.ts --network arbitrumSepolia --dispute 235)
 ```
 
 Expected: a JSON block whose `title` is "Bellwether sample: was this AI research answer as promised?" and whose `description` contains `seller **Sage Research API** (sale 61 of 65, sample slot 1 of 5, epoch 1)` (the two asterisks on each side are Markdown bold marks, so the court page shows the seller name in bold). `BELLWETHER_LIVE=1` is only the scripts' guard for touching a real network; this script sends nothing.
@@ -99,7 +101,7 @@ Expected: `"0.60"`. This asks the ENS Universal Resolver on Sepolia for the text
 **With one command (viem):**
 
 ```sh
-cd packages/ens && node --input-type=module -e "import {createPublicClient,http} from 'viem'; import {sepolia} from 'viem/chains'; const c=createPublicClient({chain:sepolia,transport:http('https://ethereum-sepolia-rpc.publicnode.com')}); console.log(await c.getEnsText({name:'sage.bellwether.eth',key:'eth.bellwether.harm-rate'}))"
+(cd packages/ens && node --input-type=module -e "import {createPublicClient,http} from 'viem'; import {sepolia} from 'viem/chains'; const c=createPublicClient({chain:sepolia,transport:http('https://ethereum-sepolia-rpc.publicnode.com')}); console.log(await c.getEnsText({name:'sage.bellwether.eth',key:'eth.bellwether.harm-rate'}))")
 ```
 
 Expected: `0.60`.
@@ -129,21 +131,21 @@ OK   atlas.bellwether.eth (402 with spoofed payTo): REFUSED [pay-to] refused atl
 guard rehearsal: all outcomes as expected
 ```
 
-Optional flags: `--max-harm-rate 0.7` makes Sage pass the harm-rate check (the script then reports a FAIL for the Sage line, because it expects a refusal); `--min-cases N` changes how many ruled cases are needed before the rule applies.
+Optional flags: `--max-harm-rate 0.7` raises the buyer's limit above Sage's 0.60, so the guard lets the payment to Sage through. The script expects Sage to be refused, so with this flag it prints FAIL on the Sage line, then "guard rehearsal: UNEXPECTED OUTCOME", and pnpm adds an `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL ... Exit status 1` line. This is the expected result of the flag, not a crash. `--min-cases N` changes how many ruled cases are needed before the rule applies.
 
 **What it proves:** a buyer agent using the stock x402 client, wrapped by the guard, refuses to pay a seller whose court-measured harm rate is too high before sending anything, pays a clean seller, and refuses a seller that asks to be paid at an address other than the one on its ENS name.
 
 ## 5. Audit class C (vault A, epoch 1) from the chain
 
 ```sh
-cd packages/keeper && BELLWETHER_LIVE=1 npx tsx scripts/verify-epoch.ts --network arbitrumSepolia --class A --epoch 1 --receipts-dir ../buyers/data/receipts,../watchdog/data/receipts --from-block 334793341
+(cd packages/keeper && BELLWETHER_LIVE=1 npx tsx scripts/verify-epoch.ts --network arbitrumSepolia --class A --epoch 1 --receipts-dir ../buyers/data/receipts,../watchdog/data/receipts --from-block 334793341)
 ```
 
 In this command `--class A` means vault A (the scripts' name for the flag), and `--epoch 1` picks the epoch, so it checks class C.
 
-**Time:** a few seconds. Read-only (it says so in its header and sends nothing). It needs the cloud machine, because it compares the chain with the seller's local records and the buyers' saved receipts, and it reads the watchdog's and the operator's addresses from the project's key files.
+**Time:** a few seconds. Read-only: it sends nothing (the comment at the top of `packages/keeper/scripts/verify-epoch.ts` says so). It needs the cloud machine, because it compares the chain with the seller's local records and the buyers' saved receipts, and it reads the watchdog's and the operator's addresses from the project's key files.
 
-**Expected:** "Settled, 65 sales, revenue 1.300000 USDC", the claimant is the watchdog, five disputes 235-239 each with exactly one Case file from the operator and rulings 1, 1, 1, 1, 2, "harm rate 4/5, refund per sale 0.016000 USDC, paidOut 1.040000 USDC", one refund per sale, all pushed, and the seller remainder released.
+**Expected:** "Settled, 65 sales, revenue 1.300000 USDC", the claimant is the watchdog, five disputes 235-239, each with "one Case file from the deployer" (the deployer is the Bellwether operator's account, `0x4f24…ADb9`) and rulings 1, 1, 1, 1, 2, "harm rate 4/5, refund per sale 0.016000 USDC, paidOut 1.040000 USDC", one refund per sale, all pushed, and the seller remainder released.
 
 You will also see two FAIL lines: "every on-chain sale is in the seller store (63/65)" and "every sale has a buyer-held verified receipt with the store's responseHash (63/65)". This is a limit of the audit script, not of the epoch. For two sales (sale 19 and sale 26), the seller's lookup of the sale number right after payment failed, so its record has no epoch number and the script's epoch filter skips it. Both records and both buyers' receipts exist, and the keeper's committed list of responses covers all 65 sales. Neither sale was sampled. Because of these two lines, the last line reads "2 check(s) FAILED" and the command ends with exit code 1; every other check line should read PASS.
 
@@ -154,7 +156,7 @@ You will also see two FAIL lines: "every on-chain sale is in the seller store (6
 **Contracts** (Foundry):
 
 ```sh
-cd packages/contracts && forge test
+(cd packages/contracts && forge test)
 ```
 
 Time: about 20 seconds once compiled; the first run compiles with the IR optimizer and takes a few minutes. Expected last line (4 Dec, final audit): "Ran 23 test suites ...: 283 tests passed, 0 failed, 51 skipped (334 total tests)". The 51 skipped are fork tests that run only with `FORK_RPC_URL`. Without the escrow rail (the optional second payment rail, see [packages/escrow/README.md](packages/escrow/README.md)), run with `--no-match-path 'test/escrow/*'`: 13 suites, 165 passed, 39 skipped. These include fuzz tests (1,000 runs each) and invariant tests (256 runs, depth 64) for the rules in [docs/spec/vault-v0.md](docs/spec/vault-v0.md) §8, such as "refunds never exceed revenue" and "each sale is paid at most once".
@@ -169,10 +171,10 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
 | `pnpm --filter @bellwether/keeper test` | 76 passed |
 | `pnpm --filter @bellwether/ens test` | 59 passed |
-| `pnpm --filter @bellwether/web test` | 171 passed |
+| `pnpm --filter @bellwether/web test` | 186 passed |
 | `pnpm --filter @bellwether/ffwd test` | 22 passed |
 | `pnpm --filter @bellwether/uniswap test` | 41 passed |
-| `pnpm --filter @bellwether/escrow test` | 92 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`) |
+| `pnpm --filter @bellwether/escrow test` | 92 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`). If you run it before the contract tests above, you get 90 passed, 7 skipped: two extra checks compare against the compiled contracts and are skipped until `forge test` has built them. |
 
 Counts re-run on 4 Dec for the final audit (docs/security/final-audit.md). The web and keeper counts were taken again later on 4 Dec, after the night's fixes added tests; the audit's tables still show the earlier 119 and 75. Other packages may also have gained tests since; a higher count with 0 failed is fine.
 
@@ -203,7 +205,7 @@ The Uniswap v4 layer lets a refunded buyer take its USDC refund in ETH: [README 
 **The converter's tests** (under a second once compiled; the first compile takes a few minutes):
 
 ```sh
-cd packages/contracts && forge test --match-path 'test/uniswap/*'
+(cd packages/contracts && forge test --match-path 'test/uniswap/*')
 ```
 
 Expected: "40 tests passed, 0 failed, 39 skipped (79 total tests)". The 39 skipped are the fork tests, which run only when `FORK_RPC_URL` is set.
@@ -211,7 +213,7 @@ Expected: "40 tests passed, 0 failed, 39 skipped (79 total tests)". The 39 skipp
 **The fork tests against the real v4 contracts** (about 20 seconds on the public endpoint):
 
 ```sh
-cd packages/contracts && FORK_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc forge test --match-path 'test/uniswap/*.fork.t.sol'
+(cd packages/contracts && FORK_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc forge test --match-path 'test/uniswap/*.fork.t.sol')
 ```
 
 Expected: "39 tests passed, 0 failed, 0 skipped (39 total tests)" (on 4 Dec at 03:15 UTC, at block 334,853,772 through an anvil fork and at the head of the public endpoint). Each test creates and seeds its own fresh pool at the Chainlink price, then converts real class C refunds through the real PoolManager. The tests leave our live pool alone, because its price moves with every real conversion; instead they use an empty pool next to it with a slightly different fee (the run prints it as `test pool fee`). They convert only refunds that are still in the buyer's wallet. The one exception is the payee-reentrancy test, which first gives back a refund the live converter already converted. More detail is in the comments of [RefundConverter.fork.t.sol](packages/contracts/test/uniswap/RefundConverter.fork.t.sol).
@@ -219,23 +221,23 @@ Expected: "39 tests passed, 0 failed, 0 skipped (39 total tests)" (on 4 Dec at 0
 **Balances, read-only** (about 1 second):
 
 ```sh
-cd packages/uniswap && BELLWETHER_LIVE=1 npx tsx scripts/balances.ts --network arbitrumSepolia
+(cd packages/uniswap && BELLWETHER_LIVE=1 npx tsx scripts/balances.ts --network arbitrumSepolia)
 ```
 
 Expected: `converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  ETH 0 (0 wei)  WETH 0`. The converter holds nothing between transactions. With `--index-range 3000-3005 --named WATCHDOG_PK` the script also prints the demo buyers; that needs the project's key files (to derive the buyer addresses), so it works only on the cloud machine. Without key files, check a buyer with cast (about 1 second each):
 
 ```sh
 R=https://sepolia-rollup.arbitrum.io/rpc
-cast balance 0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447 --rpc-url $R      # HD 3000, converted: 10008533109662 wei
-cast call 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d "balanceOf(address)(uint256)" 0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31 --rpc-url $R   # HD 3005, the fallback: 16000 (0.016 USDC kept)
+cast balance 0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447 --rpc-url $R      # buyer wallet 3000, converted: 10008533109662 wei
+cast call 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d "balanceOf(address)(uint256)" 0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31 --rpc-url $R   # buyer wallet 3005, the fallback: 16000 (0.016 USDC kept)
 ```
 
 **The three relayer transactions** (about 1 second for all):
 
 | Tx | What it shows |
 |---|---|
-| [0x3db69b82…e12c8](https://sepolia.arbiscan.io/tx/0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8) | one order converted (the live rehearsal, HD 3000) |
-| [0x54e4b505…162bcc](https://sepolia.arbiscan.io/tx/0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc) | `convertBatch`: 9 orders converted (HD 3001-3004 and the watchdog's 5) |
+| [0x3db69b82…e12c8](https://sepolia.arbiscan.io/tx/0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8) | one order converted (the live rehearsal, buyer wallet 3000) |
+| [0x54e4b505…162bcc](https://sepolia.arbiscan.io/tx/0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc) | `convertBatch`: 9 orders converted (buyer wallets 3001-3004 and the watchdog's 5) |
 | [0xae330cee…a8298](https://sepolia.arbiscan.io/tx/0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298) | the fallback: `ConversionFellBack`, reason `PriceLimitAlreadyExceeded`, the USDC goes back to the buyer |
 
 ```sh
@@ -250,6 +252,10 @@ cast call 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB "getSlot0(bytes32)(uint160,
 
 ## 8. Optional: be a buyer on the real network
 
-There is no safe one-command script for this. A real purchase needs the facilitator and the seller running, a buyer wallet funded with test USDC, and it creates a real sale in vault A's open epoch, which the keeper daemon then follows. That is the conductor runbook in [packages/README-agents.md](packages/README-agents.md) §2 (steps 0 and 2 to 5). It spends testnet USDC and ETH. If you want to do it, ask Claude to run it with you, so the running keeper and the reserved ports (4021, 4022) are handled.
+There is no safe one-command script for this. A real purchase needs the facilitator and the seller running, a buyer wallet funded with test USDC, and it creates a real sale in vault A's open epoch, which the keeper daemon then follows.
+
+**Do not do this before class D is finished** (Saturday 5 Dec: vault A's class D epoch shown as released, planned for about 15:00 UTC; allow until 17:00 UTC). Until then, one extra sale in vault A's open epoch stops the class D preparation from closing the empty epoch 2, and the sale would be counted in class D's results. During the run, the facilitator and the seller would also use the same accounts as class D.
+
+The commands are in the class C runbook, [packages/README-agents.md](packages/README-agents.md) §2 (steps 0 and 2 to 5). Its step 2 funds 60 buyers and the watchdog, so it has to be cut down to one new wallet first. It spends testnet USDC and ETH. If you want to do it, ask Claude to run it with you, so the running keeper and the reserved ports (4021, 4022) are handled.
 
 The read-only steps above (the dashboard's buyer lookup, steps 4 and 5) already show what a buyer experiences: paying, getting refunded, and an agent refusing a bad seller.

@@ -149,7 +149,7 @@ export function headline(p: Phase, c: TextCtx): string {
     case "empty":
       return "Closed with no sales: nothing to judge or pay.";
     case "claims-closed":
-      return "Closed: the claim window is over; waiting for the audit lottery's random word.";
+      return "Closed: the claim window is over; waiting for the audit lottery's random number.";
   }
 }
 

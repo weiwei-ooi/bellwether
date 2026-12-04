@@ -4,6 +4,8 @@
 // fast-forward demo vault (NOT Kleros) the dispute is MockArbitrator's and the reasoning is the Claude juror bot's,
 // published in the repo and shown only when it matches the on-chain ruling.
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { TESTNET_JUROR } from "@/lib/config";
 import type { CaseEvidence, Justification, KlerosStatus, RefundRow, SaleRow } from "@/lib/chain";
 import type { Conversion } from "@/lib/uniswap";
 import { RULING_TEXT, type SampledSale } from "@/lib/sample";
@@ -107,7 +109,7 @@ export function SalePanel(p: Props) {
               Sale {s.saleIndex + 1} of {p.totalSales} · {pos}
             </p>
             <h2 id="panel-title" className="mt-1 font-serif text-xl">
-              {s.disputeId ? ff ? `Mock dispute #${s.disputeId}` : p.external ? `Dispute #${s.disputeId} (external arbitrator, not Kleros)` : <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
+              {s.disputeId ? ff ? `Mock case #${s.disputeId}` : p.external ? `Dispute #${s.disputeId} (external arbitrator, not Kleros)` : <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
             </h2>
             {ff && <p className="mt-1 text-xs text-muted">Fast-forward (not Kleros): MockArbitrator, ruled by a Claude juror bot</p>}
           </div>
@@ -234,7 +236,7 @@ export function SalePanel(p: Props) {
                 </p>
               </>
             ) : (
-              <p className="mt-1 text-muted">{p.evidence.status === "error" ? "Could not read the evidence." : "No case file on chain for this dispute yet."}</p>
+              <p className="mt-1 text-muted">{p.evidence.status === "error" ? "Could not read the evidence." : "No case file on chain for this case yet."}</p>
             )}
           </section>
 
@@ -260,7 +262,7 @@ export function SalePanel(p: Props) {
                       ffwd-rulings.json
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
-                    ), not on chain. It is shown because it matches the vault&rsquo;s on-chain ruling for this dispute.
+                    ), not on chain. It is shown because it matches the vault&rsquo;s on-chain ruling for this case.
                   </p>
                 </div>
               ) : (
@@ -276,6 +278,7 @@ export function SalePanel(p: Props) {
                 </button>
               </p>
             ) : vs.length ? (
+              <>
               <ul className="mt-2 space-y-3">
                 {vs.map((v, i) => (
                   <li key={`${v.txHash}-${i}`} className="rounded border border-line p-3">
@@ -296,6 +299,19 @@ export function SalePanel(p: Props) {
                   </li>
                 ))}
               </ul>
+              {/* Once, after the votes: who this juror is, for the one testnet AI juror account only (never for another juror). */}
+              {vs.some((v) => v.juror.toLowerCase() === TESTNET_JUROR.toLowerCase()) && (
+                <p className="mt-2 text-xs text-muted">
+                  {vs.every((v) => v.juror.toLowerCase() === TESTNET_JUROR.toLowerCase()) && vs.reduce((a, v) => a + v.votes, 0) > 1
+                    ? `This juror is one AI account on the Kleros testnet, holding all ${vs.reduce((a, v) => a + v.votes, 0)} seats on this case.`
+                    : "This juror is one AI account on the Kleros testnet."}{" "}
+                  It is a generic bot that rules on every case in this testnet court, run by a Kleros contributor, not by the Bellwether team.{" "}
+                  <Link className="link" href="/mechanism/#one-juror">
+                    Who runs it, and how far to trust it
+                  </Link>
+                </p>
+              )}
+              </>
             ) : (
               <p className="mt-1 text-muted">{s.state === "in-court" ? "Votes are not revealed yet." : "No votes recorded."}</p>
             )}

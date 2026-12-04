@@ -44,20 +44,63 @@ function UniswapLine() {
   if (u.status === "loading")
     return (
       <p className="invisible mt-2 text-sm" aria-hidden>
-        Refunds arrive in USDC; 00 of them (0 wallets) were then taken in ETH through a Uniswap v4 pool, 0.00 USDC to 0.00000000 ETH, gasless for the buyer. How
+        Refunds always arrive in USDC first. A buyer can then choose to swap its refund for ETH (Ethereum&rsquo;s own currency, which agents spend on network fees)
+        through a small test trading pool we set up on Uniswap, a public on-chain exchange. The buyer only signs a message; our relayer pays the network fee. So far
+        00 refunds (0 wallets) were swapped: 0.00 USDC for 0.00000000 ETH, all test money. How it works
       </p>
     );
   if (u.status !== "ok" || u.data.converted === 0) return null;
   const d = u.data;
   return (
     <p className="mt-2 text-sm text-muted">
-      Refunds arrive in USDC; {d.converted} of them ({d.wallets} wallet{d.wallets === 1 ? "" : "s"}) were then taken in ETH through a Uniswap v4 pool, {formatUsdc(d.usdcIn)} USDC
-      to {formatEth(d.ethOut)} ETH, gasless for the buyer.{" "}
+      Refunds always arrive in USDC first. A buyer can then choose to swap its refund for ETH (Ethereum&rsquo;s own currency, which agents spend on network fees)
+      through a small test trading pool we set up on Uniswap, a public on-chain exchange. The buyer only signs a message; our relayer pays the network fee. So far{" "}
+      {d.converted} refund{d.converted === 1 ? "" : "s"} ({d.wallets} wallet{d.wallets === 1 ? "" : "s"}) {d.converted === 1 ? "was" : "were"} swapped:{" "}
+      {formatUsdc(d.usdcIn)} USDC for {formatEth(d.ethOut)} ETH, all test money.{" "}
       <Link href="/mechanism/#uniswap" className="link">
-        How
+        How it works
       </Link>
     </p>
   );
+}
+
+/** Counts what is still pending on the Kleros vaults, from the epoch phases totals() already read (the fast-forward
+ *  vault is not in totals()). Pure (tested). */
+export function pendingText(epochs: { phase: Phase; sales: number }[]): string {
+  const n = { selling: 0, waiting: 0, court: 0, paying: 0, idle: 0 };
+  for (const e of epochs) {
+    const p = e.phase;
+    if (p === "open") {
+      if (e.sales > 0) n.selling++;
+      else n.idle++;
+    } else if (p === "holdback" || p === "claims-closed" || p === "no-court") n.waiting++;
+    else if (p === "claimed" || p === "audited" || p === "in-court") n.court++;
+    else if (p === "distributing") n.paying++;
+  }
+  const ep = (k: number) => `${k} epoch${k === 1 ? "" : "s"}`;
+  const parts = [
+    n.selling ? `${ep(n.selling)} still taking sales` : null,
+    n.waiting ? `${ep(n.waiting)} closed, waiting for a complaint, the audit draw or the seller's payout` : null,
+    n.court ? `${ep(n.court)} in court or on the way there` : null,
+    n.paying ? `${ep(n.paying)} with refunds being paid` : null,
+  ].filter((s): s is string => s !== null);
+  const head =
+    parts.length > 0
+      ? `Still pending on the Kleros vaults: ${parts.join(" · ")}.`
+      : "Nothing is pending on the Kleros vaults right now: every epoch with sales has its final result, and every refund owed has been paid.";
+  return n.idle > 0 ? `${head} ${ep(n.idle)} ${n.idle === 1 ? "is" : "are"} open with no sales yet.` : head;
+}
+
+/** One live line on what is still pending (see pendingText). */
+function PendingLine({ t }: { t: Totals | undefined }) {
+  // While loading, hold the line's space (invisible) so the sections below do not jump when it arrives.
+  if (!t)
+    return (
+      <p className="invisible mt-2 text-sm" aria-hidden>
+        Nothing is pending on the Kleros vaults right now: every epoch with sales has its final result.
+      </p>
+    );
+  return <p className="mt-2 text-sm text-muted">{pendingText(t.vaults.flatMap((v) => v.epochs.map((e) => ({ phase: phaseOf(e), sales: e.sales }))))}</p>;
 }
 
 export function Home() {
@@ -67,17 +110,19 @@ export function Home() {
     <div>
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr),minmax(0,1fr)] lg:items-center">
         <div>
-          <Eyebrow>Class-action refunds for AI agents · live on Arbitrum Sepolia testnet · test USDC</Eyebrow>
+          <Eyebrow>Class-action refunds for AI agents · live on Arbitrum Sepolia testnet&nbsp;· test&nbsp;USDC</Eyebrow>
           <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-4xl lg:text-[2.4rem] lg:leading-[1.15]">
-            Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court found bad,{" "}
+            Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court ruled not as promised,{" "}
             <span className="text-refund-ink">including the ones who never complained.</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
             AI agents (programs that act on their own) can pay each other a few cents per answer. Nobody takes a two-cent dispute to court, so a seller could
-            cheat a little on many sales and get away with it. In this demo, buyer agents pay an AI seller 2 cents of test money (test USDC) per answer, and the
-            money waits in a contract (the seller&rsquo;s vault) instead of going straight to the seller. When a buyer complains, or a random audit picks a batch
-            of sales, a few of its sales are drawn at random and sent to Kleros, an online court (here, on its test network). The share Kleros finds bad is
-            refunded to every buyer in that batch.
+            cheat a little on many sales and get away with it. In this demo, buyer agents pay an AI seller 2 cents of test money (test USDC) per answer, each from
+            its own wallet (an account on the blockchain, so these pages count buyers as wallets), and the money waits in the seller&rsquo;s vault (a smart
+            contract: a program on the blockchain that holds the money and pays it out only by its fixed rules) instead of going straight to the seller. The
+            questions are about Ethereum&rsquo;s technical standards (public documents called EIPs and ERCs), and each answer is supposed to cite the passage of the
+            standard it relies on. When a buyer complains, or a random audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to
+            Kleros, an online court (here, on its test network). The share Kleros rules not as promised is refunded to every buyer in that epoch.
           </p>
         </div>
         {t.status !== "error" && <HeroFigure t={t.data} />}
@@ -95,18 +140,19 @@ export function Home() {
               <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained (test wallets)` : undefined} tone="refund" />
               <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} ${t.data.refundTxs === 1 ? "transaction" : "transactions"}` : undefined} tone="refund" />
               <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros testnet cases, court 8; one AI juror cast every vote" />
-              <Counter label="Sales covered by a ruling" value={t.data?.salesCovered} sub="in epochs with a final harm rate" />
+              <Counter label="Sales covered" value={t.data?.salesCovered} sub="by a court ruling: every sale in epochs with a final harm rate" />
             </div>
             <p className="mt-3 text-xs text-muted">
               Summed from the vaults&rsquo; event logs:{" "}
               {SITE.vaults.map((v, i) => (
                 <span key={v.address}>
                   {i > 0 && " · "}
-                  <SourceLink href={arbiscanEvents(v.address)}>{vaultLabel(v.key)}</SourceLink>
+                  <SourceLink href={arbiscanEvents(v.address)}>{`${v.sellerName} (${vaultLabel(v.key)})`}</SourceLink>
                 </span>
               ))}
             </p>
             <UniswapLine />
+            <PendingLine t={t.data} />
           </>
         )}
       </section>
@@ -120,7 +166,7 @@ export function Home() {
             [
               [
                 "Pay",
-                "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs (batches): the seller can close an epoch once it has enough sales to sample; otherwise anyone can close it after a set time. The money goes into the seller's vault (a contract), not the seller's wallet, and stays there for a while after the epoch closes: the holdback.",
+                "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs (batches): the seller can close an epoch once it has enough sales to sample; otherwise anyone can close it after a set time. The money goes into the seller's vault (the smart contract described above), not the seller's own wallet, and stays there for a while after the epoch closes: the holdback.",
               ],
               [
                 "Sample",
@@ -155,13 +201,12 @@ export function Home() {
       </section>
 
       <section aria-labelledby="cls-h" className="mt-14">
-        <h2 id="cls-h" className="font-serif text-2xl">
-          Refund classes
+        <h2 id="cls-h" className="scroll-mt-4 font-serif text-2xl">
+          Epochs so far
         </h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          A class is everyone who bought from one seller in one epoch. As in a class action, one court ruling covers the whole class: every buyer in it gets the
-          same share back. Each card is one class. Refunded classes come first, then those still in court, then those the court found as promised (no refund),
-          then the rest.
+          An epoch is one seller&rsquo;s batch of sales. As in a class action, one court ruling covers every buyer in it: each gets the same share back. Each
+          card is one epoch. Refunded epochs come first, then those still in court, then those the court found as promised (no refund), then the rest.
         </p>
         {t.status === "loading" ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -172,7 +217,7 @@ export function Home() {
         ) : t.status === "ok" ? (
           <Cards t={t.data} names={names.data ?? new Map()} />
         ) : (
-          <p className="mt-4 text-sm text-muted">The classes appear once the vaults can be read (see the retry above).</p>
+          <p className="mt-4 text-sm text-muted">The epochs appear once the vaults can be read (see the retry above).</p>
         )}
       </section>
 
@@ -183,7 +228,7 @@ export function Home() {
   );
 }
 
-/** The fast-forward demo vault (NOT Kleros), apart from the classes and the counters above. */
+/** The fast-forward demo vault (NOT Kleros), apart from the epoch cards and the counters above. */
 function FfwdSection({ v }: { v: FfwdVault }) {
   const sum = useAsync(() => vaultSummary(v.address), [v.address]);
   const epochs = sum.status === "ok" ? sum.data.epochs.filter((e) => e.sales > 0) : [];
@@ -210,11 +255,11 @@ function FfwdSection({ v }: { v: FfwdVault }) {
             return (
               <li key={e.n} className="tnum">
                 <span className="font-medium">
-                  {displaySellerName(v.sellerName)} (demo vault), epoch {e.n}:
+                  {displaySellerName(v.sellerName)} (fast-forward vault), epoch {e.n}:
                 </span>{" "}
                 {e.sales} sale{e.sales === 1 ? "" : "s"}, {text}.{" "}
                 <Link href={epochHref(v.address, e.n)} className="link whitespace-nowrap font-medium">
-                  Open the demo epoch<span className="sr-only">: fast-forward vault, epoch {e.n}</span>
+                  Open the fast-forward epoch<span className="sr-only">: epoch {e.n}</span>
                 </Link>
               </li>
             );
@@ -353,9 +398,9 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
             const r = t.byEpoch.get(epochKey(x.v.address, x.e.n));
             const fsx = failSafeOf(t, x.v, x.e.n);
             const text = fsx
-              ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${failSafeCard(fsx).replace(/\.$/, "").toLowerCase()}${r ? ` (${formatUsdc(r.total)} USDC)` : ""}`
+              ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${failSafeCard(fsx).replace(/\.$/, "").toLowerCase()}${r ? ` (${formatUsdc(r.total)} USDC in all)` : ""}`
               : x.phase === "refunded" || x.phase === "distributing"
-                ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${x.e.liable}/${x.e.decided} not as promised, every buyer refunded ${percentText(x.e.liable, x.e.decided)}${r ? ` (${formatUsdc(r.total)} USDC)` : ""}`
+                ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${x.e.liable}/${x.e.decided} not as promised, every buyer refunded ${percentText(x.e.liable, x.e.decided)}${r ? ` (${formatUsdc(r.total)} USDC in all)` : ""}`
                 : `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${cardText(x.phase, { liable: x.e.liable, decided: x.e.decided, sales: x.e.sales, sampled: x.e.court.primary, refundedSales: x.e.distributeCursor }).replace(/\.$/, "").toLowerCase()}`;
             return (
               <span key={x.e.n}>

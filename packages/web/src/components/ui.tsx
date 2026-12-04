@@ -65,7 +65,7 @@ export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2 }: {
     <div role="note" className={`rounded-md border border-line bg-sunken p-3 text-sm ${className}`}>
       <H className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
         <Badge tone="neutral">Fast-forward (not Kleros)</Badge>
-        <span>A demo vault, ruled by a Claude juror bot</span>
+        <span>A sped-up vault, ruled by a Claude juror bot instead of Kleros jurors</span>
       </H>
       <p className="mt-2 leading-relaxed">
         <strong className="font-medium">What is real:</strong> the test-USDC payments, the Chainlink random pick of which sales go to court, and the refunds are

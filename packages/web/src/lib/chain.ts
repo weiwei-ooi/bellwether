@@ -3,6 +3,7 @@
 // signing, no transaction is ever built.
 import {
   BaseError,
+  ContractFunctionRevertedError,
   ContractFunctionZeroDataError,
   createPublicClient,
   fallback,
@@ -21,7 +22,7 @@ import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, ffwd
 import { mapSlots, type DisputeRuling, type RawSlot, type SampledSale } from "./sample";
 import { parseCaseFile, parseEvidence, type CaseFile } from "./caseFile";
 import { clip } from "./safe";
-import { formatUsdc, harmRate } from "./stats";
+import { formatUsdc, harmRate, percentText } from "./stats";
 import { isPaidRefund, lapsedEpoch, outcomeOf, type Court, type Outcome } from "./epochText";
 
 // ---------------------------------------------------------------- client
@@ -286,6 +287,10 @@ export class NotAVault extends Error {
 /** True for viem's "returned no data (0x)" error, which a call to an address without the function gives. */
 export const isZeroDataError = (e: unknown) => e instanceof BaseError && !!e.walk((x) => x instanceof ContractFunctionZeroDataError);
 
+/** True for viem's "reverted" error: another contract (a token, KlerosCore) refusing the vault's functions. A vault's
+ *  getters never revert, and an RPC or network failure is a different error, so this is not a read failure either. */
+export const isRevertError = (e: unknown) => e instanceof BaseError && !!e.walk((x) => x instanceof ContractFunctionRevertedError);
+
 /** The Close step's detail while the epoch is open: when anyone may close it (the seller can sooner, at k sales). */
 export function openEpochDetail(openedAt: number, epochDuration: number, now: number): string {
   if (!openedAt) return "epoch still open";
@@ -299,11 +304,25 @@ export function openEpochDetail(openedAt: number, epochDuration: number, now: nu
  *  the script sent them to vault.settleX402 directly, without x402's HTTP request. Later epochs (class C on) went
  *  over HTTP with the stock @x402/fetch client. Pure (tested). */
 export function salesDetail(sales: number, court: string, key: string | null, n: number): string {
+  if (sales === 0) return "0 sales paid into the vault";
   const scripted = court === "ffwd" || (n === 0 && ["smoke", "A", "B"].includes(key ?? ""));
   const how = scripted
     ? "by a Bellwether test script: the buyers signed real USDC payments, and the script sent them straight to the vault instead of through x402's web checkout"
     : "(x402)";
   return `${sales} sale${sales === 1 ? "" : "s"} paid into the vault ${how}`;
+}
+
+/** The claim/audit step of an epoch with no claim and no VRF word yet. With no claim, the word that decides the audit
+ *  can only be requested once the holdback ends (requestRandomness reverts TooEarly before), so an audit comes after
+ *  the holdback and after the random draw; only a buyer's claim can come during the holdback. `vrfFirst`: the random
+ *  draw step is listed before this one (as in the done audit case). Pure (tested). */
+export function pendingOriginStep(court: string, auditBps: number, closed: boolean): { label: string; detail: string; vrfFirst: boolean } {
+  if (court === "ffwd") return { label: "Audit", detail: "every fast-forward epoch is audited, once the holdback ends and the random draw arrives", vrfFirst: true };
+  if (auditBps > 0) {
+    const ifNone = auditBps >= 10_000 ? "the epoch is audited after the holdback" : "a random lottery after the holdback decides whether it is audited";
+    return { label: "Claim or audit", detail: `${closed ? "" : "once the epoch closes, "}a buyer can claim until the holdback ends; if nobody does, ${ifNone}`, vrfFirst: false };
+  }
+  return { label: "Claim", detail: closed ? "open until the holdback ends" : "possible once the epoch closes, until its holdback ends", vrfFirst: false };
 }
 
 /** The Released step's detail. The Released event carries what the seller actually got (revenue minus refunds): it
@@ -481,7 +500,7 @@ function uniqTx(ls: VLog[], label?: (l: VLog, i: number) => string): TxRef[] {
 
 export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   const [info, state, logs] = await Promise.all([vaultInfo(vault), epochState(vault, n), vaultLogs(vault)]).catch((e) => {
-    throw isZeroDataError(e) ? new NotAVault(vault) : e;
+    throw isZeroDataError(e) || isRevertError(e) ? new NotAVault(vault) : e;
   });
   if (n > info.currentEpoch) throw new EpochNotFound(n, info.currentEpoch);
 
@@ -606,7 +625,7 @@ function buildTimeline(x: {
   const ful = ev("RandomnessFulfilled");
   // The VRF step's time is when the word arrived (the fulfilment), not when it was requested.
   const vrf = () => {
-    push("vrf", "VRF", ful.length > 0, ful.length ? "Chainlink VRF returned the random word" : req.length ? "randomness requested" : "waiting for randomness", [...req.map((l) => ref(l, "request")), ...ful.map((l) => ref(l, "fulfil"))]);
+    push("vrf", "Random draw", ful.length > 0, ful.length ? "Chainlink VRF (a provably fair random draw) returned a random number" : req.length ? "random number requested from Chainlink VRF" : "waiting for a random number from Chainlink VRF", [...req.map((l) => ref(l, "request")), ...ful.map((l) => ref(l, "fulfil"))]);
     if (ful.length) steps[steps.length - 1].atBlock = ful[ful.length - 1].blockNumber;
   };
   // A claim comes before the VRF request; an audit (or no court) is decided by the word, so it comes after.
@@ -615,13 +634,15 @@ function buildTimeline(x: {
     vrf();
   } else if (state.audited) {
     vrf();
-    push("origin", "Audit", true, "the VRF word selected this epoch for audit", x.auditedLog ? [ref(x.auditedLog)] : ful.map((l) => ref(l)));
+    push("origin", "Audit", true, "the audit lottery's random number picked this epoch for a check (no complaint needed)", x.auditedLog ? [ref(x.auditedLog)] : ful.map((l) => ref(l)));
   } else if (state.wordSet) {
     vrf();
     steps.push({ key: "origin", label: "No claim, no audit", state: "skipped", detail: "nobody claimed and the audit lottery passed: no court", time: null, txs: [] });
   } else {
-    push("origin", x.court === "ffwd" ? "Audit" : x.info.auditBps > 0 ? "Claim or audit" : "Claim", false, closed ? "open until the holdback ends" : "possible once the epoch closes, until its holdback ends", []);
-    vrf();
+    const o = pendingOriginStep(x.court, x.info.auditBps, !!closed);
+    if (o.vrfFirst) vrf();
+    push("origin", o.label, false, o.detail, []);
+    if (!o.vrfFirst) vrf();
   }
   const drawn = ev("SampleDrawn")[0];
   const goesToCourt = !!x.claim || state.audited;
@@ -630,9 +651,9 @@ function buildTimeline(x: {
     skipCourt ? steps.push({ key, label, state: "skipped", detail: "no court for this epoch", time: null, txs: [] }) : push(key, label, done, detail, txs, time);
   courtStep("sample", "Sample", !!drawn, drawn ? `${state.court.primary} sale${state.court.primary === 1 ? "" : "s"} drawn for court, ${state.court.m - state.court.primary} spare${state.court.m - state.court.primary === 1 ? "" : "s"}` : "not drawn yet", drawn ? [ref(drawn)] : [], state.sampledAt || null);
   const disc = ev("Disclosed");
-  courtStep("disclosure", "Disclosure", disc.length > 0, disc.length ? `the seller disclosed ${disc.length} signed response${disc.length === 1 ? "" : "s"}` : "waiting for the seller's disclosures", uniqTx(disc));
+  courtStep("disclosure", "Disclosure", disc.length > 0, disc.length ? `the seller handed over its signed answer${disc.length === 1 ? "" : "s"} for ${disc.length} drawn sale${disc.length === 1 ? "" : "s"}` : "waiting for the seller's disclosures", uniqTx(disc));
   const filed = ev("DisputeFiled");
-  courtStep("filed", "Filed", filed.length > 0, filed.length ? `${filed.length} dispute${filed.length === 1 ? "" : "s"} filed ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, not Kleros)" : x.court === "external" ? "with the vault's own arbitrator (not Kleros)" : "in Kleros court 8"}` : "not filed yet", uniqTx(filed));
+  courtStep("filed", "Cases opened", filed.length > 0, filed.length ? `${filed.length} ${x.court === "ffwd" ? "mock " : ""}case${filed.length === 1 ? "" : "s"} opened ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, ruled by the Claude juror, not Kleros)" : x.court === "external" ? "with the vault's own arbitrator (not Kleros)" : "in Kleros court 8"}` : "no cases opened yet", uniqTx(filed));
   const idSet = new Set(x.ids);
   const rulingLogs = logs.filter((l) => l.eventName === "Ruling" && idSet.has(String(l.args._disputeID)));
   const fin = ev("Equivocation")[0] ?? ev("Expired")[0] ?? ev("Lapsed")[0] ?? ev("Finalized")[0];
@@ -641,9 +662,9 @@ function buildTimeline(x: {
   const failSafe = x.outcome && x.outcome !== "court" ? x.outcome : null;
   const rulingDetail = failSafe
     ? failSafe === "lapsed"
-      ? "lapsed: nobody claimed and no word came; every buyer refunded in full; not a harm datapoint"
+      ? "lapsed: nobody claimed and no random number came; every buyer refunded in full; not a harm datapoint"
       : `fail-safe (${failSafe === "expired" ? "expired after a timeout" : failSafe === "equivocation" ? "seller equivocation proven" : "every case refused"}): every buyer refunded in full; not a court measurement`
-    : `${x.court === "ffwd" ? "Claude-juror-measured" : "court-measured"} harm rate ${state.liable}/${state.decided}`;
+    : `${state.liable} of ${state.decided} judged not as promised: ${x.court === "ffwd" ? "Claude-juror-measured" : "court-measured"} harm rate ${percentText(state.liable, state.decided)}`;
   // A fail-safe can come before any sample (VRF timeout, equivocation): the step is shown even without a court.
   (failSafe ? push : courtStep)(
     "ruled",
@@ -659,7 +680,7 @@ function buildTimeline(x: {
   // or Distributed log means the step happened, court or not.
   (failSafe || dist || x.refundLogs.length ? push : courtStep)(
     "distributed",
-    "Distributed",
+    "Refunds",
     !!dist,
     dist
       ? state.liable > 0
@@ -675,7 +696,7 @@ function buildTimeline(x: {
   push("released", "Released", !!rel, releasedDetail(!!rel, rel ? ((rel.args.amount as bigint | undefined) ?? 0n) : null), rel ? [ref(rel)] : []);
   // Final audit: a fail-safe without a sample (VRF timeout, equivocation before the draw) never had these steps.
   if (failSafe && !drawn) {
-    const why = failSafe === "lapsed" ? "no sample: nobody claimed and no word came, so the epoch lapsed" : failSafe === "equivocation" ? "no sample: an equivocation proof ended the epoch first" : "no sample: the epoch was expired by timeout";
+    const why = failSafe === "lapsed" ? "no sample: nobody claimed and no random number came, so the epoch lapsed" : failSafe === "equivocation" ? "no sample: an equivocation proof ended the epoch first" : "no sample: the epoch was expired by timeout";
     for (const st of steps) if (["origin", "vrf", "sample", "disclosure", "filed"].includes(st.key) && st.state === "pending") Object.assign(st, { state: "skipped", detail: why, time: null });
   }
   // Final audit: an epoch closed with 0 sales is Settled at once: nothing after the close happens (no Released event).

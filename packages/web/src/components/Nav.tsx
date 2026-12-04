@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
-  { href: "/", label: "Refund classes", short: "Classes" },
+  { href: "/#cls-h", label: "Results", short: "Results" }, // the home page's "Epochs so far" section
   { href: "/seller/sage.bellwether.eth/", label: "Sellers" },
   { href: "/me/", label: "Buyer lookup" },
   { href: "/mechanism/", label: "How it works" },
@@ -14,7 +14,10 @@ export function Nav() {
   const path = usePathname() ?? "/";
   // Compare whole first path segments: "/me" must not match "/mechanism".
   const seg = (p: string) => p.split("/").filter(Boolean)[0] ?? "";
-  const active = (h: string) => (h === "/" ? path === "/" || seg(path) === "vault" || seg(path) === "epoch" : seg(path) === seg(h));
+  const active = (href: string) => {
+    const h = href.split("#")[0]; // "/#cls-h" is the home page's epochs section
+    return h === "/" ? path === "/" || seg(path) === "vault" || seg(path) === "epoch" : seg(path) === seg(h);
+  };
   return (
     <header className="border-b border-line bg-bg">
       <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">

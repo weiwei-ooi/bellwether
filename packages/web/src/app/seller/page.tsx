@@ -7,7 +7,8 @@ import { LoadingBlock } from "@/components/ui";
 
 function Inner() {
   // An empty or blank ?name= falls back to the default seller, same as no ?name= at all.
-  const name = (useSearchParams().get("name") ?? "").trim() || "sage.bellwether.eth";
+  // Lowercased so SAGE.bellwether.eth gets the same page (demo note, highlighted tab) as sage.bellwether.eth.
+  const name = (useSearchParams().get("name") ?? "").trim().toLowerCase() || "sage.bellwether.eth";
   return <SellerView name={name} />;
 }
 

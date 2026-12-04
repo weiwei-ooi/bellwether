@@ -51,14 +51,15 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
   if (!isAddress(vault, { strict: false }) || !Number.isSafeInteger(n) || n < 0) {
     return (
       <div className="max-w-3xl">
+        <TabTitle title="Epoch link incomplete · Bellwether" />
         <h1 className="mb-4 font-serif text-3xl">Epoch</h1>
         <p className="rounded-md border border-line bg-sunken p-4 text-sm">
           This page shows one epoch of one vault. Its link needs a vault address (0x followed by 40 letters and digits) and an epoch number, like{" "}
           <code className="break-all font-mono">/epoch/?vault=0x…&amp;n=1</code>.
         </p>
         <p className="mt-4 text-muted">
-          <Link className="link" href="/">
-            Pick a card under &ldquo;Refund classes&rdquo; on the home page
+          <Link className="link" href="/#cls-h">
+            Pick a card under &ldquo;Epochs so far&rdquo; on the home page
           </Link>{" "}
           to open its epoch.
         </p>
@@ -66,6 +67,13 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
     );
   }
   return <EpochLoaded vault={getAddress(vault)} n={n} />;
+}
+
+/** Sets the tab title from inside one branch (a hook cannot be called conditionally). Used only on the dead-end pages
+ *  below; EpochBody sets its own, and only one useTabTitle may be mounted at a time. */
+function TabTitle({ title }: { title: string }) {
+  useTabTitle(title);
+  return null;
 }
 
 function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
@@ -78,14 +86,15 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
     if (ep.error instanceof EpochNotFound)
       return (
         <div className="max-w-3xl">
-          <Eyebrow>{shownName ?? "Vault"} · epoch {n}</Eyebrow>
+          <TabTitle title={`${shownName ?? "Vault"} · epoch ${n} not opened yet · Bellwether`} />
+          <Eyebrow>{shownName ?? "Vault"}&nbsp;· epoch&nbsp;{n}</Eyebrow>
           <h1 className="mt-2 font-serif text-3xl">This epoch does not exist yet.</h1>
           <p className="mt-3 text-muted">
             {ep.error.message}.{" "}
             <Link className="link" href={epochHref(vault, ep.error.current)}>
               Open epoch {ep.error.current}
             </Link>{" "}
-            or <Link className="link" href="/">see every class</Link>.
+            or <Link className="link" href="/#cls-h">see every epoch</Link>.
           </p>
         </div>
       );
@@ -93,11 +102,12 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
     if (isNotAVault(ep.error))
       return (
         <div className="max-w-3xl">
+          <TabTitle title="No vault at this address · Bellwether" />
           <Eyebrow>Epoch {n}</Eyebrow>
           <h1 className="mt-2 font-serif text-3xl">No vault at this address.</h1>
           <p className="mt-3 text-muted">
             There is no Bellwether vault at <span className="break-all font-mono">{vault}</span> on Arbitrum Sepolia. Check the address in the
-            link, or <Link className="link" href="/">see every class</Link>.
+            link, or <Link className="link" href="/#cls-h">see every epoch</Link>.
           </p>
         </div>
       );
@@ -111,6 +121,33 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
     );
   }
   return <EpochBody d={ep.data} ensName={names.data?.get(vault.toLowerCase()) ?? null} onRefresh={ep.retry} refreshing={ep.reloading} />;
+}
+
+/** Our answer key's totals for ruled Kleros epochs: how many sales the seller was set to cheat on (packages/showcase/data
+ *  answers-*.json summaries; vault A epoch 1 from packages/seller/data/seller-arbitrumSepolia.jsonl, docs/showcase.md).
+ *  Key `${vault lowercase}:${epoch}`. Add class D's epoch after it is ruled (docs/class-d-runbook.md section 6). */
+export const PLANTED_TOTALS: Record<string, { cheats: number; sales: number }> = {
+  "0x9d3e6724d53e875c08b9383958b5f6f05e97b7f9:0": { cheats: 1, sales: 3 },
+  "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:0": { cheats: 60, sales: 150 },
+  "0x505dd72a254c5bd2d3375c558284b77b609b4734:0": { cheats: 6, sales: 60 },
+  "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1": { cheats: 31, sales: 65 },
+};
+
+/** The answer-key line under the harm-rate gauge: the true planted share, whether it lies in the Wilson interval, and
+ *  why the refund can differ from it. Null when the epoch has no entry or its sale count does not match. Pure (tested). */
+export function plantedNote(
+  planted: { cheats: number; sales: number } | undefined,
+  h: { ciLowBps: number; ciHighBps: number; decided: number },
+  sales: number,
+): string | null {
+  if (!planted || planted.sales !== sales || planted.sales === 0) return null;
+  const share = planted.cheats / planted.sales;
+  const inside = share * 10000 >= h.ciLowBps && share * 10000 <= h.ciHighBps;
+  return (
+    `Our answer key: ${planted.cheats} of ${planted.sales} sales in this epoch (${Math.round(100 * share)}%) were set to cheat. ` +
+    `${inside ? "That is inside the shaded range." : "That is outside the shaded range."} ` +
+    `The refund follows the court's ${h.decided}-case estimate, not our answer key, so with few cases it can land above or below the true share.`
+  );
 }
 
 function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensName: string | null; onRefresh: () => void; refreshing: boolean }) {
@@ -183,6 +220,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   const phase = epochPhase(state, d.origin);
   const final = isFinal(phase) && state.decided > 0 && !failSafe;
   const h = final ? harmRate(state.liable, state.decided) : null;
+  const planted = h && !ff ? plantedNote(PLANTED_TOTALS[`${vault.toLowerCase()}:${state.n}`], h, state.sales) : null;
   const shown = final ? shownRate(state.liable, state.decided) : null;
   const counting = sample.filter((s) => s.counts);
   const ruledSoFar = counting.filter((s) => s.state === "liable" || s.state === "as-promised").length;
@@ -197,6 +235,12 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   const appealEnds = inCourt.map((s) => d.kleros.get(s.disputeId!)?.appealEnd).filter((t): t is number => !!t);
   const appealEnd = appealEnds.length ? Math.max(...appealEnds) : null;
   const price = d.sales[0]?.amount ?? info.price;
+  // The refund example uses this vault's real case count: k cases while sales still come in, min(k, sales) once the epoch has closed (contract: primary = min(k, n)).
+  const exN = phase === "open" || state.sales === 0 ? info.k : Math.min(info.k, state.sales);
+  const refundExample =
+    exN > 1
+      ? `if 1 of the ${exN} sampled sales is, each buyer gets ${percentText(1, exN)} of what they paid back`
+      : "if the one sampled sale is, each buyer gets back everything they paid";
   // Final audit: a fail-safe epoch refunds liable/decided = 1/1 = 100%; `final` hides its interval, not its refund.
   const perBuyer = (phase === "refunded" || phase === "distributing") && state.decided > 0 ? refundFor(price, state.liable, state.decided) : 0n;
   const refundedTotal = [...d.refunds.values()].reduce((a, r) => a + r.amount, 0n);
@@ -215,7 +259,15 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   // Night-1 labels reached the public repo at 20:04 UTC on 3 Dec, before those rulings were final (N2-M5); later ones did not.
   const labelsEarly = !ff && agreeable.some((s) => LABELS_PUBLIC_BEFORE_RULING.has(s.disputeId!));
   const exposure = labelsEarly ? agreeable.map((s) => LABEL_EXPOSURE[s.disputeId!]).find(Boolean) : undefined;
-  const timeline = useMemo(() => withConversionStep(d.timeline, [...conversions.values()]), [d.timeline, conversions]);
+  // The claim step names the watchdog agent when it opened the claim itself (same check as the header's "Sent to court
+  // by"); vault A epoch 0, claimed from its wallet by an ops script, keeps "a buyer".
+  const timeline = useMemo(
+    () =>
+      withConversionStep(d.timeline, [...conversions.values()]).map((s) =>
+        s.key === "origin" && s.state === "done" && d.origin === "claim" && wdNote ? { ...s, detail: "the watchdog agent (one of the buyers) opened a claim and posted the court fees" } : s,
+      ),
+    [d.timeline, conversions, wdNote, d.origin],
+  );
 
   const headline = failSafe
     ? failSafeHeadline(failSafe, state.status === "Settled")
@@ -240,10 +292,11 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   return (
     <div>
       <nav aria-label="Breadcrumb" className="text-xs text-muted">
-        <Link href="/" className="link">
-          Refund classes
+        <Link href="/#cls-h" className="link">
+          Results
         </Link>{" "}
-        / {ff ? FFWD_LABEL : ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? `${info.sellerName} (${vaultLabel(info.key)})` : "unlisted contract"} / epoch {state.n}
+        / {ff ? FFWD_LABEL : ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? `${info.sellerName} (${vaultLabel(info.key)})` : "unlisted contract"}{" "}
+        <span className="whitespace-nowrap">/ epoch {state.n}</span>
       </nav>
 
       {ff && <FfwdNote className="mt-4 max-w-3xl" mockArbitrator={ff.mockArbitrator} />}
@@ -260,7 +313,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
 
       <header className="mt-3 max-w-3xl">
         <Eyebrow>
-          {ff ? `${displaySellerName(info.sellerName)} · ${FFWD_LABEL}` : known ? `${info.sellerName} · ${vaultLabel(info.key)}` : "Unlisted contract"} · epoch {state.n}
+          {ff ? `${displaySellerName(info.sellerName)} · ${FFWD_LABEL}` : known ? `${info.sellerName} · ${vaultLabel(info.key)}` : "Unlisted contract"}&nbsp;· epoch&nbsp;{state.n}
         </Eyebrow>
         <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
         {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
@@ -325,7 +378,15 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
               <Badge tone={badge.tone}>{badge.text}</Badge>
               <span className="text-muted">
                 Vault <AddrLink address={vault} /> · read <Ago ms={d.readAt} />{" "}
-                <button type="button" onClick={refresh} disabled={refreshing} className="link ml-1 underline disabled:no-underline disabled:opacity-70">
+                {/* aria-disabled, not disabled: a disabled button drops keyboard focus to the page. */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!refreshing) refresh();
+                  }}
+                  aria-disabled={refreshing || undefined}
+                  className="link ml-1 underline aria-disabled:no-underline aria-disabled:opacity-70"
+                >
                   {refreshing ? "refreshing…" : "refresh"}
                 </button>
               </span>
@@ -409,7 +470,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 <div className="mt-2">
                   <HarmGauge h={h} caption={`Shaded: the range the true rate plausibly lies in, given only ${h.decided} case${h.decided === 1 ? "" : "s"}.`} />
                 </div>
-                {ff && <p className="mt-2 text-xs text-muted">A demo number: it is not written to ENS and is not part of any seller&rsquo;s record, which counts Kleros rulings only.</p>}
+                {planted && <p className="mt-2 text-xs text-muted">{planted}</p>}
+                {ff && <p className="mt-2 text-xs text-muted">A fast-forward number: it is not written to ENS and is not part of any seller&rsquo;s record, which counts Kleros rulings only.</p>}
               </>
             ) : (
               <>
@@ -516,8 +578,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
             ) : phase === "open" ? (
               <p className="mt-2 text-sm text-muted">
                 Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. If {ff ? "the Claude juror (not Kleros)" : "a court"} later
-                judges some of the sampled sales not as promised, that share (the harm rate) is refunded to every buyer: if 1 of 4 is, each buyer gets 25% of what
-                they paid back.
+                judges some of the sampled sales not as promised, that share (the harm rate) is refunded to every buyer: {refundExample}.
               </p>
             ) : (
               <p className="mt-2 text-sm text-muted">
@@ -525,8 +586,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 {phase === "holdback"
                   ? `through the holdback, and until ${ff ? "the Claude juror" : "the court"} rules if a buyer claims or the audit picks it`
                   : `until ${ff ? "the Claude juror" : "the court"} rules`}
-                . The share of sampled sales judged not as promised (the harm rate) is refunded to every buyer: if 1 of 4 is, each buyer gets 25% of what they
-                paid back.
+                . The share of sampled sales judged not as promised (the harm rate) is refunded to every buyer: {refundExample}.
               </p>
             )}
           </section>
@@ -565,6 +625,15 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 {ff
                   ? " (the content plan with these labels was in the public repo before the ruling; the Claude juror saw only the case files)"
                   : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case, and our labels were not in the case files it ruled on). This shows the pipeline ran end to end, not how accurate a court is."}
+                {!ff && (
+                  <>
+                    {" "}
+                    <Link className="link" href="/mechanism/#one-juror">
+                      Who runs this juror, and how far to trust it
+                    </Link>
+                    .
+                  </>
+                )}
                 {!ff &&
                   (labelsEarly ? (
                     <>
@@ -590,6 +659,13 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
             was never given to the juror; it is shown here so you can check each ruling against it.
           </p>
         )}
+        {sample.some((s) => !s.primary) && (
+          <p className="mt-2 max-w-3xl text-sm text-muted">
+            <strong className="font-medium text-ink">Spares</strong> are backup sales, drawn at random at the same time as the others. A spare goes to court only
+            if a case ends with no verdict (the jurors refuse, tie, or nobody votes), and then it takes that case&rsquo;s place. An &ldquo;Unused spare&rdquo; has
+            not been sent to court, so it does not count toward the refund.
+          </p>
+        )}
         {sample.length === 0 ? (
           <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if{" "}
             {ff
@@ -612,7 +688,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 <li key={s.slot} className="tnum flex items-start justify-between gap-3 px-3 py-3 text-sm">
                   <div className="min-w-0 space-y-1">
                     <p>
-                      {s.disputeId ? ff ? <span>Mock dispute #{s.disputeId}</span> : external ? <span>Dispute #{s.disputeId}</span> : <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
+                      {s.disputeId ? ff ? <span>Mock case #{s.disputeId}</span> : external ? <span>Dispute #{s.disputeId}</span> : <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
                       <span className="text-muted">
                         {" "}
                         · sale {s.saleIndex + 1} of {state.sales}
@@ -625,7 +701,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                     <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                   </div>
                   {s.state !== "unused-spare" && (
-                    <button type="button" onClick={() => openPanel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
+                    <button type="button" onClick={() => openPanel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock case" : "case"} ${s.disputeId}` : ""}`}>
                       Open
                     </button>
                   )}
@@ -639,7 +715,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">Slot</th>
                   <th scope="col" className="px-3 py-2 font-medium">Sale</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{ff ? "Mock dispute (not Kleros)" : external ? "Dispute (external arbitrator)" : "Kleros case"}</th>
+                  <th scope="col" className="px-3 py-2 font-medium">{ff ? "Mock case (not Kleros)" : external ? "Dispute (external arbitrator)" : "Kleros case"}</th>
                   <th scope="col" className="px-3 py-2 font-medium">Ruling</th>
                   {labels.size > 0 && <th scope="col" className="px-3 py-2 font-medium">Planted label</th>}
                   <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Details</span></th>
@@ -664,7 +740,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                       )}
                       <td className="px-3 py-2 text-right">
                         {s.state !== "unused-spare" && (
-                          <button type="button" onClick={() => openPanel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
+                          <button type="button" onClick={() => openPanel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock case" : "case"} ${s.disputeId}` : ""}`}>
                             Open
                           </button>
                         )}

@@ -8,9 +8,9 @@ Bellwether
 
 ## Short description (100 characters max)
 
-Kleros judges a random sample of an AI agent's sales; every buyer gets refunded the share found bad.
+Kleros judges a few random sales of an agent; each buyer gets back the share ruled not as promised.
 
-(100 characters. Shorter alternative, 92: "Kleros judges a random few of an agent's sales; every buyer is refunded the share ruled bad.")
+(99 characters. The rest of the site and README say "not as promised", not "bad": the court rules on the seller's promise.)
 
 ## Long description
 
@@ -56,7 +56,7 @@ Everything is live on testnets (as of 3 Dec 2026):
 
 ## Partner prize: ENS (draft)
 
-**How we used ENS.** ENS is half the product: the court measures and ENS remembers. Each seller agent is a subname of `bellwether.eth` on Sepolia ENSv2. Its `eth.bellwether.*` text records carry the court-measured harm rate, the Wilson 95% interval, cases, epochs, sales covered, USDC refunded, the last Kleros case and the Arbitrum transaction each write mirrors. Its address record (ENSIP-11, coin type 2147905262) is the vault buyers must pay, and its ENSIP-31 payment preference names the USDC it accepts. The records are written only by `BellwetherENSWriter`, which holds key-scoped Enhanced Access Control roles on a per-seller PermissionedResolver; the seller holds no registry roles on its own name, so it cannot scrub, repoint or delete its record. The buyer guard (`guardedFetch`) reads the name live before paying and refuses on a high harm rate, a payee mismatch, a name not served by the registered resolver, or an unreadable record; the class buyers in this demo are stock x402 clients and do not run it (61 class C wallets paid Sage while its record was above 0.20), so the guard is shown by a read-only rehearsal and on the dashboard. The dashboard reads each listed seller name's records live; the list of names is baked in at build. The ENSIP-26 endpoint record is a placeholder (`http://127.0.0.1:4021`): the seller runs on the operator's machine. Live: https://sepolia.app.ens.domains/sage.bellwether.eth
+**How we used ENS.** ENS is half the product: the court measures and ENS remembers. Each seller agent is a subname of `bellwether.eth` on Sepolia ENSv2. Its `eth.bellwether.*` text records carry the court-measured harm rate, the Wilson 95% interval, cases, epochs, sales covered, USDC refunded, the last Kleros case and the Arbitrum transaction each write mirrors. Its address record (ENSIP-11, coin type 2147905262) is the vault buyers must pay, and its ENSIP-31 payment preference names the USDC it accepts. The records are written only by `BellwetherENSWriter`, which holds key-scoped Enhanced Access Control roles on a per-seller PermissionedResolver; the seller holds no registry roles on its own name, so it cannot scrub, repoint or delete its record. The buyer guard (`guardedFetch`) reads the name live before paying and refuses on a high harm rate, a payee mismatch, a name not served by the registered resolver, or an unreadable record; the class buyers in this demo are stock x402 clients and do not run it (61 class C wallets paid Sage while its record was above 0.20), so the guard is shown by a read-only rehearsal and on the dashboard. The dashboard reads each listed seller name's records live; the list of names is baked in at build. The ENSIP-26 endpoint record is a placeholder (`http://127.0.0.1:4021`): the seller runs on the operator's machine. Live, read through the Universal Resolver on the dashboard: https://weiwei-ooi.github.io/bellwether/seller/sage.bellwether.eth/ (also in the ENS app: https://sepolia.app.ens.domains/sage.bellwether.eth)
 
 **Feedback for ENS** (draft, Wei Wei to edit; drawn from docs/planning/research/ens-v2.md, docs/security/ens-review.md and comments in packages/ens):
 
@@ -77,7 +77,7 @@ Everything is live on testnets (as of 3 Dec 2026):
 - **Quoter and StateView.** The buyer kit prices each order with the v4 Quoter and refuses a quote more than 5% worse than Chainlink; `minOut` is the quote minus 1%. The dashboard reads the pool's live price and liquidity from StateView in the browser.
 - **Live run (4 Dec 2026, about 02:05 UTC).** Class C's refunds (vault A epoch 1, cases 235-239) were converted after the vault had paid them in USDC: 10 converted to ETH (5 buyer wallets and the watchdog's 5, the watchdog's preference read from the ENSIP-31 `payment-preference` record on `watchdog.bellwether.eth`), and 1 order sent with an unreachable `minOut` to show the fallback (`PriceLimitAlreadyExceeded`; the buyer kept its 0.016 USDC). Each buyer went from 0.016 USDC to about 0.00001 ETH and paid no gas. Effective prices were 11.4 to 55.7 bps worse than Chainlink at the same block; each 0.016 USDC swap moves this thin pool by about 5 bps. The Quoter matched the executed output exactly for the first two orders.
 - **Where to look.** Code pointers with line numbers: README § Uniswap (https://github.com/weiwei-ooi/bellwether#uniswap). Every tx, balance and cost: docs/uniswap-demo.md. Security review (6 findings fixed): docs/security/uniswap-review.md. Converter: https://sepolia.arbiscan.io/address/0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3.
-- **Limits, honestly.** Conversion is opt-in and happens after the refund, not inside `distribute`. At demo scale a conversion costs the relayer about as much gas as the ETH it delivers; one aggregated swap per epoch is the fix and is not built. Nobody arbitrages a testnet pool, so its price is what we seeded, and we show it next to Chainlink. The converting buyers are operator-held wallets whose orders were signed by a script with each buyer's own key.
+- **Limits, honestly.** Conversion is opt-in and happens after the refund, not inside `distribute`. At demo scale the gas a conversion costs the relayer is a large share of the ETH it delivers (about 70% for one order on its own, about 36% each when nine orders shared one transaction); one aggregated swap per epoch is the fix and is not built. Nobody arbitrages a testnet pool, so its price is what we seeded, and we show it next to Chainlink. The converting buyers are operator-held wallets whose orders were signed by a script with each buyer's own key.
 
 **Feedback for Uniswap:** FEEDBACK.md in the repo. [Wei Wei: submit the Uniswap developer feedback form and paste its link at FEEDBACK.md line 5 and here.]
 
@@ -94,7 +94,7 @@ Everything is live on testnets (as of 3 Dec 2026):
 - Dashboard: https://weiwei-ooi.github.io/bellwether/
 - Vault A: https://sepolia.arbiscan.io/address/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179
 - A Kleros case: https://v2-testnet.kleros.builders/#/cases/235/overview
-- ENS: https://sepolia.app.ens.domains/sage.bellwether.eth
+- ENS: https://weiwei-ooi.github.io/bellwether/seller/sage.bellwether.eth/ (the record read live on the dashboard; ENS app: https://sepolia.app.ens.domains/sage.bellwether.eth)
 
 ## Video script outline (about 3 minutes 15 seconds)
 

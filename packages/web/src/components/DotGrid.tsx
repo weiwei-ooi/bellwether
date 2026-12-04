@@ -70,7 +70,7 @@ export function compactColumns(n: number, width: number | null): number | null {
 }
 
 export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header, court = "kleros", conversions = NO_CONV }: Props) {
-  const caseNoun = court === "ffwd" ? "mock dispute" : court === "external" ? "dispute (external arbitrator)" : "Kleros case";
+  const caseNoun = court === "ffwd" ? "mock case (not Kleros)" : court === "external" ? "dispute (external arbitrator)" : "Kleros case";
   const bySale = useMemo(() => {
     const m = new Map<number, SampledSale>();
     // A sale drawn into a slot that was never filed (unused spare) is not marked.
@@ -346,8 +346,8 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
           </>
         ) : (
           <>
-            <span className="[@media(hover:none)]:hidden">Hover a dot for its sale.</span>
-            <span className="hidden [@media(hover:none)]:inline">Tap a dot to see its sale on Arbiscan.</span>
+            <span className="[@media(hover:none)]:hidden">Hover a dot for its sale. Clicking a round dot opens its payment record on Arbiscan (a public blockchain explorer) in a new tab.</span>
+            <span className="hidden [@media(hover:none)]:inline">Tapping a round dot opens its payment record on Arbiscan (a public blockchain explorer) in a new tab.</span>
             {` Squares are the sampled sales: open one, or a case above, for the ${caseNoun}.`}
           </>
         )}

@@ -23,8 +23,8 @@ deployment, x402 auth-capture patch, collect-only custom operator), Coinbase (co
 Start only when **all** of these hold:
 
 1. **Class D is done:** vault A epoch 3's rulings are executed (epoch 3 is class D's epoch after its harden step 3b'; epoch 2 is then already Settled with no sales, so it does not count; if 3b' was not run, read epoch 2 instead), the payout is distributed and released, and the class D keeper is idle. Class D's publish step (its runbook, section 6) may still be going on, because it uses other keys.
-2. **Outside class D's window,** Sat 5 Dec 12:00-15:30 UTC. Every sending command of `scripts/live.ts` refuses inside it, as a guard.
-3. **Wei Wei's explicit go for this live run.** The sending commands refuse without `ESCROW_LIVE=go`.
+2. **Outside class D's window,** Sat 5 Dec 12:00-15:30 UTC. As a guard, every sending command of `scripts/live.ts`, and `scripts/deploy.ts --live`, refuses inside it. `src/serve.ts` and `src/keeper.ts` have no such guard. They only work once the live deploy exists, so never start them before this go/no-go has passed.
+3. **Wei Wei's explicit go for this live run.** `scripts/live.ts` (sending commands) and `scripts/deploy.ts` refuse without `ESCROW_LIVE=go`. `src/serve.ts` and `src/keeper.ts` do not check it. They are covered because they need the live deployment, and only a deploy with the go can create it.
 4. **The fork gate (step 4.1) is green** on a fresh fork of the current block.
 5. **There is time:** the run takes about 4 h from the first sale (section 3). The latest start is **Sun 6 Dec 10:00 UTC**, which leaves 3 h of slack before the 17:00 deadline.
 
@@ -98,9 +98,10 @@ Shared environment for every real-network step, in every shell:
 
 ```sh
 cd /home/user/bellwether/packages/escrow
-export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry: `anvil` (step 4.1) is not on the default PATH
+export PATH=$HOME/.foundry/bin:/tmp/claude-0/foundry-bin:$PATH   # Foundry: `anvil` (step 4.1) is not on the default PATH; ~/.foundry/bin is where class-d-runbook 3-tools reinstalls it
 export NODE_USE_ENV_PROXY=1
 unset ESCROW_STATE_DIR ESCROW_SELLER_DATA_DIR ESCROW_FORK_RPC_URL FORK_RPC_URL ESCROW_FORK_REAL_KEYS ARB_SEPOLIA_RPC_URL
+command -v anvil >/dev/null || echo "anvil not found: reinstall Foundry as in docs/class-d-runbook.md section 3-tools"
 ```
 
 A leftover fork RPC or state dir would point a "live" command at a fork, or at the wrong state.
@@ -108,7 +109,7 @@ A leftover fork RPC or state dir would point a "live" command at a fork, or at t
 ### 4.1 Fork gate (sends nothing real, about 1 min)
 
 ```sh
-ANVIL=/tmp/claude-0/foundry-bin/anvil bash scripts/e2e-fork.sh       # must end with "all checks passed"
+bash scripts/e2e-fork.sh       # uses `anvil` from PATH; must end with "all checks passed"
 ```
 
 Optional: refresh the cost estimate against today's L1 price. It needs a fork that stays up:
@@ -130,6 +131,7 @@ Check each of these:
 - `class D window: not now`.
 - Every contract shows `code`.
 - The VRF sub owner shows `(DEPLOYER)`.
+- The same VRF sub line shows `native` of at least 0.001 ETH (Fri 4 Dec: 0.005858) and `consumers 1`: only vault A, after class D's harden step (4 if that step was not run). If the balance is lower, stop and ask Wei Wei: this run's random draw would never arrive. If consumers is higher, smoke, B or ffwd were added back: tell Wei Wei before going on. Re-run this preflight at about 17:50, just before the holdback ends, and check the balance again; by then the escrow vault is a consumer too (step 4.5), so expect `consumers 2` (one more than at the first preflight).
 - `deployment: none yet`. If a live deployment already exists, stop and ask; do not deploy a second one by accident.
 - `deployment: PARTIAL` (audit round 2) means an earlier deploy stopped half way: its contracts are on chain and its journal is in `state/`. Do not deploy again. Finish it with `deploy.ts --live --resume` (step 4.4).
 - The fund plan comes to 0.0075 ETH and 9 × 0.02 USDC.
@@ -247,7 +249,7 @@ This returns 0.00081 ETH if no case was refused, and nothing otherwise.
 
 | symptom | action |
 |---|---|
-| A sending command prints `refused` | Expected without `ESCROW_LIVE=go`, or inside class D's window. Nothing was sent |
+| A `live.ts` or `deploy.ts` command prints `refused` | Expected without `ESCROW_LIVE=go`, or inside class D's window. Nothing was sent |
 | `deploy` says the deployment file exists | A live escrow vault already exists. Do not pass `--again` without Wei Wei; continue from 4.5 |
 | `deploy` says a journal exists, or preflight says `PARTIAL` | A deploy stopped half way. Fix the cause, then `deploy.ts --live --resume` (same vault, no second rail) |
 | The keeper holds with `not in the seller store` | A vault sale has no store record (outsider or lost record). See 4.8: stop and ask Wei Wei; `--allow-foreign` only with the epoch marked contaminated |
@@ -279,6 +281,12 @@ Only when the report passes and every dispute has its ruling. Until then, no `mo
 
    The report carries the same credit line.
 5. **Leave the escrow r̂ out of the ENS records, the showcase and the dashboard.** The spec, §12, keeps it separate on purpose.
+6. **Commit and push.** Commit the edits from items 2-4 (`docs/submission.md`, `README.md`, `docs/live-demo.md`, `docs/CREDITS.md`), then push everything to GitHub, which is what judges read:
+   ```sh
+   git push origin main
+   git log origin/main -1 --oneline   # must show the commit just made
+   ```
+   If the push is rejected (for example, class D pushed first), stop and ask Wei Wei; never force-push.
 
 ## 7. Fork rehearsal, Fri 4 Dec 08:50-09:25 UTC
 

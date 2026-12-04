@@ -1,7 +1,8 @@
 "use client";
 // Paste an address, no wallet: sums the Refund events paid to it across every Bellwether vault.
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { getAddress, isAddress, type Address } from "viem";
 import { buyerReport, demoBuyers, epochState, type BuyerReport } from "@/lib/chain";
 import { AGENTS, FFWD, epochHref, knownVault, sellerHref, vaultLabel } from "@/lib/config";
@@ -11,12 +12,13 @@ import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, convKey, formatEth } from "@/lib/uniswap";
 import { ErrorBox, LoadingBlock, TxLink, useAsync } from "./ui";
 import { ConversionLine } from "./Uniswap";
+import { scriptFiledClaim } from "./SellerView";
 
 /** The error for a lookup input that is not an address. An ENS name gets a hint: this page takes 0x addresses only. */
 export function lookupError(v: string): string {
   return /\.eth$/i.test(v.trim())
     ? "This lookup takes a 0x buyer address, not an ENS name. Paste the address. A seller's ENS name has its own page under Sellers."
-    : "That is not an address: 0x followed by 40 hex characters.";
+    : "That is not a buyer address: those are 0x followed by 40 characters (digits 0-9 and letters a-f).";
 }
 
 /** The wallet of an agent name this site lists (watchdog.bellwether.eth), so typing that name looks it up; null otherwise.
@@ -70,20 +72,27 @@ export function BuyerLookup() {
   const [addr, setAddr] = useState<Address | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const demo = useAsync(() => demoBuyers(), []);
+  // The ?address= in the URL. It follows the nav link and browser Back/Forward: the page stays mounted when only it changes.
+  const q = useSearchParams().get("address")?.trim() || null;
+  // The ?address= value lookup() just wrote itself (null = removed), so that change is not handled a second time.
+  const wrote = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    try {
+    const own = q === wrote.current;
+    wrote.current = undefined;
+    if (own) return;
+    if (q) {
       // Any ?address= goes through the same check as typed input: any letter case is accepted, anything else gets the error message.
-      const q = new URLSearchParams(window.location.search).get("address")?.trim();
-      if (q) {
-        setInput(q);
-        lookup(q);
-      }
-    } catch {
-      /* ignore */
+      setInput(q);
+      lookup(q);
+    } else {
+      // No address in the URL (e.g. the nav link): show the empty form, not the previous result.
+      setInput("");
+      setAddr(null);
+      setErr(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [q]);
 
   function lookup(raw: string) {
     // The one non-seller name this site shows (the watchdog) is looked up by its known wallet.
@@ -92,6 +101,7 @@ export function BuyerLookup() {
       setErr(lookupError(v));
       // Clear the previous result and its ?address= so it is not read as the answer for what was just typed.
       setAddr(null);
+      wrote.current = null;
       try {
         const u = new URL(window.location.href);
         u.searchParams.delete("address");
@@ -104,6 +114,7 @@ export function BuyerLookup() {
     setErr(null);
     const a = getAddress(v);
     setAddr(a);
+    wrote.current = a;
     try {
       const u = new URL(window.location.href);
       u.searchParams.set("address", a);
@@ -126,8 +137,11 @@ export function BuyerLookup() {
   return (
     <div className="max-w-3xl">
       <h1 className="font-serif text-3xl sm:text-4xl">Were you refunded?</h1>
-      <p className="mt-2 text-muted">Paste a buyer address. No wallet connection: this only reads the Kleros-court vaults&rsquo; public Refund events (the fast-forward demo vault is not
-        counted).</p>
+      <p className="mt-2 text-muted">
+        A buyer address is the account number of a buyer agent (an AI program that pays for answers): 0x followed by 40 characters. The buyers here are test
+        wallets run by our scripts, not people, so you will not have one: use one of the example buyers under the box. No wallet connection: this only reads
+        the Kleros-court vaults&rsquo; public Refund events (the fast-forward vault is not counted).
+      </p>
       <form onSubmit={submit} className="mt-6" noValidate>
         <label htmlFor={`${id}-a`} className="block text-sm font-medium">
           Buyer address
@@ -208,6 +222,8 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
   const classes = new Set(r.refunds.map((x) => `${x.vault}:${x.epoch}`));
   const claimed = new Set(r.claims.map((c) => `${c.vault}:${c.epoch}`));
   const complainedInRefunded = [...classes].filter((c) => claimed.has(c)).length;
+  // Vault A epoch 0's claim came from the watchdog's wallet but was opened by an ops script (same note as the epoch and seller pages).
+  const scriptFiled = r.claims.filter((c) => classes.has(`${c.vault}:${c.epoch}`) && scriptFiledClaim(c.vault, c.epoch));
   const owed = r.refunds.filter(isOwedRefund);
   // Refunds this buyer later took in ETH via Uniswap v4 (a failed read only hides the lines).
   const cv = useAsync(
@@ -230,28 +246,41 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
                 of the <span className="tnum">{formatUsdc(paidRefunded)}</span> you paid for those sales ({pctOf(total, paidRefunded)})
               </>
             ) : null}
-            , from {classes.size} refund class{classes.size === 1 ? "" : "es"}.
+            , from {classes.size} epoch{classes.size === 1 ? "" : "s"}.
           </p>
           {complainedInRefunded === 0 ? (
             <p className="mt-1 font-serif text-2xl text-refund-ink">You never complained.</p>
           ) : (
-            <p className="mt-1 font-serif text-xl">You opened the claim in {complainedInRefunded} of them.</p>
+            <>
+              <p className="mt-1 font-serif text-xl">You opened the claim in {complainedInRefunded} of them.</p>
+              {scriptFiled.map((c) => (
+                <p key={`${c.vault}-${c.epoch}`} className="mt-1 text-sm text-muted">
+                  The{" "}
+                  <Link href={epochHref(c.vault, c.epoch)} className="link">
+                    {vaultLabel(knownVault(c.vault)?.key)} epoch {c.epoch}
+                  </Link>{" "}
+                  claim was sent from this wallet by a Bellwether ops script, not by the watchdog agent that normally uses it.
+                </p>
+              ))}
+            </>
           )}
           <p className="mt-2 text-sm text-muted">
-            A refund class is everyone who bought from one seller in one epoch (one batch of sales). One court ruling covers the whole class, so every buyer in
-            it gets the same share of their payment back.
+            An epoch is one seller&rsquo;s batch of sales. One court ruling covers every buyer in it, so each gets the same share of their payment back.
           </p>
         </>
       ) : r.purchases.length ? (
         <>
-          <p className="font-serif text-2xl">No refund for this address so far.</p>
-          <p className="mt-1 text-sm text-muted">Below: each epoch (batch of sales) it bought in, and what happened to it.</p>
+          <p className="font-serif text-2xl">No refund has been paid to this address.</p>
+          <p className="mt-1 text-sm text-muted">
+            Below: each epoch (batch of sales) it bought in, and what happened to it. An epoch the court has ruled on, or that closed with no court case, is
+            final. One that is still open, waiting or in court can still end in a refund.
+          </p>
         </>
       ) : (
         <>
           <p className="font-serif text-2xl">This address has not bought from a Kleros-court Bellwether vault.</p>
           <p className="mt-1 text-sm text-muted">
-            The fast-forward demo vault (a mock arbitrator, not Kleros) is left out of this lookup.{" "}
+            The fast-forward vault (a stand-in judge, not Kleros) is left out of this lookup.{" "}
             {ffwdRefundedEpochs().length > 0 ? (
               <>
                 Its refunds are listed on its epoch page{ffwdRefundedEpochs().length === 1 ? "" : "s"}:{" "}
@@ -259,7 +288,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
                   <span key={`${x.address}-${x.n}`}>
                     {i > 0 && ", "}
                     <Link href={epochHref(x.address, x.n)} className="link">
-                      demo epoch {x.n}
+                      fast-forward epoch {x.n}
                     </Link>
                   </span>
                 ))}

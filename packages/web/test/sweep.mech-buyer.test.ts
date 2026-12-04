@@ -33,6 +33,6 @@ describe("buyer lookup input errors (sweep #40)", () => {
     expect(lookupError(" Sage.Bellwether.ETH ")).toMatch(/not an ENS name/);
   });
   it("keeps the plain error for other input", () => {
-    expect(lookupError("0x123")).toBe("That is not an address: 0x followed by 40 hex characters.");
+    expect(lookupError("0x123")).toBe("That is not a buyer address: those are 0x followed by 40 characters (digits 0-9 and letters a-f).");
   });
 });

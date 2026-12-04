@@ -21,8 +21,8 @@ const Ext = ({ href, children }: { href: string; children: React.ReactNode }) =>
   </a>
 );
 
-/** A worked example of the mechanism in four panels (an illustration, not data: the live epochs are on the
- *  classes pages). Drawn with the same tokens as the dot grid. */
+/** The real epoch in "Follow the money" (vault A, epoch 1: 4 of 5 not as promised, 80% back) in four panels. The dots
+ *  are a picture, not a count; the live numbers are on the epoch page. Drawn with the same tokens as the dot grid. */
 function Strip() {
   const cols = 10;
   const rows = 5;
@@ -36,7 +36,7 @@ function Strip() {
         <circle key={i} cx={cx} cy={cy} r={4.5} fill="none" stroke="rgb(var(--dot))" strokeWidth={1.6} />
       );
     });
-  const squares = [true, false, false, true, false].map((liable, i) => {
+  const squares = [true, true, true, true, false].map((liable, i) => {
     const x = 6 + i * 27;
     return (
       <g key={i}>
@@ -67,10 +67,10 @@ function Strip() {
         </li>
         <li className={panel}>
           <p className="tnum flex aspect-[142/72] items-center justify-center font-serif text-3xl">
-            r̂ = <span className="mx-1 text-liable-ink">2</span>/5
+            r̂ = <span className="mx-1 text-liable-ink">4</span>/5
           </p>
           <p className="mt-2 text-sm">
-            <span className="tnum text-muted">3</span> The share judged not as promised
+            <span className="tnum text-muted">3</span> The harm rate: the share judged not as promised
           </p>
         </li>
         <li className={panel}>
@@ -78,13 +78,13 @@ function Strip() {
             {dots(true)}
           </svg>
           <p className="mt-2 text-sm">
-            <span className="tnum text-muted">4</span> <span className="text-refund-ink">Every</span> buyer gets 40% back
+            <span className="tnum text-muted">4</span> <span className="text-refund-ink">Every</span> buyer gets 80% back
           </p>
         </li>
       </ol>
       <figcaption className="mt-2 text-sm text-muted">
-        A worked example: 2 of 5 judged not as promised, so every buyer gets 40% of what they paid back, from the holdback. The live numbers are on each epoch&rsquo;s
-        page; <Link href="/" className="link">see the classes</Link>.
+        In short, the real epoch below: 4 of the 5 judged sales were ruled not as promised, so every buyer got 80% of what they paid back, from the held money.
+        The live numbers are on each epoch&rsquo;s page; <Link href="/#cls-h" className="link">see the results</Link>.
       </figcaption>
     </figure>
   );
@@ -138,7 +138,11 @@ function FollowTheMoney() {
         </li>
       </ol>
       <p className="mt-3 text-xs text-muted">
-        At this test scale the court fees (about 6.5 USD) cost more than the refunds; see{" "}
+        At this test scale the court fees (0.00405 ETH, roughly 6 USD; the{" "}
+        <a href="#why-k" className="link">
+          break-even card
+        </a>{" "}
+        below shows today&rsquo;s dollar cost) cost more than the 1.04 USDC refunded; see{" "}
         <a href="#limits" className="link">
           Honest limits
         </a>
@@ -160,10 +164,19 @@ export default function Page() {
       </p>
       <Strip />
       <FollowTheMoney />
+      <p className="mt-8 text-sm text-muted">
+        That is the whole idea. The sections below are the technical detail behind it, for readers who want the exact rules: how sales are drawn and judged,
+        what the court costs, how the refund is worked out, how the ENS record and the ETH swap work, and the known limits of this test build. If you read one
+        more section, make it{" "}
+        <a href="#limits" className="link">
+          Honest limits
+        </a>
+        .
+      </p>
 
       <H id="sampling">Sampling</H>
       <p className="mt-2">
-        Sales are paid over x402 into the seller&rsquo;s vault and grouped into epochs. Everyone who bought in one epoch forms a class, and a ruling refunds the whole class at once. When an epoch closes its money is held back. If a buyer opens a claim (posting
+        Sales are paid over x402 into the seller&rsquo;s vault and grouped into epochs (batches of sales), and one ruling refunds every buyer in the epoch at once. When an epoch closes its money is held back. If a buyer opens a claim (posting
         the court fees), or the audit lottery picks the epoch, Chainlink VRF draws <em>k</em> sales plus a few spares after the epoch is closed, so nobody can
         choose which sales are judged. The seller must disclose the signed response for each drawn sale; an undisclosed sale goes to court with no Case file, and the policy tells jurors to rule it not as promised.
       </p>
@@ -177,12 +190,12 @@ export default function Page() {
         promised).
       </p>
 
-      <H id="why-k">Why k disputes, not every sale</H>
+      <H id="why-k">Why judge only a few sales, not every sale</H>
       <p className="mt-2">
-        A dispute in testnet court 8 costs 0.00081 ETH for three juror seats (read live in the card below; in this demo one testnet AI juror held all three, see{" "}
+        A case in testnet court 8 costs 0.00081 ETH for three juror seats (read live in the card below; in this demo one testnet AI juror held all three, see{" "}
         <a href="#limits" className="link">Honest limits</a>), many times the price of a $0.02 sale. Judging every sale
         would cost more than the sales.
-        Judging five, chosen at random, gives an unbiased estimate of the share the court would find bad across all of them: r̂ = cases judged not as promised ÷ cases ruled. That share is
+        Judging five, chosen at random, gives an unbiased estimate of the share the court would rule not as promised across all of them: r̂ = cases judged not as promised ÷ cases ruled. That share is
         the <strong>court-measured harm rate</strong>, and each buyer is refunded r̂ × what they paid (multiply first, round down), pushed from the holdback.
       </p>
       <p className="mt-2">
@@ -210,16 +223,16 @@ export default function Page() {
           <thead className="border-b border-line text-xs uppercase tracking-[0.08em] text-muted">
             <tr>
               <th scope="col" className="py-2 pr-4 font-medium">Not as promised, of 5</th>
-              <th scope="col" className="py-2 pr-4 font-medium">r̂</th>
+              <th scope="col" className="py-2 pr-4 font-medium">Harm rate</th>
               <th scope="col" className="py-2 font-medium">Wilson 95%</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.liable} className={`border-b border-line ${r.liable === 2 ? "bg-refund-soft" : ""}`}>
+              <tr key={r.liable} className={`border-b border-line ${r.liable === 4 ? "bg-refund-soft" : ""}`}>
                 <td className="py-1.5 pr-4">
                   {r.liable}
-                  {r.liable === 2 && <span className="ml-2 text-xs text-muted">the example above</span>}
+                  {r.liable === 4 && <span className="ml-2 text-xs text-muted">the real epoch above</span>}
                 </td>
                 <td className="py-1.5 pr-4">{r.rateText}</td>
                 <td className="py-1.5">{r.ciText.replace("-", " – ")}</td>
@@ -233,10 +246,13 @@ export default function Page() {
       <H id="holdback">Holdback</H>
       <p className="mt-2">
         The vault holds each epoch&rsquo;s revenue. If nobody claims and the audit lottery does not pick the epoch, the money is held until the holdback ends
-        (the window in which a buyer can still claim). If the epoch goes to court, it is held until the court has ruled and the refunds are paid out, which can
+        (the window in which a buyer can still claim) and the random draw that runs the lottery has come back. If the epoch goes to court, it is held until the court has ruled and the refunds are paid out, which can
         be before the holdback would have ended. Only then is the remainder released to the seller. The seller cannot touch the money a refund would come
-        from. Closing an epoch on schedule, drawing the sample, filing the cases, paying the refunds and releasing the rest are steps anyone can trigger, so
-        none of them waits on the operator. The seller&rsquo;s own steps (publishing a fingerprint of its answers, handing over each judged answer, closing an
+        from. Closing an epoch on schedule, drawing the sample, filing the cases, paying the refunds and releasing the rest are steps anyone can trigger, but two
+        kinds of them still rely on the operator&rsquo;s money: the random draw is paid from the operator&rsquo;s Chainlink VRF account, and court fees for audited
+        epochs (and for replacing a case the court refused) come from the fee pool the operator tops up; a buyer&rsquo;s claim pays its own fees through its
+        bond. If that money stops, nothing stays locked: if no draw arrives within 7 days after the holdback ends, or the court cases are not finished within
+        30 days of the draw, anyone can trigger a full refund to the buyers. The seller&rsquo;s own steps (publishing a fingerprint of its answers, handing over each judged answer, closing an
         epoch early) need the seller&rsquo;s key, and in this demo the operator&rsquo;s keeper (the program that runs each step automatically) holds that key.
       </p>
 
@@ -250,11 +266,11 @@ export default function Page() {
         </p>
         <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="font-serif italic">c</dt>
-          <dd className="text-muted">what the seller saves per bad sale</dd>
+          <dd className="text-muted">what the seller saves on each sale it cheats on</dd>
           <dt className="font-serif italic">P</dt>
-          <dd className="text-muted">the price it loses back on a bad sale once its epoch reaches court</dd>
+          <dd className="text-muted">the price it loses back on such a sale once its epoch reaches court</dd>
           <dt className="font-serif italic">q</dt>
-          <dd className="text-muted">the chance a bad sale ends up in a judged epoch</dd>
+          <dd className="text-muted">the chance such a sale ends up in a judged epoch</dd>
         </dl>
       </div>
       <p className="mt-4">
@@ -314,27 +330,28 @@ export default function Page() {
           satisfied.
         </li>
         <li>
-          <strong>Scaled down.</strong> The demo classes cost more in court fees than they refund. At these fees an epoch needs thousands of sales to pay for its
+          <strong>Scaled down.</strong> The demo epochs cost more in court fees than they refund. At these fees an epoch needs thousands of sales to pay for its
           own audit.
         </li>
         <li>
           <strong>Converted after, not paid in.</strong> Taking a refund in ETH is a second, opt-in step after the vault paid it in USDC;{" "}
-          <code className="font-mono text-sm">distribute</code> itself never swaps. At demo scale a conversion costs the relayer about as much gas as the ETH it
-          delivers, and the converting wallets&rsquo; orders were signed by a script.
+          <code className="font-mono text-sm">distribute</code> itself never swaps. At demo scale the gas a conversion costs the relayer is a large share of the
+          ETH it delivers (about 70% for one order on its own, about 36% each when nine orders shared one transaction), and the converting wallets&rsquo; orders
+          were signed by a script.
         </li>
         <li>
           <strong>Testnet.</strong> Everything here runs on Arbitrum Sepolia, the Kleros v2 testnet court and Sepolia ENS, with test USDC.
         </li>
-        <li>
-          <strong>One testnet juror.</strong> Every vote in cases 226 to 239 was cast by a single AI juror account on the Kleros v2 testnet (
+        <li id="one-juror" className="scroll-mt-4">
+          <strong>One testnet juror.</strong> Every vote in cases 226 to 239 (our 3 and 4 Dec runs) was cast by a single AI juror account on the Kleros v2 testnet (
           <a className="link font-mono" href="https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" target="_blank" rel="noopener noreferrer">
             0x2453…d8C6<span className="sr-only"> (opens in a new tab)</span>
           </a>
           ), holding all three seats. It is a generic bot that rules on every court-8 testnet case, run by a Kleros contributor, not by the Bellwether team; we
           coordinated with its operator only on testnet funds and on keeping it online during our runs. Our planted labels (our answer key: which answers the
           demo seller was set to get wrong on purpose) were never in the case files it ruled on, though for cases 227 to 234 they were in our public repo by
-          mistake 20 to 32 minutes before it voted (security review item N2-M5). So &ldquo;agreed with the
-          planted label 14/14&rdquo; shows the pipeline ran end to end, not how accurate a court is. A mainnet Kleros court for agent commerce would draw its
+          mistake 20 to 32 minutes before it voted (security review item N2-M5). So a ruling that matches a planted
+          label shows the pipeline ran end to end, not how accurate a court is. A mainnet Kleros court for agent commerce would draw its
           jurors from those who stake PNK in it; nothing here ran on mainnet.
         </li>
       </ul>
@@ -346,7 +363,7 @@ export default function Page() {
           <code className="font-mono text-sm">COURT_TIMEOUT</code>, a fixed constant), anyone can call <code className="font-mono text-sm">expire()</code>, which
           counts the whole epoch as not as promised and refunds every buyer in full. A ruling that arrives later, for example after funded appeals, changes nothing. This fails
           safe for buyers, but it can override a Kleros ruling that is still moving. v1: derive the timeout from the court&rsquo;s periods, and never expire an
-          epoch while one of its disputes is still in appeal.
+          epoch while one of its cases is still in appeal.
         </li>
         <li>
           <strong>Ruling 0 has more than one cause.</strong> Kleros returns 0 (&ldquo;refused to arbitrate&rdquo;) when jurors refuse, but also for a tie and
@@ -366,7 +383,7 @@ export default function Page() {
         </li>
       </ul>
       <p className="mt-4 text-sm text-muted">
-        The fast-forward demo (a mock arbitrator with an AI juror, used to rehearse) is not Kleros. It is shown on its own, labelled, and never counted in any number above or on ENS.
+        The fast-forward vault (its judge is a stand-in contract, ruled by a Claude bot we run) is not Kleros. It is shown on its own, labelled, and never counted in any number above or on ENS.
       </p>
 
       <H id="credits">Credits</H>
@@ -388,8 +405,8 @@ export default function Page() {
         </li>
       </ul>
       <p className="mt-6">
-        <Link href="/" className="link">
-          See the classes
+        <Link href="/#cls-h" className="link">
+          See the results
         </Link>
       </p>
     </article>

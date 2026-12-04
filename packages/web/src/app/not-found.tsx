@@ -24,12 +24,12 @@ export default function NotFound() {
         </p>
       )}
       <p className="mt-3 text-sm text-muted">
-        Epochs opened after the build are read live at <code className="break-all font-mono">{BASE_PATH}/epoch/?vault=0x…&amp;n=N</code>, and any
-        seller name at <code className="break-all font-mono">{BASE_PATH}/seller/?name=…</code>.
+        Epochs opened after the build are read live at <code className="break-words font-mono">{BASE_PATH}/epoch/?vault=0x…&amp;n=N</code>, and any
+        seller name at <code className="break-words font-mono">{BASE_PATH}/seller/?name=…</code>.
       </p>
       <p className="mt-4">
-        <Link href="/" className="link">
-          Back to the classes
+        <Link href="/#cls-h" className="link">
+          Back to the results
         </Link>
       </p>
     </div>

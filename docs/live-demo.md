@@ -65,7 +65,7 @@ Keep each answer to two or three sentences. Each one below matches the code as o
 There is no levy in v0. When the audit lottery sends an epoch to court, the court fees come from ETH the operator tops up into the vault's fee pool. A per-sale levy, converted to ETH through the same Uniswap converter, is the obvious v1 design, but it is not built.
 
 **"Does the claimant get its bond back?"**
-No. The claim bond is `min(k, n) × arbitrationCost` (5 × 0.00081 = 0.00405 ETH for class C) and it pays for the disputes. It is not returned even when the claim is upheld. Loser pays, with the bond reimbursed from the held-back revenue when r̂ > 0, is the v1 fix. At demo scale the bond (about 6.5 USD) is far more than the watchdog got back on its own five purchases (0.08 USDC).
+No. The claim bond is `min(k, n) × arbitrationCost` (5 × 0.00081 = 0.00405 ETH for class C) and it pays for the disputes. It is not returned even when the claim is upheld. Loser pays, with the bond reimbursed from the held-back revenue when r̂ > 0, is the v1 fix. At demo scale the bond (about 6.5 USD at 1,600 USD/ETH) is far more than the watchdog got back on its own five purchases (0.08 USDC).
 
 **"Who gets refunded: only the complainers, or only sales before the claim?"**
 Every sale in the epoch, at `amount × liable / decided`. A claim can be opened only after the epoch has closed and before the sample is drawn, so there are no sales after it. In class C that was all 65 sales, the claimant's five included.
@@ -99,3 +99,6 @@ No. The seller must commit a Merkle root of every response within 10 minutes of 
 
 **"Is the ENS record trustworthy if your operator writes it?"**
 Partly. The writer contract computes the rate on chain from counters that can only go up, so a stolen keeper key cannot lower a counter. It can still lower the rate by raising the case count (6 of 10 to 6 of 6000 is 0.01), and the keeper machine also holds the writer owner's key, which can move the payee. So the record is trusted to mirror the vaults: each write cites the Arbitrum transaction it mirrors, and the dashboard recomputes the rate, interval, epochs and sales from the vault and says when they differ.
+
+**"Can you convert a refund to ETH live, right now?"**
+Not on stage. Nobody arbitrages our test pool, so its price stays where our last conversion left it while ETH moves. On 4 Dec it was about 7% above Chainlink, and our buyer kit refuses any order more than 5% worse than Chainlink. Show the ten past conversions on the class C epoch page instead (11 to 56 basis points from Chainlink at the time). The /mechanism page shows the current gap and says so.

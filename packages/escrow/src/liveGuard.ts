@@ -1,4 +1,4 @@
-// Guard for every real-network send made by scripts/live.ts (docs/escrow-runbook.md): Wei Wei's go (ESCROW_LIVE=go,
+// Guard for every real-network send made by scripts/live.ts and scripts/deploy.ts (docs/escrow-runbook.md): Wei Wei's go (ESCROW_LIVE=go,
 // spec §11) and never inside class D's window, so the escrow class shares no block range or funding key with it.
 import type { EscrowNet } from "./config.js";
 
