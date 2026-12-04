@@ -4,7 +4,7 @@ Scope: the opt-in conversion of Bellwether USDC refunds into ETH through our own
 
 Six findings came in, each with a proof of concept. All six were reproduced on an anvil fork of Arbitrum Sepolia (block 334,839,489) or, for the signer, with the reviewer's mocked-chain vitest. All six are fixed, and each fix has a regression test that fails on the pre-fix source and passes after.
 
-**Nothing in this layer is live yet,** so no deployed contract carries these bugs. Pool id `0xad77…7754` was still uninitialized on Arbitrum Sepolia at 01:55 UTC on 4 Dec (StateView `getSlot0` returned 0). This pass sent nothing to a real network. The only network calls were read-only (`getSlot0`, the deployer's balance, one NodeInterface `gasEstimateL1Component` call). The deployer still holds 0.014622 ETH on Arbitrum Sepolia, above the 0.009 ETH reserve.
+**Note (added later): the layer was deployed after this review, at about 02:05 UTC on 4 Dec, with the fixes below; see [docs/uniswap-demo.md](../uniswap-demo.md).** At the time of the review, nothing in this layer was live yet, so no deployed contract carries these bugs. Pool id `0xad77…7754` was still uninitialized on Arbitrum Sepolia at 01:55 UTC on 4 Dec (StateView `getSlot0` returned 0). This pass sent nothing to a real network. The only network calls were read-only (`getSlot0`, the deployer's balance, one NodeInterface `gasEstimateL1Component` call). The deployer still holds 0.014622 ETH on Arbitrum Sepolia, above the 0.009 ETH reserve.
 
 ## Summary
 

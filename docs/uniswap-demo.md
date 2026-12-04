@@ -56,21 +56,21 @@ In order, a conversion's logs are: USDC `AuthorizationUsed`, the USDC transfer f
 
 ### Per order: effective price against Chainlink
 
-Every refund is 16,000 (0.016 USDC). "Chainlink" is ETH/USD read at the conversion's block, which was 1,596.81 for all three relays. The pool was seeded at 1,597.90 two minutes earlier, so the feed had moved down about 7 bps since the seed. "bps" means how much worse for the buyer the effective price was than Chainlink. `minOut` is the v4 Quoter's quote minus 1%, signed by the buyer.
+Every refund is 16,000 (0.016 USDC). The "sale" column gives the vault's sale index, which is 0-based, followed by the sale number the dashboard shows, which is 1-based (vault index 60 is the dashboard's sale 61). "Chainlink" is ETH/USD read at the conversion's block, which was 1,596.81 for all three relays. The pool was seeded at 1,597.90 two minutes earlier, so the feed had moved down about 7 bps since the seed. "bps" means how much worse for the buyer the effective price was than Chainlink. `minOut` is the v4 Quoter's quote minus 1%, signed by the buyer.
 
-| buyer (HD index / name) | wallet | sale | preference from | ETH received (wei) | effective USDC/ETH | vs Chainlink | Quoter quote (wei) |
+| buyer (HD index / name) | wallet | sale: vault index (dashboard #) | preference from | ETH received (wei) | effective USDC/ETH | vs Chainlink | Quoter quote (wei) |
 |---|---|---|---|---|---|---|---|
-| HD 3000 | `0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447` | 0 | `config/refund-prefs.json` | 10,008,533,109,662 | 1,598.64 | 11.4 bps | 10,008,533,109,662 |
-| HD 3001 | `0x3880737fF6D434196FBa120ECdea7Dd306a5DEc5` | 1 | config | 10,003,588,127,272 | 1,599.43 | 16.3 bps | 10,003,588,127,272 |
-| HD 3002 | `0xee6D7878f44E74Fe2759b25D4F720d854e16Afb8` | 4 | config | 9,998,646,808,778 | 1,600.22 | 21.3 bps | 9,998,646,808,779 |
-| HD 3003 | `0x93E49B18217AfC878e246554a14BC3C4580CE822` | 6 | config | 9,993,709,150,561 | 1,601.01 | 26.2 bps | 9,994,333,681,214 |
-| HD 3004 | `0xfD462B6b5a8a2Db57A9bdd02c154A3c735dF13ed` | 2 | config | 9,988,775,149,006 | 1,601.80 | 31.1 bps | 9,988,774,840,707 |
-| watchdog.bellwether.eth | `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` | 60 | ENSIP-31 on its ENS name | 9,983,844,800,503 | 1,602.59 | 36.0 bps | 9,984,468,406,695 |
-| watchdog | same | 61 | ENS | 9,978,918,101,448 | 1,603.38 | 41.0 bps | 9,978,917,485,762 |
-| watchdog | same | 62 | ENS | 9,973,995,048,239 | 1,604.17 | 45.9 bps | 9,973,994,433,008 |
-| watchdog | same | 63 | ENS | 9,969,075,637,280 | 1,604.96 | 50.8 bps | 9,969,698,013,902 |
-| watchdog | same | 64 | ENS | 9,964,159,864,978 | 1,605.76 | 55.7 bps | 9,964,158,943,497 |
-| HD 3005 (fallback demo) | `0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31` | 5 | `--asset eth --min-out-override 1e18` | 0: `ConversionFellBack`, reason `PriceLimitAlreadyExceeded`, 0.016 USDC returned | n/a | n/a | 9,959,247,727,748 |
+| HD 3000 | `0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447` | 0 (#1) | `config/refund-prefs.json` | 10,008,533,109,662 | 1,598.64 | 11.4 bps | 10,008,533,109,662 |
+| HD 3001 | `0x3880737fF6D434196FBa120ECdea7Dd306a5DEc5` | 1 (#2) | config | 10,003,588,127,272 | 1,599.43 | 16.3 bps | 10,003,588,127,272 |
+| HD 3002 | `0xee6D7878f44E74Fe2759b25D4F720d854e16Afb8` | 4 (#5) | config | 9,998,646,808,778 | 1,600.22 | 21.3 bps | 9,998,646,808,779 |
+| HD 3003 | `0x93E49B18217AfC878e246554a14BC3C4580CE822` | 6 (#7) | config | 9,993,709,150,561 | 1,601.01 | 26.2 bps | 9,994,333,681,214 |
+| HD 3004 | `0xfD462B6b5a8a2Db57A9bdd02c154A3c735dF13ed` | 2 (#3) | config | 9,988,775,149,006 | 1,601.80 | 31.1 bps | 9,988,774,840,707 |
+| watchdog.bellwether.eth | `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` | 60 (#61) | ENSIP-31 on its ENS name | 9,983,844,800,503 | 1,602.59 | 36.0 bps | 9,984,468,406,695 |
+| watchdog | same | 61 (#62) | ENS | 9,978,918,101,448 | 1,603.38 | 41.0 bps | 9,978,917,485,762 |
+| watchdog | same | 62 (#63) | ENS | 9,973,995,048,239 | 1,604.17 | 45.9 bps | 9,973,994,433,008 |
+| watchdog | same | 63 (#64) | ENS | 9,969,075,637,280 | 1,604.96 | 50.8 bps | 9,969,698,013,902 |
+| watchdog | same | 64 (#65) | ENS | 9,964,159,864,978 | 1,605.76 | 55.7 bps | 9,964,158,943,497 |
+| HD 3005 (fallback demo) | `0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31` | 5 (#6) | `--asset eth --min-out-override 1e18` | 0: `ConversionFellBack`, reason `PriceLimitAlreadyExceeded`, 0.016 USDC returned | n/a | n/a | 9,959,247,727,748 |
 
 Against the seed price (Chainlink 1,597.90), the first order was 4.6 bps worse. Each 0.016 USDC swap moves this thin pool (0.001 WETH over 500 ticks) by about 5 bps, so the tenth order in a row was about 50 bps worse. That is well inside the signer's 5% guard and each order's 1% `minOut`. The Quoter matched the executed output exactly for the first two orders. For the later orders the signer quotes each order at the margin of the batch, and those quotes matched the executed output to within 0.007%.
 

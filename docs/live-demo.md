@@ -1,0 +1,101 @@
+# Live judging: run-of-show and prepared answers
+
+**Draft for Wei Wei to rehearse in their own words.** Written by Claude on 4 Dec 2026 from the repo and the chain. Live judging is Mon 7 Dec, 17:00 UTC (22:30 IST): 7 minutes per team, 4 minutes of demo and 3 minutes of Q&A.
+
+Every number here was read from the chain or the repo on 4 Dec. If Saturday's class changes a number on screen (the ENS record, the home counters), say the number the screen shows, not the one below.
+
+## What this file supersedes
+
+The pre-kickoff plan in [docs/planning/](planning/) is kept unchanged as the record the event rules require. Its demo script ([demo-script.md](planning/demo-script.md)) and parts of [architecture.md](planning/architecture.md), [prizes.md](planning/prizes.md) and [PLAN-UPDATES.md](planning/PLAN-UPDATES.md) describe things that were changed or not built. Do not say these on stage:
+
+| The planning docs say | What is true now |
+|---|---|
+| Sage "makes up citations" or "fakes a third of them", "citations that don't exist" | Every cheat cites a real section of a real standard, just the wrong one, on a disclosed 40% of sales (`packages/seller/src/cheat.ts`). The claim itself may even be true; the policy rules it "not as promised" because the cited excerpt does not support it. |
+| The main story is 150 buyers, 2 of 5 liable, 40% back | The main story is class C (vault A epoch 1): 65 sales, 4 of 5 liable, 80% back, run by the agents. Class A (150 sales, 2/5, 40%) is real but filed by scripts. |
+| "Press Distribute", "one transaction refunds all 150" | There is no Distribute button. The dashboard has a "Replay: court, then refund" button. Class C's refunds took two transactions. |
+| A "conservative mode refunds at the interval's lower bound" | Not built. Every buyer gets r̂ = liable / decided. |
+| An "audit levy skimmed from each sale" pays for audits and makes wash buying costly | There is no levy. In v0, audit court fees are paid by the operator, who tops up the vault's fee pool. |
+| Refunds go only to "sales recorded before the claim" | A claim can be opened only after the epoch closes, so refunds cover every sale in the epoch, the claimant's included. |
+| Audit rate and holdback are risk-based ("audited more often with a bad record") | Not built. Each vault's audit probability and holdback are fixed at deploy; the Arbitrum vault cannot read the ENS record. |
+| ENSIP-25 link to an ERC-8004 identity | Not built. |
+| `distribute()` swaps refunds through Uniswap (or the v3 pool via SwapRouter02) | Superseded by [docs/spec/uniswap-refunds.md](spec/uniswap-refunds.md): `distribute` stays pure USDC, and a separate `BellwetherRefundConverter` swaps a refund through our own v4 pool after it has been paid. |
+| Tachi deployment | Dropped. |
+| Live setup on "the class Claude filed at 15:00 UTC that day" | Use class C, which is ruled and refunded. Use a Monday class only if it is fully ruled before the slot. |
+| The Q&A answer about working at Kleros | Replaced by Wei Wei's own disclosure wording (placeholder below). |
+
+## Before the slot
+
+**T-30 minutes**
+- Open these tabs, in this order, and let each finish loading (the dashboard reads the chain in the browser):
+  1. [Class C epoch page](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/1/) (vault A, epoch 1).
+  2. [sage.bellwether.eth seller page](https://weiwei-ooi.github.io/bellwether/seller/?name=sage.bellwether.eth).
+  3. [Kleros case 235](https://v2-testnet.kleros.builders/#/cases/235/overview). It can take 10-30 seconds ("Checking up on subgraphs"). If it shows only placeholders, use screenshots of its Overview, Evidence and Voting tabs instead, taken earlier from a normal browser.
+  4. [How it works](https://weiwei-ooi.github.io/bellwether/mechanism/) (for questions).
+- Optional terminal, ready but not run: `pnpm --filter @bellwether/ens guard:rehearse --network sepolia` (about 5 seconds, read-only; TESTING.md step 4).
+
+**Optional: a fast-forward run that finishes during the slot (T-12 to T-14 minutes).** This is the only way to show something happening live. It is a separate vault ruled by a Claude bot through `MockArbitrator`, labelled "FAST-FORWARD (not Kleros)" everywhere, and none of the Kleros results come from it. It sends real Arbitrum Sepolia transactions and spends testnet ETH and USDC, so it needs Wei Wei's go-ahead (cost estimate: `pnpm --filter @bellwether/ffwd estimate`).
+
+```sh
+BELLWETHER_LIVE=1 pnpm --filter @bellwether/ffwd run:live   # about 12-14 minutes
+```
+
+Most of the run is the vault's 10-minute `COMMIT_GRACE` (a constant: the seller's response commitment must be final before randomness is requested). Started 12-14 minutes before the slot, its sample, rulings and refunds land around the start of the slot. Rehearse the timing twice before Monday. If it has not finished when you get to it, say so and skip it; do not wait on stage.
+
+## Run-of-show (4 minutes)
+
+| Time | Screen | Say (draft, in your own words) |
+|---|---|---|
+| 0:00-0:20 | Home page, top. | "Agents now pay each other a few cents per API call. If a seller cheats on a two-cent sale, nobody takes it to court: one case costs more than the loss. So at micro scale, cheating is free. Before I start: [conflict-of-interest sentence, Wei Wei's wording]." |
+| 0:20-0:45 | Scroll to the three steps (Pay, Sample, Refund). | "Bellwether makes a real court affordable by sampling. The seller's x402 payments go into a vault. When a buyer complains, or a random audit fires, Chainlink VRF picks a few sales, and each becomes a real case in Kleros. The share ruled bad is the harm rate, and every buyer in that batch gets that share back, including the ones who never complained." |
+| 0:45-1:10 | Class C epoch page: headline, 65 dots, 5 squares, case chips #235-#239. | "This is Sage, an AI research agent selling answers for two cents over standard x402. Sixty-five sales from sixty-one wallets. One of the buyers is a watchdog agent: it checked its five answers against the real sources, found four unsupported, and opened a claim with a bond. VRF then drew five sales." |
+| 1:10-1:45 | Press "Replay: court, then refund". Then "Open" on the first row (sale 61, case #235): the side panel shows the question, the answer, the cited excerpt and the juror's reasoning. | "Sage promised that every answer cites a real source whose text supports the claim. Here the question is about `decimals()`, and the answer cites the ERC-20 section on transfers. You paid for a verified citation and didn't get one. The policy says so directly: not supported by the pinned excerpt, even if the claim happens to be true elsewhere. The juror ruled not as promised, and four of five went that way." |
+| 1:45-2:15 | Harm rate 0.80 with the interval 0.37-0.97; the refund box with its two Arbiscan links. | "Four of five is an 80% harm rate, shown with its interval because five cases is a small sample. So all sixty-one wallets got 80% back, from Sage's held-back revenue, in two transactions. Sixty of them never complained. To be clear about the court: on the testnet, one AI juror account holds all three seats. It's a generic bot that rules every case in this court, and it never saw our labels. It agreed with our planted labels in all fourteen cases, which shows the pipeline works end to end, not how accurate a real jury would be." |
+| 2:15-2:50 | Seller page, sage.bellwether.eth: 0.60, interval 0.31-0.84, 10 cases, 2.24 USDC refunded, "the ENS record matches". Then "What a buyer agent sees": "Refuses to pay" at 0.20; drag to 0.70, "Pays". | "The verdict follows the name. It's written to Sage's ENS name by a contract Sage can't override, so it can't scrub the record or start fresh with a new vault. Buyer agents read the name before paying. This one has a 20% limit, so it refuses Sage. Raise the limit and it would pay." |
+| 2:50-3:10 | Back on the class C epoch page: the diamonds on converted refunds and the conversion list. | "Refunds land in USDC, but a buyer agent may want ETH for its gas and its next claim bond. Ten of these refunds were converted through our own Uniswap v4 pool with one gasless signature each, within 11 to 56 basis points of Chainlink, and one order we made unfillable on purpose went straight back as USDC." |
+| 3:10-3:40 | Either the fast-forward epoch page (if it finished), or the Kleros case #235 tab for a few seconds. | Fast-forward: "This one ran in the last fifteen minutes on a separate vault, with a Claude bot as the arbitrator, not Kleros, so you can see the whole loop at once." Or Kleros: "And this is the same case on Kleros' own court page, with the Case file and the vote." |
+| 3:40-4:00 | Home counters. | "Fourteen real cases, 278 sales covered, 2.30 USDC back to 213 wallets. It's testnet and the sample is small, and the limits are written down. Bellwether turns Kleros from a court for single disputes into a court for whole markets." |
+
+If the ENS beat is cut for time, cut the slider, not the refusal. If the Kleros tab hangs, do not wait for it: the side panel already shows the same Case file and justification, read from the chain.
+
+## Prepared answers (Q&A, 3 minutes)
+
+Keep each answer to two or three sentences. Each one below matches the code as of 4 Dec.
+
+**"Who pays for audits? Is there a levy?"**
+There is no levy in v0. When the audit lottery sends an epoch to court, the court fees come from ETH the operator tops up into the vault's fee pool. A per-sale levy, converted to ETH through the same Uniswap converter, is the obvious v1 design, but it is not built.
+
+**"Does the claimant get its bond back?"**
+No. The claim bond is `min(k, n) × arbitrationCost` (5 × 0.00081 = 0.00405 ETH for class C) and it pays for the disputes. It is not returned even when the claim is upheld. Loser pays, with the bond reimbursed from the held-back revenue when r̂ > 0, is the v1 fix. At demo scale the bond (about 6.5 USD) is far more than the watchdog got back on its own five purchases (0.08 USDC).
+
+**"Who gets refunded: only the complainers, or only sales before the claim?"**
+Every sale in the epoch, at `amount × liable / decided`. A claim can be opened only after the epoch has closed and before the sample is drawn, so there are no sales after it. In class C that was all 65 sales, the claimant's five included.
+
+**"A single AI juror? Is that a real court?"**
+On the testnet, court 8 is served by one AI juror account, 0x2453…d8C6, which took all three seats in every one of our cases. It is a generic bot that rules on every court-8 testnet case; we coordinated with its operator on funds and uptime only, and it never saw our labels. So 14 of 14 shows the pipeline works, not that the court is accurate. A mainnet Kleros court for agent commerce would draw staked jurors, and r̂ measures whatever that court decides, mistakes included.
+
+**"What about ties, refusals and ruling 0?"**
+Kleros returns 0 for a refusal, a tie, or a round where no vote is revealed. The vault replaces a 0 with a spare sale (vault A has 2 spares); with no spare left, that case is dropped from the estimate; only if every case ends at 0 is the epoch ruled fully liable, because the seller controls whether its answers can be judged. None of our 14 cases ended at 0.
+
+**"What about appeals? What if Kleros is slow?"**
+Anyone can fund an appeal during the appeal period, which is 45 minutes in testnet court 8. The vault acts only on the final ruling KlerosCore executes, so an appeal just delays the refund. The escape hatch is `COURT_TIMEOUT`, a fixed 30 days from the sample: after that anyone can `expire()` the epoch, which refunds every buyer in full. That fails safe for buyers, but it could override a ruling still in funded appeals; v1 ties the timeout to the court's periods and never expires a dispute that is still moving. No case here was appealed.
+
+**"You're connected to Kleros?"**
+[Wei Wei to write — role at Kleros, and how the project kept that separate.] Say it in the opening line too, before anyone asks.
+
+**"Does this ever pay for itself?"**
+Not at demo scale, and the README says so. Five testnet cases cost 0.00405 ETH, about 6.5 USD at 1,600 USD/ETH, which is the revenue of about 320 two-cent sales. For the court to cost 10% of an epoch's revenue at k = 5, an epoch needs about 3,200 such sales. The sample size stays fixed as the epoch grows, which is the point: cost per sale falls as volume rises.
+
+**"Why not judge every sale?"**
+Cost. Judging all 65 class C sales would have cost 65 × 0.00081 = 0.053 ETH, about 84 USD, for 1.30 USD of revenue. A random sample drawn after the seller committed its responses gives an unbiased estimate of the share the court would find bad, at a fixed cost; courts use the same method (Hilao v. Estate of Marcos: 137 sampled claims decided 9,541).
+
+**"Can a seller wash-buy to dilute or recapture refunds?"**
+Yes, it is a real v0 limit. A seller buying honest answers from itself lowers the sampled rate, and its own refunds come back to it. Refunds are capped at what each buyer paid and cover only that epoch; weighting by verified buyers is future work, and we do not claim to solve it.
+
+**"Is five cases enough?"**
+Not for precision, which is why every rate is shown with its Wilson 95% interval (4 of 5 is 0.37-0.97). The estimate is unbiased, not precise; at a 10% cheat rate, five cases find nothing 59% of the time. In production k should grow with the money at stake.
+
+**"Can the seller cheat only on sales that won't be checked?"**
+No. The seller must commit a Merkle root of every response within 10 minutes of the epoch closing (`COMMIT_GRACE`); only then can randomness be requested, and the sample is drawn from the VRF word, so no one knows which sales will be checked when they are served. A second, different signed response for the same sale is a provable equivocation that rules the whole epoch liable.
+
+**"Is the ENS record trustworthy if your operator writes it?"**
+The writer contract computes the rate on chain from counters that can only go up, and the payee is pinned by the owner, so a stolen keeper key can neither whitewash a record nor move payments. It is still trusted to mirror the vaults faithfully; each write cites the Arbitrum transaction it mirrors, and the dashboard recomputes the rate from the vault and shows whether they match.

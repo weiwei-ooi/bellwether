@@ -40,16 +40,20 @@ The dashboard shows this as a dot grid: one dot per sale. The court only sees th
 
 ## Results
 
-Every row was ruled by Kleros court 8 on the v2 testnet. The planted label is the honest/cheat mode the seller used for that sale. It was never part of the evidence, and it is published ([ground-truth.json](packages/web/public/ground-truth.json)) only after an epoch is ruled.
+Every row was ruled in Kleros court 8 on the v2 testnet. All 14 cases were decided by one testnet AI juror account, [0x2453…d8C6](https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6), which held all three seats in each case. It is a generic bot that rules on every court-8 testnet case, not only ours, and it never saw our labels. Our coordination with its operator covered testnet funds and uptime only.
 
-| Class | Vault, epoch | Went to court by | Sales | Sampled | Ruled liable | Each buyer refunded | Court agreed with planted label | Cases |
+The planted label is the honest/cheat mode the seller used for that sale. It was never part of the evidence. Class C's labels were published ([ground-truth.json](packages/web/public/ground-truth.json)) only after its rulings. Night 1's labels (cases 226-234) were visible in the public repo for about 78 minutes while those cases were still in court; see [N2-M5 in the night-2 review](docs/security/night2-review.md).
+
+The "juror matched the planted label" column shows that the pipeline ran end to end: sale, sample, Case file, ruling and refund, with the juror ruling from the Case file as intended. It is not a measure of court accuracy. One AI juror account on 14 cases says nothing about how a panel of staked jurors would rule.
+
+| Class | Vault, epoch | Went to court by | Sales | Sampled | Ruled liable | Each buyer refunded | Juror (one account, all 3 seats) matched planted label | Cases |
 |---|---|---|---|---|---|---|---|---|
 | smoke | smoke, 0 | audit lottery (disclosed p = 1) | 3 | 1 | 1 of 1 | 100% (0.02 USDC) | 1 of 1 | [226](https://v2-testnet.kleros.builders/#/cases/226/overview) |
 | A | A, 0 | buyer claim | 150 | 5 | 2 of 5 | 40% (0.008 USDC) | 5 of 5 | 227-231 |
 | B | B, 0 | audit lottery (disclosed p = 1) | 60 | 3 | 0 of 3 | 0% | 3 of 3 | 232-234 |
 | C | A, 1 | watchdog agent's claim | 65 | 5 | 4 of 5 | 80% (0.016 USDC) | 5 of 5 | 235-239 |
 
-In total: 278 sales, 14 cases, 14 of 14 rulings matched the planted label, and 2.30 USDC refunded (0.06 + 1.20 + 1.04, the vaults' `paidOut`).
+In total: 278 sales, 14 cases and 2.30 USDC refunded (0.06 + 1.20 + 1.04, the vaults' `paidOut`). The testnet AI juror's ruling matched the planted label in all 14 cases, which shows the pipeline ran end to end, not that the court is accurate (see above).
 
 - **Night 1 (smoke, A, B)** was driven by the ops scripts ([packages/ops](packages/ops)): buyers signed real EIP-3009 authorizations, settled through `vault.settleX402`, without the HTTP layer. Filing txs: [smoke](https://sepolia.arbiscan.io/tx/0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e), [A](https://sepolia.arbiscan.io/tx/0x223efd13c1eb89ac395f73cfe323a8b797ff6a2f6c63bc16b3a9689ed6a41456), [B](https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375). Evidence txs per case are in [docs/showcase.md](docs/showcase.md).
 - **Class C** ran unattended through the agents. 60 buyer wallets paid over HTTP with the stock `@x402/fetch` client, and the watchdog agent bought 5 more. The watchdog judged 4 of its 5 answers unsupported and opened the claim with a 0.00405 ETH bond ([tx](https://sepolia.arbiscan.io/tx/0xc48bfae77cfe82ef64cf439d14f7a3c94fb4ec38a1bf8e874776681405ac354f)). The keeper then did the rest: close ([tx](https://sepolia.arbiscan.io/tx/0x4d64d8575cef7c49d352b5fdb2e17f54c44c217826eeec3a52179e507dcc044a)), VRF request ([tx](https://sepolia.arbiscan.io/tx/0xc8d15c9c0e885cc080fdf49b467ebe168dd2c7d0afcc8a07c1ebbcd2d5e79354), fulfilled by a Chainlink node in [0xd4f3…2ef7](https://sepolia.arbiscan.io/tx/0xd4f343b5feadd7e01bf3062d76570286cfcf5337f4aa1346ff51f1bab0102ef7)), sample, 7 disclosures, filing of 235-239 ([tx](https://sepolia.arbiscan.io/tx/0x8ad73a83aca0da46e96ab1ea3a2e82001811c09d6ecf7663a43308b5590147bf)), one Case file each, refunds to all 61 wallets ([tx 1](https://sepolia.arbiscan.io/tx/0x646a0813b2046d75e949f5a6e774fa6c7527f8597882046993e5627241c0fb49), [tx 2](https://sepolia.arbiscan.io/tx/0xac182d3901a37f15f1235d606485695ac713fedd9f0b500c8f629296f70fcf3d)) and the seller's release ([tx](https://sepolia.arbiscan.io/tx/0x074a8979340a72440790e69677e8b1915b672035eb74f93fa31282c3504452cb)). From the close (21:29 UTC) to the last refund (22:54 UTC) took under an hour and a half.
@@ -103,7 +107,12 @@ How the agents are run, with costs and ordering rules: [packages/README-agents.m
 - **Small k.** Five cases give a wide interval. The estimate is unbiased, not precise; at a 10% cheat rate, five cases find nothing 59% of the time. In production k should grow with the money at stake.
 - **Scaled down.** The demo epochs cost more in court fees (five disputes at 0.00081 ETH) than they refund (1.04 USDC in class C). At these fees an epoch needs thousands of sales to pay for its own court.
 - **Wash buying.** A seller can buy from its own wallets to dilute or recapture refunds. Refunds are capped at what each buyer paid and cover only sales in the epoch; weighting by verified buyers is future work.
-- **Testnet AI juror.** Every vote in cases 226-239 was cast by one testnet juror account, [0x2453…d8C6](https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6), which held all three seats in each case. It is an AI juror run on the Kleros v2 testnet. Mainnet court 8 would draw human or AI jurors staking PNK. r̂ measures what jurors decide, including their mistakes.
+- **Testnet AI juror.** Every vote in cases 226-239 was cast by one testnet juror account, [0x2453…d8C6](https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6), which held all three seats in each case. It is a generic AI juror that rules on every court-8 case on the Kleros v2 testnet. A mainnet Kleros court for agent commerce would draw its jurors from those who stake PNK in it; nothing here ran on mainnet. r̂ measures what jurors decide, including their mistakes.
+- **The court timeout can override a late ruling.** If an epoch's sample is not finalized 30 days after it was drawn (`COURT_TIMEOUT`, a fixed constant), anyone can call `expire()`, which rules the epoch fully liable and refunds every buyer in full. A ruling that arrives later, for example after funded appeals, is stored but changes nothing. This fails safe for buyers, but it can override a Kleros ruling that is still moving. v1: derive the timeout from the court's periods, and never expire an epoch while one of its disputes is still in appeal.
+- **Ruling 0 has more than one cause.** Kleros returns ruling 0 ("refused to arbitrate") not only when jurors refuse, but also for a tie and when no vote is revealed (in Kleros' `DisputeKitClassic` a round with no revealed vote counts as tied). The vault treats every 0 the same way: the case is replaced by a spare sale (`replaceRefused`); with no spare left, it is dropped from the estimate; if every case ends at 0, the epoch is ruled fully liable.
+- **The Case file is written by the operator.** Each case's facts reach the juror in one Case file submitted by the Bellwether operator, built from the seller-signed response. The EvidenceModule is permissionless, so anyone can post a look-alike; the policy tells jurors to use the item whose responseHash matches the case page, and the dashboard shows only the operator's. v1: let the court render the case from the disclosed response file through a Kleros SDK data mapping, so no operator text sits between the seller's answer and the juror.
+- **Appeals.** Either side, or anyone, can fund an appeal during a case's appeal period (45 minutes in testnet court 8). The vault acts only on the final ruling that KlerosCore executes through `rule()`, so an appealed case simply finishes later, within the 30-day timeout above. No case in this demo was appealed.
+- **Audits are operator-funded.** There is no audit levy in v0. Court fees for epochs sent to court by the audit lottery are paid from ETH the operator tops up into the vault's fee pool; a buyer claim pays its own fees through the claim bond.
 - **Centralized operator pieces.** The keeper and the ENS sync are run by the operator. Every keeper step is permissionless on the vault, so anyone could run it, but in this demo one machine does. The ENS writer is controlled by an operator-held keeper key: it cannot lower a counter or move the payee (see the ENS review), but it is trusted to mirror the vaults faithfully, and each write cites the Arbitrum tx it mirrors.
 - **Known v0 contract limits.** The disclosed IPFS file is not bound to the response hash on chain (the policy tells jurors to treat a mismatch as not disclosed); front-run x402 authorizations become vault surplus that nobody can withdraw; the claim bond is not returned. Details: [docs/security/w1-review.md](docs/security/w1-review.md).
 
@@ -181,6 +190,27 @@ Known limits: conversion is opt-in and happens after the refund; at demo scale a
 - **Diogo** built [kleros-x402](https://github.com/kleros/kleros-x402), whose interfaces, dispute template shape and facilitator layout Bellwether reuses.
 - Open-source code reused, with commits and licences: [docs/CREDITS.md](docs/CREDITS.md). In short: Kleros v2 interfaces and SDK template code, kleros-x402 and kleros-disputant-cli (MIT); Chainlink VRF client files (MIT); OpenZeppelin Contracts 5.4 and merkle-tree; verbatim EIP/ERC excerpts (CC0).
 
+## Disclosure
+
+Conflict of interest: [Wei Wei to write — role at Kleros]
+
 ## How it was built
 
-Bellwether was built with Claude Code as the coding agent: it wrote the contracts, agents, tests, reviews and these docs. Product and mechanism decisions were made by Wei Wei: the choice of project, the track and partner prizes, making ENS core, the seller's cheat design and the disclosed audit probability, the payment rail, the testnet funding and the coordination with the juror operator. They are logged with dates in [docs/planning/decisions-log.md](docs/planning/decisions-log.md). Planning written before kickoff (text only, no code) is in [docs/planning/](docs/planning/), as the event rules require; the build specs written during the event are in [docs/spec/](docs/spec/).
+<!-- DRAFT: Wei Wei to confirm every line of this section before submitting. Remove a line rather than soften it if it is not exactly right. -->
+> **DRAFT: Wei Wei to confirm every line.**
+
+Bellwether is Wei Wei's project, built with an AI coding agent. Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs, under Wei Wei's direction. The choices that shaped what was built, and the parts that need a person, were Wei Wei's. Dated entries are in [docs/planning/decisions-log.md](docs/planning/decisions-log.md).
+
+What Wei Wei did:
+
+- **Chose the project.** Picked Bellwether from about 100 scored ideas over three rounds, after rejecting the first shortlist as too neutral (decisions log, 1 Dec).
+- **Made ENS a core part of the design**, not a prize add-on, after Manmeet Brar's suggestion, and adopted the "objective work is checked by code, subjective work needs a court" positioning (decisions log, 2 Dec).
+- **Approved the seller's cheat design and the demo audit probability**: the cheat is a real citation to the wrong section, with the cited excerpt pinned so the AI juror can judge without browsing, and showcase audits use a disclosed audit probability of p = 1 (decisions log, 2 Dec 11:28 UTC).
+- **Chose the payment rail**: the hybrid design, with the stock x402 `exact` scheme first (decisions log, 2 Dec 11:44 UTC).
+- **Chose the track and the partner prizes**: From Scratch, ENS and Uniswap; Hedera was skipped and Tachi was dropped (decisions log, 2 Dec).
+- **Chose the Uniswap pitch**: the refund is taken in ETH after payout through a separate converter, leaving the court vaults unchanged (decisions log, 4 Dec).
+- **Arranged the testnet funds and created the public repo**, and coordinated the testnet AI juror's availability with its operator, Fortunato. That coordination covered funds and uptime only; the operator was not given the labels (decisions log, 2 Dec).
+- **Tests the system** by following [TESTING.md](TESTING.md).
+- **Records the video in their own voice and presents the live demo.**
+
+Planning written before kickoff (text only, no code) is in [docs/planning/](docs/planning/), as the event rules require; it has not been edited since kickoff except for the decisions log. The build specs written during the event are in [docs/spec/](docs/spec/).

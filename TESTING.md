@@ -20,7 +20,9 @@ On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, clone t
 
 ## 1. The dashboard
 
-**Open:** https://weiwei-ooi.github.io/bellwether/ (once GitHub Pages is enabled for the repo). If it does not load, run it locally with `pnpm --filter @bellwether/web dev` and open http://localhost:3100.
+**Open:** https://weiwei-ooi.github.io/bellwether/. If it does not load, run it locally with `pnpm --filter @bellwether/web dev` and open http://localhost:3100.
+
+<!-- Wei Wei: confirm this link loads from a normal browser before submitting (punch list item 4). The build machine's proxy blocks github.io, so it could not be checked from there. -->
 
 **Time:** about 10 minutes.
 
@@ -36,7 +38,7 @@ Every number on the site is read from the chain by your browser when the page lo
 - The case chips #235 to #239: four "Not as promised", one "As promised". Each opens the real Kleros case.
 - The harm rate: 0.80, with the 95% interval 0.37-0.97 drawn as a shaded band.
 - The refund box: 0.016 USDC back per 0.02 sale, to 61 wallets, 1.04 USDC in total, paid in two transactions (links to Arbiscan).
-- The sample table: "Court agreed with the planted label 5/5". The planted label is whether the seller cheated on that sale. It is published only after the court has ruled.
+- The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case and never saw the labels. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is. (Wording as of the next dashboard deploy; the live site may still say "Court agreed".)
 - Click "Open" on the first row (sale 61, case #235). A side panel shows the question, the seller's answer, the excerpt it cited (it cites the ERC-20 "transfer" section to answer a question about `decimals()`), and the juror's reasoning: "The answer is not supported by its pinned excerpt, which discusses token transfers rather than decimals()."
 - The timeline at the bottom: sales, close, claim, VRF, sample, disclosure, filed, ruled, distributed, released, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
 
@@ -180,6 +182,60 @@ bash packages/keeper/scripts/e2e-agents-fork.sh
 **Expected** (the end of the output): a list of `PASS` lines such as "every sale has a buyer-held verified receipt with the store's responseHash (17/17)", five disputes each with "one Case file from the deployer", a harm rate and refund per sale, "seller remainder released", then "all checks passed" and "done". The dispute numbers (240 and up) and the harm rate depend on which answers were cheats in that run. Last run (3 Dec, 23:31 UTC): 17 sales, harm rate 2/5, 0.008 USDC refunded per sale, all checks passed.
 
 **What it proves:** the whole agent system runs unattended against the real deployed contracts, and its result passes an independent audit.
+
+## Uniswap in 5 minutes
+
+The Uniswap v4 layer lets a refunded buyer take its USDC refund in ETH: [README § Uniswap](README.md#uniswap) for the code pointers, [docs/uniswap-demo.md](docs/uniswap-demo.md) for the live run. Everything below only reads. Timings were measured on the project's cloud machine on 4 Dec 2026 around 02:45 UTC.
+
+**In the browser** (1 minute): on the [class C epoch page](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/1/), the converted refunds carry a diamond, and the conversion list gives each one's effective price against Chainlink. [/mechanism](https://weiwei-ooi.github.io/bellwether/mechanism/#uniswap) reads the pool's live price and liquidity from StateView.
+
+**The converter's tests** (under a second once compiled; the first compile takes a few minutes):
+
+```sh
+cd packages/contracts && forge test --match-path 'test/uniswap/*'
+```
+
+Expected: "40 tests passed, 0 failed, 39 skipped (79 total tests)". The 39 skipped are the fork tests, which run only when `FORK_RPC_URL` is set.
+
+**The fork tests against the real v4 contracts** (about 15 seconds):
+
+```sh
+cd packages/contracts && FORK_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc forge test --match-path 'test/uniswap/*.fork.t.sol'
+```
+
+These create and seed the pool themselves, so they were written for the chain as it was before the live run, when the pool did not exist yet. On that state all 39 passed (block 334,839,489, see [docs/security/uniswap-review.md](docs/security/uniswap-review.md)). Run at today's chain head, where our pool now exists at a moved price, the result on 4 Dec at 02:46 UTC was 29 passed, 8 failed and 2 skipped. The failures, in both fork suites, are the seed-price check (`test_fork_seed_priceAndPosition`), the effective-price check (`test_fork_convert_toETH_effectivePrice_quoterMatches`) and the payee-reentrancy test (`transfer amount exceeds balance`), plus the two U-1 review tests (`CurrencyNotSettled`); the 2 skipped are the seed-script tests, which skip once the pool exists. To reproduce the pre-deploy result, point `FORK_RPC_URL` at an anvil fork of Arbitrum Sepolia pinned before block 334,842,302 (the converter deploy); that needs an archive RPC, which the public endpoint is not.
+
+**Balances, read-only** (about 1 second):
+
+```sh
+cd packages/uniswap && BELLWETHER_LIVE=1 npx tsx scripts/balances.ts --network arbitrumSepolia
+```
+
+Expected: `converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  ETH 0 (0 wei)  WETH 0`. The converter holds nothing between transactions. With `--index-range 3000-3005 --named WATCHDOG_PK` the script also prints the demo buyers; that needs the project's key files (to derive the buyer addresses), so it works only on the cloud machine. Without key files, check a buyer with cast (about 1 second each):
+
+```sh
+R=https://sepolia-rollup.arbitrum.io/rpc
+cast balance 0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447 --rpc-url $R      # HD 3000, converted: 10008533109662 wei
+cast call 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d "balanceOf(address)(uint256)" 0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31 --rpc-url $R   # HD 3005, the fallback: 16000 (0.016 USDC kept)
+```
+
+**The three relayer transactions** (about 1 second for all):
+
+| Tx | What it shows |
+|---|---|
+| [0x3db69b82…e12c8](https://sepolia.arbiscan.io/tx/0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8) | one order converted (the live rehearsal, HD 3000) |
+| [0x54e4b505…162bcc](https://sepolia.arbiscan.io/tx/0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc) | `convertBatch`: 9 orders converted (HD 3001-3004 and the watchdog's 5) |
+| [0xae330cee…a8298](https://sepolia.arbiscan.io/tx/0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298) | the fallback: `ConversionFellBack`, reason `PriceLimitAlreadyExceeded`, the USDC goes back to the buyer |
+
+```sh
+R=https://sepolia-rollup.arbitrum.io/rpc
+C=0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3
+cast logs --rpc-url $R --address $C --from-block 334842302 "RefundConverted(address indexed,uint256 indexed,address indexed,uint256,uint256,address,uint256)" | grep -c transactionHash   # 10
+cast logs --rpc-url $R --address $C --from-block 334842302 "ConversionFellBack(address indexed,uint256 indexed,address indexed,uint256,uint256,bytes)" | grep -c transactionHash      # 1
+cast call 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB "getSlot0(bytes32)(uint160,int24,uint24,uint24)" 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754 --rpc-url $R   # StateView: tick 202505, fee 100
+```
+
+**What it proves:** the converter is deployed and holds no funds, 10 refunds were converted to ETH and 1 fell back to USDC as designed, and the pool is our own hookless pool, read through StateView.
 
 ## 8. Optional: be a buyer on the real network
 
