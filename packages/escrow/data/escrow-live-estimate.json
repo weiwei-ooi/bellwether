@@ -1,0 +1,381 @@
+{
+  "v": 1,
+  "generatedAt": "2026-12-04T09:15:33.026Z",
+  "method": "L2 execution gas from the fork rehearsal's receipts + the L1 data component of the same calldata priced live by NodeInterface.gasEstimateL1Component; keeper adds 3 passPeriod + 1 executeRuling per dispute (exact rail live medians); priced at the live gas price. Read-only: nothing was sent.",
+  "live": {
+    "gasPriceWei": "20000000",
+    "l2BaseFeeWei": "20000000",
+    "l1BaseFeeEstimateWei": "0",
+    "arbitrationCostWei": "810000000000000",
+    "block": "334917634"
+  },
+  "budgetNote": "budgetEth = gas x 10 (L1 data headroom, see the exact rail's 3 Dec receipts) + arbitration fees; fund to the budget, the rest stays on the keys",
+  "assumptions": {
+    "buyers": 9,
+    "priceUsdc": 0.02,
+    "disputesWorstCase": 4,
+    "passPeriodGas": 137840,
+    "executeRulingGas": 120070,
+    "addConsumerGas": 211408,
+    "usdcTransferGas": 111000,
+    "ethTransferGas": 108155,
+    "rehearsalAuthorizes": 8
+  },
+  "perKey": {
+    "keeper": {
+      "gas": 13129885,
+      "gasWei": "262597700000000",
+      "feesWei": "3240000000000000",
+      "totalWei": "3502597700000000",
+      "totalEth": "0.0035025977",
+      "budgetEth": "0.005865977"
+    },
+    "signer": {
+      "gas": 805528,
+      "gasWei": "16110560000000",
+      "totalEth": "0.00001611056",
+      "budgetEth": "0.0001611056"
+    },
+    "relayer": {
+      "gas": 3191931,
+      "gasWei": "63838620000000",
+      "totalEth": "0.00006383862",
+      "budgetEth": "0.0006383862"
+    },
+    "deployer": {
+      "gas": 1534873,
+      "gasWei": "30697460000000",
+      "totalEth": "0.00003069746",
+      "budgetEth": "0.0003069746"
+    },
+    "buyers": {
+      "usdcEach": 0.02,
+      "usdcTotal": 0.18,
+      "ethEach": 0
+    }
+  },
+  "totalEth": "0.00361324434",
+  "budgetEth": "0.0069724434",
+  "totalEthGasOnly": "0.00037324434",
+  "rows": [
+    {
+      "block": 334917397,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": null,
+      "selector": "0x61034080",
+      "bytes": 27411,
+      "l2Gas": 5221297,
+      "l1Gas": 0,
+      "liveWei": "104425940000000"
+    },
+    {
+      "block": 334917398,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": null,
+      "selector": "0x61018080",
+      "bytes": 10516,
+      "l2Gas": 2012535,
+      "l1Gas": 0,
+      "liveWei": "40250700000000"
+    },
+    {
+      "block": 334917399,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x0948bb38",
+      "bytes": 36,
+      "l2Gas": 68878,
+      "l1Gas": 0,
+      "liveWei": "1377560000000"
+    },
+    {
+      "block": 334917400,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x539c8094",
+      "bytes": 4,
+      "l2Gas": 45240,
+      "l1Gas": 0,
+      "liveWei": "904800000000"
+    },
+    {
+      "block": 334917402,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 395253,
+      "l1Gas": 0,
+      "liveWei": "7905060000000"
+    },
+    {
+      "block": 334917403,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 343965,
+      "l1Gas": 0,
+      "liveWei": "6879300000000"
+    },
+    {
+      "block": 334917404,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 343961,
+      "l1Gas": 0,
+      "liveWei": "6879220000000"
+    },
+    {
+      "block": 334917405,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 343985,
+      "l1Gas": 0,
+      "liveWei": "6879700000000"
+    },
+    {
+      "block": 334917406,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 343985,
+      "l1Gas": 0,
+      "liveWei": "6879700000000"
+    },
+    {
+      "block": 334917407,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 343985,
+      "l1Gas": 0,
+      "liveWei": "6879700000000"
+    },
+    {
+      "block": 334917408,
+      "from": "0xBf3d4f8F3673577D763828b5B4EcEb051c13f074",
+      "role": "signer",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x9e0f151c",
+      "bytes": 68,
+      "l2Gas": 51024,
+      "l1Gas": 0,
+      "liveWei": "1020480000000"
+    },
+    {
+      "block": 334917409,
+      "from": "0xBf3d4f8F3673577D763828b5B4EcEb051c13f074",
+      "role": "signer",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0xcdd5f2c8",
+      "bytes": 4,
+      "l2Gas": 107682,
+      "l1Gas": 0,
+      "liveWei": "2153640000000"
+    },
+    {
+      "block": 334917410,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 378185,
+      "l1Gas": 0,
+      "liveWei": "7563700000000"
+    },
+    {
+      "block": 334917411,
+      "from": "0x26894889F34dFf04F8dCC6b764c74AA6c691C39A",
+      "role": "relayer",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x41d66202",
+      "bytes": 612,
+      "l2Gas": 343953,
+      "l1Gas": 0,
+      "liveWei": "6879060000000"
+    },
+    {
+      "block": 334917424,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x7363ae1f",
+      "bytes": 36,
+      "l2Gas": 145352,
+      "l1Gas": 0,
+      "liveWei": "2907040000000"
+    },
+    {
+      "block": 334917426,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x88e7c78f",
+      "bytes": 36,
+      "l2Gas": 205402,
+      "l1Gas": 0,
+      "liveWei": "4108040000000"
+    },
+    {
+      "block": 334917427,
+      "from": "0xBf3d4f8F3673577D763828b5B4EcEb051c13f074",
+      "role": "signer",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x135a2148",
+      "bytes": 548,
+      "l2Gas": 162032,
+      "l1Gas": 0,
+      "liveWei": "3240640000000"
+    },
+    {
+      "block": 334917428,
+      "from": "0xBf3d4f8F3673577D763828b5B4EcEb051c13f074",
+      "role": "signer",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x135a2148",
+      "bytes": 548,
+      "l2Gas": 161711,
+      "l1Gas": 0,
+      "liveWei": "3234220000000"
+    },
+    {
+      "block": 334917429,
+      "from": "0xBf3d4f8F3673577D763828b5B4EcEb051c13f074",
+      "role": "signer",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x135a2148",
+      "bytes": 516,
+      "l2Gas": 161367,
+      "l1Gas": 0,
+      "liveWei": "3227340000000"
+    },
+    {
+      "block": 334917430,
+      "from": "0xBf3d4f8F3673577D763828b5B4EcEb051c13f074",
+      "role": "signer",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x135a2148",
+      "bytes": 516,
+      "l2Gas": 161712,
+      "l1Gas": 0,
+      "liveWei": "3234240000000"
+    },
+    {
+      "block": 334917431,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x1353fdb0",
+      "bytes": 36,
+      "l2Gas": 1525558,
+      "l1Gas": 0,
+      "liveWei": "30511160000000"
+    },
+    {
+      "block": 334917432,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397",
+      "selector": "0xa6a7f0eb",
+      "bytes": 2020,
+      "l2Gas": 98710,
+      "l1Gas": 0,
+      "liveWei": "1974200000000"
+    },
+    {
+      "block": 334917433,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397",
+      "selector": "0xa6a7f0eb",
+      "bytes": 2500,
+      "l2Gas": 118240,
+      "l1Gas": 0,
+      "liveWei": "2364800000000"
+    },
+    {
+      "block": 334917434,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397",
+      "selector": "0xa6a7f0eb",
+      "bytes": 2180,
+      "l2Gas": 105320,
+      "l1Gas": 0,
+      "liveWei": "2106400000000"
+    },
+    {
+      "block": 334917438,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x9b3a8a27",
+      "bytes": 68,
+      "l2Gas": 576678,
+      "l1Gas": 0,
+      "liveWei": "11533560000000"
+    },
+    {
+      "block": 334917439,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0xA88A9a25cE7f1d8b3941dA3b322Ba91D009E1397",
+      "selector": "0xa6a7f0eb",
+      "bytes": 2244,
+      "l2Gas": 107520,
+      "l1Gas": 0,
+      "liveWei": "2150400000000"
+    },
+    {
+      "block": 334917441,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+      "selector": "0x05261aea",
+      "bytes": 36,
+      "l2Gas": 63496,
+      "l1Gas": 0,
+      "liveWei": "1269920000000"
+    },
+    {
+      "block": 334917442,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x959a84fb",
+      "bytes": 2372,
+      "l2Gas": 587375,
+      "l1Gas": 0,
+      "liveWei": "11747500000000"
+    },
+    {
+      "block": 334917445,
+      "from": "0xF1a3E5D5F115B70F30139bD8AE706f41c3E2941C",
+      "role": "keeper",
+      "to": "0x70330ce7647D3Da848be37208A8F7DCDf20b92C3",
+      "selector": "0x959a84fb",
+      "bytes": 836,
+      "l2Gas": 113924,
+      "l1Gas": 0,
+      "liveWei": "2278480000000"
+    }
+  ]
+}

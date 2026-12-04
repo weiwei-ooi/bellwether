@@ -26,19 +26,21 @@ pattern), Coinbase (commerce-payments), x402 Foundation (`@x402/*`).
 | `src/buyer.ts` | Stock `@x402/fetch` with a pinned policy; verifies the receipt and keeps its PaymentInfo for `reclaim` / `openClaim`. |
 | `src/keeper.ts` | The exact keeper's `plan.ts` state machine on the escrow vault, then `settleBatch` in simulated chunks of 40, `retryVoid`, alerts. |
 | `src/deploy.ts`, `scripts/deploy.ts` | Vault with the operator's predicted address as recorder, operator, template 205, fee pool, VRF consumer (fork). |
-| `scripts/demo.ts`, `scripts/e2e-fork.sh` | Fork rehearsal end to end over HTTP; report in `data/escrow-report-fork.json`. |
+| `scripts/demo.ts`, `scripts/e2e-fork.sh` | Fork rehearsal end to end over HTTP, with one refused ruling (the spare replaces it) and a VRF word that gives a split outcome; checks every buyer's balance, every dispute on KlerosCore and that no USDC or ETH is left in a Bellwether contract. Report in `data/escrow-report-fork.json`. |
+| `scripts/live.ts` | Live operator commands (`preflight`, `fund`, `add-consumer`, `buy`, `report`, `withdraw-fees`), also runnable on a fork. Sends refused unless `ESCROW_LIVE=go` and outside class D's window (`src/liveGuard.ts`). Runbook: [`docs/escrow-runbook.md`](../../docs/escrow-runbook.md). |
+| `scripts/estimate-live.ts` | Live cost estimate from a finished fork rehearsal: fork L2 gas plus the live L1 data component (NodeInterface `eth_call`); writes `data/escrow-live-estimate.json`. |
 | `vendor/x402-evm-kleros/` | `@x402/evm` 2.33.0 dist with Diogo's resolver patch only (see `BELLWETHER-PATCH.md`). |
 
 ## Run (fork only until the live go)
 
 ```sh
 pnpm --filter @bellwether/escrow test                  # vitest (vendor checksums, hashes, policies, keeper)
-ANVIL=$(which anvil) bash scripts/e2e-fork.sh          # fresh fork on :8743, deploy, 6+2 buyers, court, settle
+ANVIL=$(which anvil) bash scripts/e2e-fork.sh          # fresh fork on :8743, deploy, 6+2 buyers, court (1 refused), settle
 ```
 
-Live mode is refused by `scripts/deploy.ts` and `scripts/demo.ts` unless `ESCROW_LIVE=go` (spec §11: after
-class D's rulings and Wei Wei's go). Live steps: `scripts/deploy.ts --live`, the sub owner's `addConsumer`,
-`src/serve.ts --live`, buyers, `src/keeper.ts --live --close-early`.
+Live mode is refused by `scripts/deploy.ts`, `scripts/demo.ts` and every sending command of `scripts/live.ts` unless
+`ESCROW_LIVE=go` (spec §11: after class D's rulings and Wei Wei's go). The live run, step by step, with costs and
+timing: [`docs/escrow-runbook.md`](../../docs/escrow-runbook.md).
 
 ## Keys and state
 

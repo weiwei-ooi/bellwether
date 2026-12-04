@@ -2,9 +2,191 @@
   "v": 1,
   "rail": "escrow",
   "network": "fork",
-  "generatedAt": "2026-12-04T08:17:32.947Z",
+  "generatedAt": "2026-12-04T09:20:07.733Z",
   "credits": "Kleros x402 escrow deployment and auth-capture patch by Diogo (kleros-x402); escrow contracts: Coinbase commerce-payments v1.1 (AuthCaptureEscrow, ERC3009PaymentCollector)",
-  "note": "Fork rehearsal: VRF word and KlerosCore rulings are fork-simulated (ruling 1 for a cheat, 2 for an honest answer); Case file CIDs are stubs. Keys are the public anvil test mnemonic at the reserved escrow HD indices.",
+  "note": "Fork rehearsal: disputes are created on the fork's real KlerosCore (court 8, 3 jurors) and paid from the vault's fee pool; the VRF word is delivered by the script as the coordinator and chosen so the decided slots hold both kinds; rulings are delivered as the KlerosCore callback (ruling 1 for a cheat, 2 for an honest answer, 0 refused for primary slot 0, which the spare then replaces); Case file CIDs are stubs. Keys are the public anvil test mnemonic at the reserved escrow HD indices.",
+  "rehearsal": {
+    "wallClockSeconds": 14,
+    "vrfWord": "0xe46e5b08dc66bc28f5aa151b9eb97c0d63c628368b4535b91546bfb0c42371ad",
+    "wordTries": 1,
+    "refusedSlot": 0,
+    "ledgerModes": [
+      "honest",
+      "cheat",
+      "honest",
+      "honest",
+      "honest",
+      "cheat"
+    ],
+    "slots": [
+      {
+        "slot": 0,
+        "saleIndex": 1,
+        "mode": "cheat",
+        "disclosed": true,
+        "filed": true,
+        "replacedBy": 3,
+        "disputeId": "240"
+      },
+      {
+        "slot": 1,
+        "saleIndex": 2,
+        "mode": "honest",
+        "disclosed": true,
+        "filed": true,
+        "replacedBy": null,
+        "disputeId": "241"
+      },
+      {
+        "slot": 2,
+        "saleIndex": 5,
+        "mode": "cheat",
+        "disclosed": true,
+        "filed": true,
+        "replacedBy": null,
+        "disputeId": "242"
+      },
+      {
+        "slot": 3,
+        "saleIndex": 4,
+        "mode": "honest",
+        "disclosed": true,
+        "filed": true,
+        "replacedBy": null,
+        "disputeId": "243"
+      }
+    ],
+    "court": {
+      "primary": 3,
+      "m": 4,
+      "nextSpare": 4
+    },
+    "disputes": [
+      {
+        "disputeId": "240",
+        "coreCourt": "8",
+        "coreArbitrable": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+        "epoch": "0",
+        "slot": 0,
+        "known": true,
+        "ruled": true,
+        "ruling": 0,
+        "saleIndex": 1,
+        "mode": "cheat",
+        "buyer": "0x860490D44cD6347B4f325408C1A96355040E6C2e",
+        "evidenceTx": "0x08cd18d837130ba2c01b2da5362faac474102fa1fb813e4ee2a9c7bea99982ab"
+      },
+      {
+        "disputeId": "241",
+        "coreCourt": "8",
+        "coreArbitrable": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+        "epoch": "0",
+        "slot": 1,
+        "known": true,
+        "ruled": true,
+        "ruling": 2,
+        "saleIndex": 2,
+        "mode": "honest",
+        "buyer": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
+        "evidenceTx": "0x668a28c82c1d07d3d43df344c45bb9a5a9ef4bafad5f9367ccd94ae977dc3a0a"
+      },
+      {
+        "disputeId": "242",
+        "coreCourt": "8",
+        "coreArbitrable": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+        "epoch": "0",
+        "slot": 2,
+        "known": true,
+        "ruled": true,
+        "ruling": 1,
+        "saleIndex": 5,
+        "mode": "cheat",
+        "buyer": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
+        "evidenceTx": "0xe2d5d45a409bcd873888fc56bd95f08671b274785b0eb42b7d22867de62c513f"
+      },
+      {
+        "disputeId": "243",
+        "coreCourt": "8",
+        "coreArbitrable": "0x18E5589955Cc78c08767eF9a0442f8CFC5a7C122",
+        "epoch": "0",
+        "slot": 3,
+        "known": true,
+        "ruled": true,
+        "ruling": 2,
+        "saleIndex": 4,
+        "mode": "honest",
+        "buyer": "0x884f5809092C010A5378a8c4AE8E5c53a32837b2",
+        "evidenceTx": "0x7494bd398b9b583447a98e0c083bc3d7e4d26e7ef1ba689aa24edb6ea1d27989"
+      }
+    ],
+    "expectedLiable": 1,
+    "feePoolLeft": "0",
+    "vaultEthBeforeWithdraw": "0",
+    "withdrawFeesTx": null,
+    "ethLeft": {
+      "vault": "0",
+      "operator": "0",
+      "feePool": "0"
+    },
+    "perBuyer": [
+      {
+        "buyer": "0xCdB04Be24EE5eEDcfD2c65f010989D64f925a5C4",
+        "epoch": "0",
+        "before": "1000000",
+        "after": "986666",
+        "net": "-13334"
+      },
+      {
+        "buyer": "0x860490D44cD6347B4f325408C1A96355040E6C2e",
+        "epoch": "0",
+        "before": "1000000",
+        "after": "986666",
+        "net": "-13334"
+      },
+      {
+        "buyer": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
+        "epoch": "0",
+        "before": "1000000",
+        "after": "986666",
+        "net": "-13334"
+      },
+      {
+        "buyer": "0x85D04d2CCF10bfF10427e65bf8B42E23AA57b020",
+        "epoch": "0",
+        "before": "1000000",
+        "after": "986666",
+        "net": "-13334"
+      },
+      {
+        "buyer": "0x884f5809092C010A5378a8c4AE8E5c53a32837b2",
+        "epoch": "0",
+        "before": "1000000",
+        "after": "986666",
+        "net": "-13334"
+      },
+      {
+        "buyer": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
+        "epoch": "0",
+        "before": "1000000",
+        "after": "986666",
+        "net": "-13334"
+      },
+      {
+        "buyer": "0x13a1CA7612AF638876a4505b34eb192De0B5b954",
+        "epoch": "1",
+        "before": "1000000",
+        "after": "1000000",
+        "net": "0"
+      },
+      {
+        "buyer": "0xE9a36a26493A46950fb596afCC168830838CB066",
+        "epoch": "1",
+        "before": "1000000",
+        "after": "1000000",
+        "net": "0"
+      }
+    ]
+  },
   "deployment": {
     "network": "fork",
     "chainId": 421614,
@@ -21,13 +203,13 @@
     "price": "20000",
     "minHold": "3467400",
     "maxHold": "3553800",
-    "deployBlock": "334907049",
+    "deployBlock": "334918484",
     "txs": {
-      "BellwetherEscrowVault": "0xe91594450798b2acaec486cddf0d664061d4d26eeabb17ecc95f49acd259df9a",
-      "BellwetherEscrowOperator": "0x42cc3f62c915e0a58cd481d76f68c0919dbb8534066c91e069728d1801f11c6e",
-      "setTemplateId": "0x6b50460957537eddff1e8add3a8398944e3e4e6514b8864a60c6dc7dd498c1dd",
-      "fundFees": "0x98bce1f31180e11ccb9ce7a7192dd4502d77a696823291f51bb5ea6e61192c58",
-      "addConsumer": "0xbef43d6586528d63cdedd49c6b2c1e243e812ebdb2a97ede40ddc7606a54b015"
+      "BellwetherEscrowVault": "0xdd2984e39f943efeefae506df6c14b54d83ed8160fe061127dd65a02ce482d44",
+      "BellwetherEscrowOperator": "0x700974cf92e3ce1bcc080987ad11d59357c55d7ecfb4034bdab34d1881878733",
+      "setTemplateId": "0xd12c7f8dc107b70cfb592243ea2e326d7fd9456fe9b8b59d7b9b33aa2d97c187",
+      "fundFees": "0x14aec4a703db7f48274de6842a696346b6673aa93f36a6835bb7077f55fc8a9a",
+      "addConsumer": "0x472c7bfd68730bb750d451ce64723a37aaaac28507ff4d7f157ae31bb0efef47"
     },
     "config": {
       "sellerName": "Sage Research API - escrow",
@@ -40,7 +222,7 @@
     }
   },
   "outcome": {
-    "liable": "2",
+    "liable": "1",
     "decided": "3"
   },
   "disputes": [
@@ -49,10 +231,10 @@
       "slot": 0,
       "saleIndex": 1,
       "buyer": "0x860490D44cD6347B4f325408C1A96355040E6C2e",
-      "nonce": "0xbe301f3affd16df71b2641e34a3605c3e3b211972b20574109b77086fdf79767",
-      "fileTx": "0xdca6c70edd365b2cd7087acabbf133713cfcd316e23c663b932a41d0da9da85f",
-      "evidenceTx": "0x64c9d2eaf4bbe21164abe1c24fe81d673e115690f9582cc9cfbccf54a051669f",
-      "ruling": 1,
+      "nonce": "0x984ab73f28274b8a5bd15f0d828e0de6788dddbd907bdcb3531f9bbaa1a37308",
+      "fileTx": "0xf7a2ee552706826d5eb6c7ad39edd2ec074a541caa018b97d784dd2151ba2cde",
+      "evidenceTx": "0x08cd18d837130ba2c01b2da5362faac474102fa1fb813e4ee2a9c7bea99982ab",
+      "ruling": 0,
       "ruledBy": "fork-simulated"
     },
     {
@@ -60,9 +242,9 @@
       "slot": 1,
       "saleIndex": 2,
       "buyer": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
-      "nonce": "0x534d5b700cd72f0847bbd489a94a8eabb434ff908875b04a721f387feb06fb1f",
-      "fileTx": "0xdca6c70edd365b2cd7087acabbf133713cfcd316e23c663b932a41d0da9da85f",
-      "evidenceTx": "0xaa4ac1fd0b90de493b7fa234f2f61fa9c8e42d882e776f82fa05c670bda6f2b2",
+      "nonce": "0xb51d7391e139fd9877f781f3076d9218673d0666c91b172b51c0e724444d9f40",
+      "fileTx": "0xf7a2ee552706826d5eb6c7ad39edd2ec074a541caa018b97d784dd2151ba2cde",
+      "evidenceTx": "0x668a28c82c1d07d3d43df344c45bb9a5a9ef4bafad5f9367ccd94ae977dc3a0a",
       "ruling": 2,
       "ruledBy": "fork-simulated"
     },
@@ -71,14 +253,25 @@
       "slot": 2,
       "saleIndex": 5,
       "buyer": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
-      "nonce": "0x9adfa3d4bfb35f3c1890fb2f1fa4ceabe6bf08896197224ec8b0e1c40ea54a79",
-      "fileTx": "0xdca6c70edd365b2cd7087acabbf133713cfcd316e23c663b932a41d0da9da85f",
-      "evidenceTx": "0x8e4f1d7560fd83ba2c39ff489a4883259737dc3311e32838ecb7d884e26d2566",
+      "nonce": "0x0a3fa389745c96713b5b89e00856b908197eef044a7bc4a2e29c1fc7379e4adb",
+      "fileTx": "0xf7a2ee552706826d5eb6c7ad39edd2ec074a541caa018b97d784dd2151ba2cde",
+      "evidenceTx": "0xe2d5d45a409bcd873888fc56bd95f08671b274785b0eb42b7d22867de62c513f",
       "ruling": 1,
+      "ruledBy": "fork-simulated"
+    },
+    {
+      "disputeId": "243",
+      "slot": 3,
+      "saleIndex": 4,
+      "buyer": "0x884f5809092C010A5378a8c4AE8E5c53a32837b2",
+      "nonce": "0x8cbae1c6055f4de5e635f760113f76e0a26fe82cef567cca3047c7f10a90d671",
+      "fileTx": "0xd4d878f2109c08fe35a0cdf965473d6c7d94750cf3ec075520577b2831ecf972",
+      "evidenceTx": "0x7494bd398b9b583447a98e0c083bc3d7e4d26e7ef1ba689aa24edb6ea1d27989",
+      "ruling": 2,
       "ruledBy": "fork-simulated"
     }
   ],
-  "timeWarpedSeconds": 3510570,
+  "timeWarpedSeconds": 3510595,
   "balances": {
     "before": {
       "label": "before",
@@ -117,16 +310,16 @@
     "afterEpoch0": {
       "label": "epoch 0 settled",
       "tokenStore": "40000",
-      "seller": "40002",
+      "seller": "80004",
       "vault": "0",
       "operator": "0",
       "buyers": [
-        "993333",
-        "993333",
-        "993333",
-        "993333",
-        "993333",
-        "993333",
+        "986666",
+        "986666",
+        "986666",
+        "986666",
+        "986666",
+        "986666",
         "980000",
         "980000"
       ]
@@ -134,16 +327,16 @@
     "afterExpiry": {
       "label": "after expiry",
       "tokenStore": "0",
-      "seller": "40002",
+      "seller": "80004",
       "vault": "0",
       "operator": "0",
       "buyers": [
-        "993333",
-        "993333",
-        "993333",
-        "993333",
-        "993333",
-        "993333",
+        "986666",
+        "986666",
+        "986666",
+        "986666",
+        "986666",
+        "986666",
         "1000000",
         "1000000"
       ]
@@ -152,10 +345,10 @@
   "invariants": {
     "usdcInVaultOrOperator": "0",
     "tokenStoreAfter": "0",
-    "sellerGot": "40002"
+    "sellerGot": "80004"
   },
   "expiry": {
-    "reclaimTx": "0x3bbea9dadfa2a1aff747aecd7ff9e3ba27a922907aa5eb7fd4d6c1813ff5b441",
+    "reclaimTx": "0xf793c31a52d4a636d3e700652dd1175aa3ee4dbaa59b3d1a5d52141c770464e8",
     "reclaimMoves": [
       {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
@@ -172,14 +365,13 @@
   "payments": [
     {
       "payer": "0xCdB04Be24EE5eEDcfD2c65f010989D64f925a5C4",
-      "paymentHash": "0x40501ca50d39b84bdf66ea1fb0a1c01a961318e0be80e99ce58d8d691edced57",
+      "paymentHash": "0x805c660970a9b792f6a447ba76e1f0b8fcd2d38b9eabbefc498d3228bc373fbb",
       "epoch": "0",
-      "mode": "cheat",
-      "cheatKind": "misattribution",
+      "mode": "honest",
       "state": "Done",
-      "captured": "6667",
-      "voided": "13333",
-      "authorizeTx": "0x173c81a6ae6f26a9703fa6f5af8ea02bc99603fa84d06baae1dc8e0485e4eb05",
+      "captured": "13334",
+      "voided": "6666",
+      "authorizeTx": "0xd79b516bd0a4af52951678a824be61d56010d502920acc330266836ca0989946",
       "authorizeGas": "395285",
       "authorizeMoves": [
         {
@@ -193,23 +385,23 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "settleTx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0xCdB04Be24EE5eEDcfD2c65f010989D64f925a5C4",
-        "value": "13333"
+        "value": "6666"
       }
     },
     {
       "payer": "0x860490D44cD6347B4f325408C1A96355040E6C2e",
-      "paymentHash": "0xbe301f3affd16df71b2641e34a3605c3e3b211972b20574109b77086fdf79767",
+      "paymentHash": "0x984ab73f28274b8a5bd15f0d828e0de6788dddbd907bdcb3531f9bbaa1a37308",
       "epoch": "0",
       "mode": "cheat",
       "cheatKind": "misattribution",
       "state": "Done",
-      "captured": "6667",
-      "voided": "13333",
-      "authorizeTx": "0xfcf8958aee2ebc551c248804310a4804fedd79fc4bd641f00d8aeddb7b96356a",
+      "captured": "13334",
+      "voided": "6666",
+      "authorizeTx": "0x418c513638f3aa7b3a7b97c9edb23e560bb221a7bf7a4ac45fdec0a245138c86",
       "authorizeGas": "343985",
       "authorizeMoves": [
         {
@@ -223,23 +415,23 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "settleTx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0x860490D44cD6347B4f325408C1A96355040E6C2e",
-        "value": "13333"
+        "value": "6666"
       }
     },
     {
       "payer": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
-      "paymentHash": "0x534d5b700cd72f0847bbd489a94a8eabb434ff908875b04a721f387feb06fb1f",
+      "paymentHash": "0xb51d7391e139fd9877f781f3076d9218673d0666c91b172b51c0e724444d9f40",
       "epoch": "0",
       "mode": "honest",
       "state": "Done",
-      "captured": "6667",
-      "voided": "13333",
-      "authorizeTx": "0x0090b04d7a34fc30693208b789b54b6612db8f6adfc3535ee8fd0bbf8850e869",
-      "authorizeGas": "343953",
+      "captured": "13334",
+      "voided": "6666",
+      "authorizeTx": "0xe6254ad0e2026cad8c213227ca367c99693753f21638365fe6a851c6579ac444",
+      "authorizeGas": "343973",
       "authorizeMoves": [
         {
           "from": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
@@ -252,23 +444,22 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "settleTx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
-        "value": "13333"
+        "value": "6666"
       }
     },
     {
       "payer": "0x85D04d2CCF10bfF10427e65bf8B42E23AA57b020",
-      "paymentHash": "0xdd90a1baacdd4687bd24af52aec244385f123a8a620abce6585b405b7d8ce1e9",
+      "paymentHash": "0x5b8aecaf01dea4cbb15ee67505c679e4d757d47b2a359adb9229f039b7e26b81",
       "epoch": "0",
-      "mode": "cheat",
-      "cheatKind": "misattribution",
+      "mode": "honest",
       "state": "Done",
-      "captured": "6667",
-      "voided": "13333",
-      "authorizeTx": "0x883d200a5c6e5f8f3106519641b95d1e5f24746c5971c65b0b742f95038d2c5b",
+      "captured": "13334",
+      "voided": "6666",
+      "authorizeTx": "0x6ea865364745efaeb08141a8c5dff6e17a96a592f273bb144e646607b42cba0f",
       "authorizeGas": "343985",
       "authorizeMoves": [
         {
@@ -282,22 +473,22 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "settleTx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0x85D04d2CCF10bfF10427e65bf8B42E23AA57b020",
-        "value": "13333"
+        "value": "6666"
       }
     },
     {
       "payer": "0x884f5809092C010A5378a8c4AE8E5c53a32837b2",
-      "paymentHash": "0x15387a781898a1ffff70d8c7867987c1fc01661d7949cfe1cea6dd46f2cce1d2",
+      "paymentHash": "0x8cbae1c6055f4de5e635f760113f76e0a26fe82cef567cca3047c7f10a90d671",
       "epoch": "0",
       "mode": "honest",
       "state": "Done",
-      "captured": "6667",
-      "voided": "13333",
-      "authorizeTx": "0x0d78cd355279362f6a921cf0992fd2cc02393c33347fd4a4f14e9d29c547c3d0",
+      "captured": "13334",
+      "voided": "6666",
+      "authorizeTx": "0x6a3da9a883bacfe253f80571dddd2096dacca6cee48cf281f85e7bd01f794495",
       "authorizeGas": "343965",
       "authorizeMoves": [
         {
@@ -311,24 +502,24 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "settleTx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0x884f5809092C010A5378a8c4AE8E5c53a32837b2",
-        "value": "13333"
+        "value": "6666"
       }
     },
     {
       "payer": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
-      "paymentHash": "0x9adfa3d4bfb35f3c1890fb2f1fa4ceabe6bf08896197224ec8b0e1c40ea54a79",
+      "paymentHash": "0x0a3fa389745c96713b5b89e00856b908197eef044a7bc4a2e29c1fc7379e4adb",
       "epoch": "0",
       "mode": "cheat",
       "cheatKind": "misattribution",
       "state": "Done",
-      "captured": "6667",
-      "voided": "13333",
-      "authorizeTx": "0xf8f853afcc4c2207ad67d08f56d2ed02de4080a9a66f8bd1825a78847ec6631a",
-      "authorizeGas": "343973",
+      "captured": "13334",
+      "voided": "6666",
+      "authorizeTx": "0xc1d7625ff19c1c176b98fa9382d6c2ed112526052b840f8843c480927b7e4b91",
+      "authorizeGas": "343985",
       "authorizeMoves": [
         {
           "from": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
@@ -341,23 +532,22 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "settleTx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
-        "value": "13333"
+        "value": "6666"
       }
     },
     {
       "payer": "0x13a1CA7612AF638876a4505b34eb192De0B5b954",
-      "paymentHash": "0xccea5e8d4deb97281bea45f75e8374304d1ff3d10f00500ac0d50ac1d3e8ca92",
+      "paymentHash": "0xbdc4809d654c9c6d4e09ebbe4066c56b9f4cf3e28c57b7b7f097c77bd8d667a1",
       "epoch": "1",
-      "mode": "cheat",
-      "cheatKind": "misattribution",
+      "mode": "honest",
       "state": "Done",
       "captured": "0",
       "voided": "0",
-      "authorizeTx": "0xaa18be57d81281967db2ef4888f1eab36b658a990e005e8dced25ae98bc69f64",
+      "authorizeTx": "0xd6b0915c13bf43944e1714686af75422100e5d057955643273d2e8a145f33c35",
       "authorizeGas": "378185",
       "authorizeMoves": [
         {
@@ -371,19 +561,20 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfba1cc172a2cbc2a92b5dc409facf66537b9600dc48c3355224d6695b354916d",
+      "settleTx": "0xefed8654d9145b62d0ea0c0f73be0a0d65dc9cc5b2f973d6981654debe64ce99",
       "refundTransfer": null
     },
     {
       "payer": "0xE9a36a26493A46950fb596afCC168830838CB066",
-      "paymentHash": "0x69d96627ced5a8276c93e6b8b06edb5138fb05aa5ec3719f5aa3134509587c29",
+      "paymentHash": "0x6dc1012a956410ceeb44aa5b6bf48bd0450a388b67a6477a23cecd841033d16d",
       "epoch": "1",
-      "mode": "honest",
+      "mode": "cheat",
+      "cheatKind": "misattribution",
       "state": "Done",
       "captured": "0",
       "voided": "20000",
-      "authorizeTx": "0x004de953c9703f9d2a7f293fb3620f9dffe752dc14287b45348c88767cb21d4b",
-      "authorizeGas": "343965",
+      "authorizeTx": "0xa7112e55a6b90eb1a44786845574f75e658719de0193b0c9dbbf00520554e568",
+      "authorizeGas": "343985",
       "authorizeMoves": [
         {
           "from": "0xE9a36a26493A46950fb596afCC168830838CB066",
@@ -396,7 +587,7 @@
           "value": "20000"
         }
       ],
-      "settleTx": "0xfba1cc172a2cbc2a92b5dc409facf66537b9600dc48c3355224d6695b354916d",
+      "settleTx": "0xefed8654d9145b62d0ea0c0f73be0a0d65dc9cc5b2f973d6981654debe64ce99",
       "refundTransfer": {
         "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
         "to": "0xE9a36a26493A46950fb596afCC168830838CB066",
@@ -407,165 +598,177 @@
   "keeperTxs": [
     {
       "what": "commitResponses",
-      "tx": "0x64ac9fb9313cfe71a2c2a156e9e435c1c1c8903256b79e4c2c2b7468f56e54c5"
+      "tx": "0x3a41b2e35dfc0dfb13ca075d9a4839aeb94d5cee8f0c66a8cd7945628b284c7a"
     },
     {
       "what": "closeEpoch",
-      "tx": "0xf16a9f947401ff0eee55de4c77e04c9ff0d432ce2230e73aa374371566491bfe"
+      "tx": "0x9e330ac6a564594cf9ff9cc25d49e7998d60891bd01a305575d57333fce6d397"
     },
     {
       "what": "requestRandomness",
-      "tx": "0xa57b11f68db53a00f5789a94e9cc2a9d02eb9a9a8051b2a05251a0b30ff64d2f"
+      "tx": "0xf0f050a071df7683ef054b3c8add8ba865100fe5e83d76ba0edc403a74497aea"
     },
     {
       "what": "fork: rawFulfillRandomWords",
-      "tx": "0xb3fd1771c13153d3c7fdd8bbef434dca28a6ea5e65b3434edebe3f49dd14ec2c"
+      "tx": "0xa4d4fe561f4b9310abd50157d4e63ea3c3de2661d9cc2ef74e16395565a7086a"
     },
     {
       "what": "drawSample",
-      "tx": "0x70212565f7fc9d1d16f22c71e05ff5828cb420797fbb65959ccb78267d7a2da9"
+      "tx": "0xbeb135bdf290d4d11383e693efdcbf379edb8292fba2d99ad42339fa2081cfdf"
     },
     {
       "what": "disclose slot 0",
-      "tx": "0xba287936066a3f35ff91b6d1dbe34c0e227ad02ddb2c1b18155cb589b06d44d7"
+      "tx": "0x548fca8634373909ed01dad333301f067b20952631124a7f012bc64423783889"
     },
     {
       "what": "disclose slot 1",
-      "tx": "0x135cf9b764ba5ee7c59561bd3c1ed4917d30d797b71436067ba845753ea17f5e"
+      "tx": "0x79146e23ef5139e0963fa606622b3e13ac6dd5ee2ed9cd1c0e58cd8fc323f7c6"
     },
     {
       "what": "disclose slot 2",
-      "tx": "0x9875ab4e1ffd8d48e0aae719803470c817537c4f6c1617430edfbb7f8b7bbce3"
+      "tx": "0x5d1c12ddd1ff152b894f827fe4f4ac7c7001f869c75719deac9e8ee04b1b8e2b"
     },
     {
       "what": "disclose slot 3",
-      "tx": "0x43a75372eeac0f0af04cd2e7afef374f153dc2933ee6d87cc0f28826d1d1c3e9"
+      "tx": "0xb8a49514da1ec63ac6b03fa27c5afc96b539fa1815d446593484ca55f00c3c9b"
     },
     {
       "what": "fileDisputes",
-      "tx": "0xdca6c70edd365b2cd7087acabbf133713cfcd316e23c663b932a41d0da9da85f"
+      "tx": "0xf7a2ee552706826d5eb6c7ad39edd2ec074a541caa018b97d784dd2151ba2cde"
     },
     {
       "what": "evidence #240",
-      "tx": "0x64c9d2eaf4bbe21164abe1c24fe81d673e115690f9582cc9cfbccf54a051669f"
+      "tx": "0x08cd18d837130ba2c01b2da5362faac474102fa1fb813e4ee2a9c7bea99982ab"
     },
     {
       "what": "evidence #241",
-      "tx": "0xaa4ac1fd0b90de493b7fa234f2f61fa9c8e42d882e776f82fa05c670bda6f2b2"
+      "tx": "0x668a28c82c1d07d3d43df344c45bb9a5a9ef4bafad5f9367ccd94ae977dc3a0a"
     },
     {
       "what": "evidence #242",
-      "tx": "0x8e4f1d7560fd83ba2c39ff489a4883259737dc3311e32838ecb7d884e26d2566"
+      "tx": "0xe2d5d45a409bcd873888fc56bd95f08671b274785b0eb42b7d22867de62c513f"
     },
     {
       "what": "fork: rule #240",
-      "tx": "0xd4a4968c00c8de75b93e70d2b1c07827e97126b2f97087b6c82bb010fdd81bbb"
+      "tx": "0x2cefef108548e99495cf2e948594f595169ef6049bbc9f056e28d2dfd8d98808"
     },
     {
       "what": "fork: rule #241",
-      "tx": "0x3de0af59d706dc022c71269daccb4352ed797a6ae8efd0ed7ee095029eed0636"
+      "tx": "0xc4308109b7e9bca8e1c37b5035b4d3137a254ac0994b06839f92f7c6e71e5604"
     },
     {
       "what": "fork: rule #242",
-      "tx": "0x28f32d7f98bd343c0796f0a934043b9074c68caa3150f5dbfa37b88d460b11ca"
+      "tx": "0x16e89d327e9cf386ab65a7e06ea93b0c42412aa72ac1232c4b9f66df0a7e92d0"
+    },
+    {
+      "what": "replaceRefused slot 0",
+      "tx": "0xd4d878f2109c08fe35a0cdf965473d6c7d94750cf3ec075520577b2831ecf972"
+    },
+    {
+      "what": "evidence #243",
+      "tx": "0x7494bd398b9b583447a98e0c083bc3d7e4d26e7ef1ba689aa24edb6ea1d27989"
+    },
+    {
+      "what": "fork: rule #243",
+      "tx": "0x216b97de5e8a6422c43dfdbbb34c881719bf80fed4b0bc7b3f4c93532e3f8f9b"
     },
     {
       "what": "finalize",
-      "tx": "0x141b0a09a57fd50b4a9e35736f67999c8c7c374203c2cc357ca0d88f47072ce9"
+      "tx": "0xdd8216dcbb8a841b0c60153d74516bae8cff984806f59a7ebb652be8d30c70ac"
     },
     {
-      "what": "settle 0x40501ca5",
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082"
+      "what": "settle 0x805c6609",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68"
     },
     {
-      "what": "settle 0xbe301f3a",
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082"
+      "what": "settle 0x984ab73f",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68"
     },
     {
-      "what": "settle 0x534d5b70",
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082"
+      "what": "settle 0xb51d7391",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68"
     },
     {
-      "what": "settle 0xdd90a1ba",
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082"
+      "what": "settle 0x5b8aecaf",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68"
     },
     {
-      "what": "settle 0x15387a78",
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082"
+      "what": "settle 0x8cbae1c6",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68"
     },
     {
-      "what": "settle 0x9adfa3d4",
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082"
+      "what": "settle 0x0a3fa389",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68"
     }
   ],
   "settleTxs": [
     {
-      "tx": "0xfab14a6d83837c739609512413ec3baa5c0006c7f12cd4b2217867debb3ca082",
+      "tx": "0x923a47736dcd39a4ef00b3dc5a874283a37d2f32190eae890b34ea7716edea68",
       "tokenStoreTransfers": [
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xacF1526916AF9D009e64F70E9151296767E8E888",
-          "value": "6667"
+          "value": "13334"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xCdB04Be24EE5eEDcfD2c65f010989D64f925a5C4",
-          "value": "13333"
+          "value": "6666"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xacF1526916AF9D009e64F70E9151296767E8E888",
-          "value": "6667"
+          "value": "13334"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0x860490D44cD6347B4f325408C1A96355040E6C2e",
-          "value": "13333"
+          "value": "6666"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xacF1526916AF9D009e64F70E9151296767E8E888",
-          "value": "6667"
+          "value": "13334"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0x606d34462e4EEe00778B4628452c9Ff62cf2fA76",
-          "value": "13333"
+          "value": "6666"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xacF1526916AF9D009e64F70E9151296767E8E888",
-          "value": "6667"
+          "value": "13334"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0x85D04d2CCF10bfF10427e65bf8B42E23AA57b020",
-          "value": "13333"
+          "value": "6666"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xacF1526916AF9D009e64F70E9151296767E8E888",
-          "value": "6667"
+          "value": "13334"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0x884f5809092C010A5378a8c4AE8E5c53a32837b2",
-          "value": "13333"
+          "value": "6666"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0xacF1526916AF9D009e64F70E9151296767E8E888",
-          "value": "6667"
+          "value": "13334"
         },
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
           "to": "0x20F9460911eE47623081a91a9B1Bb83C6c65F790",
-          "value": "13333"
+          "value": "6666"
         }
       ]
     },
     {
-      "tx": "0xfba1cc172a2cbc2a92b5dc409facf66537b9600dc48c3355224d6695b354916d",
+      "tx": "0xefed8654d9145b62d0ea0c0f73be0a0d65dc9cc5b2f973d6981654debe64ce99",
       "tokenStoreTransfers": [
         {
           "from": "0x9EC833e4989aed40fB9A2BD8C814AFa9Ad8eEEcb",
@@ -629,22 +832,22 @@
     {
       "step": "court",
       "label": "disclose e0 slot 0",
-      "gasUsed": "162011"
+      "gasUsed": "161358"
     },
     {
       "step": "court",
       "label": "disclose e0 slot 1",
-      "gasUsed": "161043"
+      "gasUsed": "161699"
     },
     {
       "step": "court",
       "label": "disclose e0 slot 2",
-      "gasUsed": "162026"
+      "gasUsed": "161367"
     },
     {
       "step": "court",
       "label": "disclose e0 slot 3",
-      "gasUsed": "161705"
+      "gasUsed": "161684"
     },
     {
       "step": "court",
@@ -668,8 +871,8 @@
     },
     {
       "step": "fork-only",
-      "label": "fork: KlerosCore rule(240, 1)",
-      "gasUsed": "29134"
+      "label": "fork: KlerosCore rule(240, 0)",
+      "gasUsed": "29122"
     },
     {
       "step": "fork-only",
@@ -683,8 +886,23 @@
     },
     {
       "step": "court",
+      "label": "replaceRefused e0 slot 0",
+      "gasUsed": "576678"
+    },
+    {
+      "step": "evidence",
+      "label": "Case file #243",
+      "gasUsed": "112850"
+    },
+    {
+      "step": "fork-only",
+      "label": "fork: KlerosCore rule(243, 2)",
+      "gasUsed": "29134"
+    },
+    {
+      "step": "court",
       "label": "finalize e0",
-      "gasUsed": "60762"
+      "gasUsed": "63401"
     },
     {
       "step": "settle",
