@@ -3,58 +3,58 @@
   "chainId": 11155111,
   "steps": {
     "resolver:watchdog": {
-      "tx": "0x61d10d74716345c30f8f3287314fb06f8b661ec7e2555d00aabcbc6fbd003315",
+      "tx": "0xcf68a4149d102794123c1f2b6c86ba8dd3760ded2cb4e3abe1239eee7b99c341",
       "done": true,
-      "address": "0x14a1F23EeD32C8C4Ce0EE60F4E324B4c1a9Ef119"
+      "address": "0x996A1BaFdfE17AcB98E7b4319c3f71F5430D60Bb"
     },
     "grant:watchdog-pref": {
-      "tx": "0xfcaf83a2d8c2a93b00efe593e2166c79b1a4c204bc98d5cdf8efffee06e894d6",
+      "tx": "0xcc4bc1718543043fba613df04a05453e96c05d8f5c3a6f645669872aa3ef6f1c",
       "done": true
     },
     "subname:watchdog": {
-      "tx": "0xcebabe81c4912583637ca5078fa8366a67918b01f20bdd400db6bf5bc913a13a",
+      "tx": "0x0edac01f6293eeced1b866aa4001cc222ea41e341a5f759a8de0bf0fb1c20a79",
       "done": true
     },
     "records:watchdog": {
-      "tx": "0x2817fdb01b36239154646c683b1b1d398a98214cd74ef15b6ca35a12ed271043",
+      "tx": "0x207d106d55eb62660feadbe7cbe79dab040e86e97692faa0c69d5e128449a9c4",
       "done": true
     }
   },
   "resolvers": {
-    "watchdog": "0x14a1F23EeD32C8C4Ce0EE60F4E324B4c1a9Ef119"
+    "watchdog": "0x996A1BaFdfE17AcB98E7b4319c3f71F5430D60Bb"
   },
   "gas": [
     {
       "step": "resolver:watchdog",
       "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
-      "tx": "0x61d10d74716345c30f8f3287314fb06f8b661ec7e2555d00aabcbc6fbd003315",
+      "tx": "0xcf68a4149d102794123c1f2b6c86ba8dd3760ded2cb4e3abe1239eee7b99c341",
       "gasUsed": "178262",
-      "gasPrice": "1000004339",
-      "costWei": "178262773478818"
+      "gasPrice": "1000001456",
+      "costWei": "178262259549472"
     },
     {
       "step": "grant:watchdog-pref",
       "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
-      "tx": "0xfcaf83a2d8c2a93b00efe593e2166c79b1a4c204bc98d5cdf8efffee06e894d6",
+      "tx": "0xcc4bc1718543043fba613df04a05453e96c05d8f5c3a6f645669872aa3ef6f1c",
       "gasUsed": "87568",
-      "gasPrice": "1000003798",
-      "costWei": "87568332583264"
+      "gasPrice": "1000001275",
+      "costWei": "87568111649200"
     },
     {
       "step": "subname:watchdog",
       "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
-      "tx": "0xcebabe81c4912583637ca5078fa8366a67918b01f20bdd400db6bf5bc913a13a",
+      "tx": "0x0edac01f6293eeced1b866aa4001cc222ea41e341a5f759a8de0bf0fb1c20a79",
       "gasUsed": "125420",
-      "gasPrice": "1000003324",
-      "costWei": "125420416896080"
+      "gasPrice": "1000001116",
+      "costWei": "125420139968720"
     },
     {
       "step": "records:watchdog",
       "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
-      "tx": "0x2817fdb01b36239154646c683b1b1d398a98214cd74ef15b6ca35a12ed271043",
+      "tx": "0x207d106d55eb62660feadbe7cbe79dab040e86e97692faa0c69d5e128449a9c4",
       "gasUsed": "371899",
-      "gasPrice": "1000002910",
-      "costWei": "371900082226090"
+      "gasPrice": "1000000977",
+      "costWei": "371899363345323"
     }
   ]
 }

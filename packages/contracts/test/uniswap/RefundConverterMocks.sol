@@ -5,6 +5,7 @@ import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 
+import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IUnlockCallback} from "@uniswap/v4-core/src/interfaces/callback/IUnlockCallback.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
@@ -126,7 +127,8 @@ contract MockPoolManager {
         Partial,
         LowOut,
         ZeroOut,
-        Revert
+        Revert,
+        BurnGas // the swap runs out of gas (a long tick scan): the revert carries no data
     }
 
     Mode public mode;
@@ -143,6 +145,7 @@ contract MockPoolManager {
     int24 public tick = TickMath.MAX_TICK - 1;
 
     error ManagerLocked();
+    error AlreadyUnlocked();
     error CurrencyNotSettled();
     error PoolBroken();
     error PriceLimitAlreadyExceeded(uint160 current, uint160 limit);
@@ -157,6 +160,11 @@ contract MockPoolManager {
         return bytes32(uint256(sqrtPrice) | (uint256(uint24(tick)) << 160) | (uint256(100) << 208));
     }
 
+    /// TransientStateLibrary.isUnlocked reads Lock.IS_UNLOCKED_SLOT through exttload: unlocked while a locker is set.
+    function exttload(bytes32) external view returns (bytes32) {
+        return locker == address(0) ? bytes32(0) : bytes32(uint256(1));
+    }
+
     function setMode(Mode m) external {
         mode = m;
     }
@@ -166,7 +174,7 @@ contract MockPoolManager {
     }
 
     function unlock(bytes calldata data) external returns (bytes memory result) {
-        require(locker == address(0), "already unlocked");
+        if (locker != address(0)) revert AlreadyUnlocked();
         locker = msg.sender;
         result = IUnlockCallback(msg.sender).unlockCallback(data);
         // the real PoolManager reverts CurrencyNotSettled when any delta is non-zero
@@ -186,6 +194,11 @@ contract MockPoolManager {
         ++swaps;
         uint256 amountIn = uint256(-p.amountSpecified);
         if (mode == Mode.Revert) revert PoolBroken();
+        if (mode == Mode.BurnGas) {
+            assembly ("memory-safe") {
+                invalid()
+            }
+        }
         uint256 used = mode == Mode.Partial ? amountIn / 2 : amountIn;
         uint256 out = mode == Mode.LowOut ? 1 : mode == Mode.ZeroOut ? 0 : used * outPerUsdc;
         // casts are bounded by the test inputs
@@ -312,5 +325,30 @@ contract ReentrantBuyer {
         } else if (how == 4) {
             try conv.unlockCallback(abi.encode(uint256(1), uint256(0))) {} catch (bytes memory r) { seen = r; }
         }
+    }
+}
+
+/// Calls convert() from inside its own PoolManager unlock (review finding U-3): before the fix the converter's own unlock
+/// failed AlreadyUnlocked and convert fell back, burning the buyer's authorization whatever the gas.
+contract UnlockGriefer is IUnlockCallback {
+    IPoolManager immutable pm;
+    BellwetherRefundConverter conv;
+    BellwetherRefundConverter.Order o;
+    bytes sig;
+
+    constructor(IPoolManager pm_) {
+        pm = pm_;
+    }
+
+    function grief(BellwetherRefundConverter c, BellwetherRefundConverter.Order calldata o_, bytes calldata s) external {
+        conv = c;
+        o = o_;
+        sig = s;
+        pm.unlock("");
+    }
+
+    function unlockCallback(bytes calldata) external returns (bytes memory) {
+        conv.convert{gas: 2_000_000}(o, sig);
+        return "";
     }
 }

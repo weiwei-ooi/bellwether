@@ -99,3 +99,33 @@ export function effectivePrice(usdcIn: bigint, out: bigint): number {
 export function bpsVsOracle(out: bigint, oracle: bigint): number {
   return Number(((oracle - out) * 1_000_000n) / oracle) / 100;
 }
+
+/** TickMath.getTickAtSqrtPrice: the greatest tick whose sqrt price is at or below `sqrtPriceX96`. */
+export function getTickAtSqrtPrice(sqrtPriceX96: bigint): number {
+  if (sqrtPriceX96 < getSqrtPriceAtTick(MIN_TICK) || sqrtPriceX96 >= getSqrtPriceAtTick(MAX_TICK)) throw new Error("sqrt price out of range");
+  let lo = MIN_TICK;
+  let hi = MAX_TICK;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (getSqrtPriceAtTick(mid) <= sqrtPriceX96) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** The seed range, from Chainlink, never from the pool alone: the pool id is public, so anyone can initialize it
+ *  first, or move the price of the still-empty pool for free, before the mint. Refuses a pool more than
+ *  `maxDriftTicks` from Chainlink (100 ticks is about 1%). The top is the lower of the two ticks, so the range is at or
+ *  below the pool's price and holds only WETH9 (0 USDC). With amount0Max = 0 in the mint, a price moved between this
+ *  check and the mint either leaves the range below it (the WETH is still sold only at range prices, near Chainlink)
+ *  or makes the mint revert (the range would need USDC). */
+export function seedRange(chainlinkTick: number, poolTick: number, range: number, maxDriftTicks: number): { tickLower: number; tickUpper: number } {
+  const drift = poolTick - chainlinkTick;
+  if (Math.abs(drift) > maxDriftTicks)
+    throw new Error(
+      `the pool is at tick ${poolTick}, ${drift} ticks from Chainlink's ${chainlinkTick} (limit ${maxDriftTicks}): refusing to seed. ` +
+        "Someone may have initialized it or moved its empty price; seeding here would sell the WETH at that price.",
+    );
+  const tickUpper = Math.min(chainlinkTick, poolTick);
+  return { tickLower: tickUpper - range, tickUpper };
+}

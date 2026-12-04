@@ -17,7 +17,8 @@ import {
     MockVaultView,
     RejectingBuyer,
     GasBurningBuyer,
-    ReentrantBuyer
+    ReentrantBuyer,
+    UnlockGriefer
 } from "./RefundConverterMocks.sol";
 
 /// Unit tests, no network: a mock PoolManager (full fill, partial fill, low or zero output, revert), a mock vault, a
@@ -242,6 +243,9 @@ contract RefundConverterTest is Test {
         address b = address(new RejectingBuyer());
         _refunded(b, "s1");
         BellwetherRefundConverter.Order memory o = _order(b, "s1", address(0), 1);
+        // review finding U-6: the event names the asset actually paid (WETH9), not the one the order asked for (ETH)
+        vm.expectEmit(true, true, true, true, address(conv));
+        emit BellwetherRefundConverter.RefundConverted(address(vault), 7, b, 0, REFUND, address(weth), REFUND * RATE);
         (bool swapped,) = conv.convert(o, hex"01");
         assertTrue(swapped);
         assertEq(b.balance, 0);
@@ -325,7 +329,7 @@ contract RefundConverterTest is Test {
         pm.setSlot0(sp, t);
         uint160 floor = TickMath.getSqrtPriceAtTick(t - 10_000);
         assertEq(conv.priceLimit(REFUND, 0), floor, "minOut 0: floor");
-        assertEq(conv.priceLimit(REFUND, 1), floor, "tiny minOut: floor");
+        assertEq(conv.priceLimit(REFUND, 1), uint160(Math.sqrt(Math.mulDiv(1, 1 << 192, REFUND))), "tiny minOut: its own price");
         uint256 minOut = 9_800_000_000_000; // ~1,633 USDC/ETH for 0.016 USDC
         uint160 want = uint160(Math.sqrt(Math.mulDiv(minOut, 1 << 192, REFUND)));
         assertGt(want, floor);
@@ -336,6 +340,21 @@ contract RefundConverterTest is Test {
         // an absurd minOut overflows (inside convert's try, so it falls back)
         vm.expectRevert();
         conv.priceLimit(1, 2 ** 70);
+    }
+
+    /// Review finding U-1: a price pushed far above the liquidity (free while that region is empty) must not move a
+    /// floored order's limit. Before the fix the limit was max(minOut price, tick - 10,000), so a push of more than
+    /// 10,000 ticks put it above the liquidity and every order fell back PartialFill.
+    function test_priceLimit_withFloor_ignoresPushedPrice() public {
+        uint256 minOut = 9_800_000_000_000;
+        int24 t = 202_494;
+        pm.setSlot0(TickMath.getSqrtPriceAtTick(t), t);
+        uint160 atSeed = conv.priceLimit(REFUND, minOut);
+        pm.setSlot0(TickMath.getSqrtPriceAtTick(t + 12_000), t + 12_000);
+        assertEq(conv.priceLimit(REFUND, minOut), atSeed, "the push does not move the limit");
+        assertLt(conv.priceLimit(REFUND, minOut), TickMath.getSqrtPriceAtTick(t), "still below the seeded price");
+        pm.setSlot0(TickMath.MAX_SQRT_PRICE - 1, TickMath.MAX_TICK - 1);
+        assertEq(conv.priceLimit(REFUND, minOut), atSeed);
     }
 
     function test_fallback_absurdMinOut_overflow() public {
@@ -368,6 +387,49 @@ contract RefundConverterTest is Test {
     }
 
     // ------------------------------------------------------------------ reverts (state (c): nothing moves)
+
+    /// Review finding U-3: a holder of a signed order calls convert from inside its own PoolManager unlock. Before the
+    /// fix the converter's unlock failed AlreadyUnlocked inside the try, so convert fell back and burned the buyer's
+    /// authorization whatever the gas; now it reverts and the authorization stays unused.
+    function test_revert_insideCallersUnlock_authorizationUnused() public {
+        _refunded(buyer, "s1");
+        BellwetherRefundConverter.Order memory o = _order(buyer, "s1", address(0), 1);
+        bytes memory sig = _sign(o);
+        UnlockGriefer g = new UnlockGriefer(IPoolManager(address(pm)));
+        vm.expectRevert(BellwetherRefundConverter.PoolManagerUnlocked.selector);
+        g.grief(conv, o, sig);
+        assertFalse(usdc.authorizationState(buyer, conv.orderNonce(o)), "authorization unused");
+        assertEq(usdc.balanceOf(buyer), REFUND);
+        // the order still converts when relayed normally
+        (bool swapped,) = conv.convert(o, sig);
+        assertTrue(swapped);
+        _assertEmpty();
+    }
+
+    /// Review findings U-1/U-3: a swap that runs out of gas (a long tick scan after a price push, or a caller that
+    /// chose too little gas) reverts the whole convert (state (c)) instead of falling back: the authorization stays
+    /// unused. In a batch it is an OrderSkipped.
+    function test_outOfGasInSwap_revertsNotFallback() public {
+        _refunded(buyer, "s1");
+        pm.setMode(MockPoolManager.Mode.BurnGas);
+        BellwetherRefundConverter.Order memory o = _order(buyer, "s1", address(0), 1);
+        bytes memory sig = _sign(o);
+        vm.expectRevert(BellwetherRefundConverter.LowGas.selector);
+        conv.convert{gas: 2_000_000}(o, sig);
+        assertFalse(usdc.authorizationState(buyer, conv.orderNonce(o)));
+        (BellwetherRefundConverter.Order[] memory os, bytes[] memory ss) = _one(o, sig);
+        vm.expectEmit(true, true, false, true, address(conv));
+        emit BellwetherRefundConverter.OrderSkipped(buyer, conv.orderNonce(o), abi.encodeWithSelector(BellwetherRefundConverter.LowGas.selector));
+        (uint256 c, uint256 f, uint256 sk) = conv.convertBatch{gas: 5_000_000}(os, ss);
+        assertEq(c + f, 0);
+        assertEq(sk, 1);
+        assertFalse(usdc.authorizationState(buyer, conv.orderNonce(o)));
+        assertEq(usdc.balanceOf(buyer), REFUND);
+        _assertEmpty();
+        pm.setMode(MockPoolManager.Mode.Full);
+        (bool swapped,) = conv.convert(o, sig);
+        assertTrue(swapped);
+    }
 
     function test_revert_badAsset() public {
         _refunded(buyer, "s1");

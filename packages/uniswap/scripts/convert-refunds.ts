@@ -1,12 +1,14 @@
 // Buyer kit, step 2: the relayer submits signed orders with convertBatch (spec §2.4 steps 5-6). It drops orders that
 // are expired, already used, already converted, for another converter or chain, or for a vault that is not a known
-// Bellwether vault; simulates each chunk with eth_call; sends chunks of 10 from the gas-only REFUNDER key; and records
-// one row per order (converted / fell-back / skipped, with the gas, the output and the effective price against
-// Chainlink at that block) in state/refunder-status-<network>.json.
+// Bellwether vault, and keeps one order per sale; simulates each chunk with eth_call and decodes the outcome; picks a gas
+// limit that gives the same outcome when simulated at exactly that limit, plus Arbitrum's L1 poster gas; sends chunks of
+// 10 from the gas-only REFUNDER key; and records one row per order (converted / fell-back / skipped, with the gas, the
+// asset actually paid, the output and the effective price against Chainlink at that block) in
+// state/refunder-status-<network>.json.
 //
-//   tsx scripts/convert-refunds.ts --network fork --vault A --epoch 1 [--chunk 10] [--simulate-only]
+//   tsx scripts/convert-refunds.ts --network fork --vault A --epoch 1 [--chunk 10] [--simulate-only] [--max-gas 8000000]
 //   BELLWETHER_LIVE=1 tsx scripts/convert-refunds.ts --network arbitrumSepolia --vault A --epoch 1
-import { decodeErrorResult, encodeFunctionData, formatEther, getAddress, parseEventLogs, type Abi, type Hex } from "viem";
+import { decodeErrorResult, decodeFunctionResult, encodeFunctionData, formatEther, getAddress, parseAbi, parseEventLogs, type Abi, type Hex } from "viem";
 import { clients } from "@bellwether/ops/lib/chain.js";
 import { arg, flag, networkFromArgs, readJson, writeJson } from "@bellwether/ops/lib/config.js";
 import { account, ensureExtraKeys } from "@bellwether/ops/lib/keys.js";
@@ -20,6 +22,7 @@ import {
   loadState,
   ordersPath,
   poolManagerAbi,
+  stateViewAbi,
   statusPath,
   usdc3009Abi,
   vaultFromArg,
@@ -27,6 +30,7 @@ import {
 } from "../src/config.js";
 import type { SignedOrder } from "../src/order.js";
 import { bpsVsOracle, effectivePrice, oracleOut } from "../src/price.js";
+import { fmtOutcome, matchBatchEvents, pickExecGas, txGasLimit, type Outcome } from "../src/relay.js";
 import { readOrders } from "../src/signer.js";
 
 const net = networkFromArgs();
@@ -41,6 +45,7 @@ const relayer = account("REFUNDER_PK");
 const vault = vaultFromArg(net, arg("vault") ?? "A");
 const epoch = Number(arg("epoch") ?? "1");
 const chunk = Number(arg("chunk") ?? "10");
+const maxGas = BigInt(arg("max-gas") ?? "8000000");
 const known = new Set(Object.values(knownVaults(net)).map((a) => a.toLowerCase()));
 const file = arg("orders") ?? ordersPath(net, vault.name, epoch);
 const now = (await pub.getBlock()).timestamp;
@@ -71,7 +76,17 @@ type Row = {
   orderNonce: Hex;
   usdcIn: string;
   assetOut: "eth" | "weth";
-  decision: "converted" | "fell-back" | "skipped" | "skip:expired" | "skip:used" | "skip:already" | "skip:foreign" | "simulated";
+  decision:
+    | "converted"
+    | "fell-back"
+    | "skipped"
+    | "skip:expired"
+    | "skip:used"
+    | "skip:already"
+    | "skip:foreign"
+    | "skip:duplicate"
+    | "skip:no-gas"
+    | "simulated";
   tx?: Hex;
   amountOut?: string;
   effectivePrice?: number;
@@ -96,6 +111,7 @@ console.log(`convert-refunds on ${net.name}: ${orders.length} order(s) in ${file
 console.log(`  relayer ${relayer.address}  ${formatEther(await pub.getBalance({ address: relayer.address }))} ETH, converter ${converter}`);
 const live: SignedOrder[] = [];
 const seen = new Set<string>();
+const liveSales = new Set<string>();
 for (const o of orders) {
   if (seen.has(o.orderNonce)) continue;
   seen.add(o.orderNonce);
@@ -117,7 +133,42 @@ for (const o of orders) {
     rows.push(rowOf(o, "skip:already"));
     continue;
   }
+  // one order per sale and run: a second live order for the same refund could only revert AlreadyConverted
+  const sale = `${o.order.vault.toLowerCase()}:${o.order.buyer.toLowerCase()}:${o.order.saleNonce.toLowerCase()}`;
+  if (liveSales.has(sale)) {
+    rows.push(rowOf(o, "skip:duplicate"));
+    continue;
+  }
+  liveSales.add(sale);
   live.push(o);
+}
+
+// The pool's price against the seeded range: a price pushed above the range (free while that region holds no
+// liquidity) makes the first swap of the run scan down through it, which the gas search below pays for.
+const [, poolTick] = await pub.readContract({ address: ADDR.stateView, abi: stateViewAbi, functionName: "getSlot0", args: [POOL_ID] });
+const seededTop = s.pool?.mint?.tickUpper;
+if (seededTop !== undefined && poolTick > seededTop)
+  console.log(`  pool tick ${poolTick} is ${poolTick - seededTop} ticks above the seeded range [.., ${seededTop}]: the first swap scans down to it`);
+
+// Arbitrum charges the L1 data (poster) gas out of the tx gas limit, before execution. anvil has no NodeInterface.
+const nodeInterfaceAbi = parseAbi([
+  "function gasEstimateL1Component(address to, bool contractCreation, bytes data) payable returns (uint64 gasEstimateForL1, uint256 baseFee, uint256 l1BaseFeeEstimate)",
+]);
+async function l1PosterGas(data: Hex): Promise<bigint> {
+  if (net.isFork) return 0n;
+  const { result } = await pub.simulateContract({
+    account: relayer.address,
+    address: "0x00000000000000000000000000000000000000C8",
+    abi: nodeInterfaceAbi,
+    functionName: "gasEstimateL1Component",
+    args: [converter!, false, data],
+  });
+  return result[0];
+}
+async function simulate(data: Hex, gas: bigint): Promise<Outcome> {
+  const r = await pub.call({ account: relayer.address, to: converter, data, gas });
+  const [c, f, k] = decodeFunctionResult({ abi: converterAbi, functionName: "convertBatch", data: r.data ?? "0x" } as never) as unknown as [bigint, bigint, bigint];
+  return { converted: c, fellBack: f, skipped: k };
 }
 
 // ---------------------------------------------------------------- relay in chunks
@@ -127,20 +178,38 @@ for (let i = 0; i < live.length; i += chunk) {
   const part = live.slice(i, i + chunk);
   const args = [part.map((x) => x.order), part.map((x) => x.sig)] as const;
   const data = encodeFunctionData({ abi: converterAbi, functionName: "convertBatch", args } as never);
-  const sim = await pub.call({ account: relayer.address, to: converter, data, gas: 30_000_000n });
-  console.log(`  simulate chunk ${i / chunk + 1}: ${sim.data ? "ok" : "no data"} (${part.length} orders)`);
+  // the outcome with ample gas, then the gas limit that gives the same outcome (src/relay.ts pickExecGas)
+  const want = await simulate(data, 30_000_000n);
+  console.log(`  simulate chunk ${i / chunk + 1} (${part.length} orders, 30M gas): ${fmtOutcome(want)}`);
   if (flag("simulate-only")) {
     part.forEach((o) => rows.push(rowOf(o, "simulated")));
     continue;
   }
-  // 350k per order + 150k; on Arbitrum the limit must also cover the L1 data gas, so never below estimate × 1.25
-  const floor = 350_000n * BigInt(part.length) + 150_000n;
-  const est = await pub.estimateGas({ account: relayer.address, to: converter, data });
-  const gas = (est * 5n) / 4n > floor ? (est * 5n) / 4n : floor;
+  if (want.converted + want.fellBack === 0n) {
+    console.log("    every order would be skipped: not sent");
+    part.forEach((o) => rows.push({ ...rowOf(o, "skipped"), reason: "simulation: every order of the chunk is skipped; not sent" }));
+    continue;
+  }
+  const picked = await pickExecGas(part.length, want, (g) => simulate(data, g), maxGas, console.log);
+  if (!picked) {
+    console.log(`    at --max-gas ${maxGas} the outcome differs from the one with ample gas; not sent`);
+    part.forEach((o) => rows.push({ ...rowOf(o, "skip:no-gas"), reason: `needs more than ${maxGas} gas (pool price far from the seeded range?)` }));
+    continue;
+  }
+  const exec = picked.gas;
+  const l1 = await l1PosterGas(data);
+  const gas = txGasLimit(exec, l1);
   const hash = await wallet(relayer).sendTransaction({ to: converter, data, gas, chain: undefined } as never);
   const r = await pub.waitForTransactionReceipt({ hash, timeout: 180_000 });
   if (r.status !== "success") throw new Error(`convertBatch reverted: ${hash}`);
-  txs.push({ tx: hash, orders: part.length, gasUsed: r.gasUsed.toString(), gasLimit: gas.toString(), costWei: (r.gasUsed * r.effectiveGasPrice).toString() });
+  txs.push({
+    tx: hash,
+    orders: part.length,
+    gasUsed: r.gasUsed.toString(),
+    gasLimit: gas.toString(),
+    costWei: (r.gasUsed * r.effectiveGasPrice).toString(),
+    l1Note: `execution limit ${exec}, L1 poster gas estimate ${l1}${net.isFork ? " (fork: none)" : ""}`,
+  });
   console.log(`  convertBatch ${hash}: gas ${r.gasUsed} (limit ${gas}) for ${part.length} orders`);
 
   const [, answer] = await pub.readContract({ address: ADDR.chainlinkEthUsd, abi: chainlinkAbi, functionName: "latestRoundData", blockNumber: r.blockNumber });
@@ -159,16 +228,23 @@ for (let i = 0; i < live.length; i += chunk) {
       (l) => getAddress(l.args.from) === getAddress(converter) && l.args.to === "0x0000000000000000000000000000000000000000",
     ).length;
   console.log(`    logs: ${auths} AuthorizationUsed, ${swaps} PoolManager Swap on ${POOL_ID.slice(0, 10)}…, ${withdrawals} WETH unwrap (burn)`);
-  for (const o of part) {
+  // one event per order, in batch order (src/relay.ts matchBatchEvents): two orders of one sale never share an event
+  const hits = matchBatchEvents(
+    part.map((o) => ({ vault: o.order.vault, buyer: o.order.buyer, saleIndex: o.saleIndex, orderNonce: o.orderNonce })),
+    ev,
+  );
+  for (const [k, o] of part.entries()) {
     const row = rowOf(o, "skipped");
     row.tx = hash;
-    const buyer = o.order.buyer.toLowerCase();
-    const conv = ev.find((e) => e.eventName === "RefundConverted" && String(e.args.buyer).toLowerCase() === buyer && Number(e.args.saleIndex) === o.saleIndex);
-    const fell = ev.find((e) => e.eventName === "ConversionFellBack" && String(e.args.buyer).toLowerCase() === buyer && Number(e.args.saleIndex) === o.saleIndex);
-    const skip = ev.find((e) => e.eventName === "OrderSkipped" && e.args.orderNonce === o.orderNonce);
+    const hit = hits[k];
+    const conv = hit?.eventName === "RefundConverted" ? hit : undefined;
+    const fell = hit?.eventName === "ConversionFellBack" ? hit : undefined;
+    const skip = hit?.eventName === "OrderSkipped" ? hit : undefined;
     if (conv) {
       const out = conv.args.amountOut as bigint;
       row.decision = "converted";
+      // the asset actually paid (WETH when the buyer rejected native ETH), not the one the order asked for
+      row.assetOut = getAddress(String(conv.args.assetOut)) === getAddress(ADDR.weth) ? "weth" : "eth";
       row.amountOut = out.toString();
       row.effectivePrice = effectivePrice(o.refund, out);
       row.chainlink = Number(answer) / 1e8;

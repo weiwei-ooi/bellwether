@@ -132,11 +132,20 @@ export async function signOrders(o: SignOpts): Promise<SignRow[]> {
   const out: SignedOrder[] = [];
   // USDC already queued ahead of this run's orders (signed earlier, unexpired, not yet used): the relayer sends the
   // file in order, so those swaps run first
+  // An order is pending while it is unexpired and its authorization unused. A sale can have several orders in the file
+  // (a fallback burns one and the next run signs another), so every one is checked, and a sale counts once.
+  const pendingBySale = new Map<string, SignedOrder>();
+  const saleKey = (buyer: Address, saleNonce: Hex) => `${getAddress(buyer)}:${saleNonce.toLowerCase()}`;
   let cumIn = 0n;
   for (const x of existing) {
-    if (x.order.validBefore <= now) continue;
+    if (x.order.validBefore <= now || getAddress(x.order.vault) !== getAddress(vault) || getAddress(x.converter) !== getAddress(o.converter)) continue;
+    const k = saleKey(x.order.buyer, x.order.saleNonce);
+    if (pendingBySale.has(k)) continue;
     const used = await pub.readContract({ address: ADDR.usdc, abi: usdc3009Abi, functionName: "authorizationState", args: [x.order.buyer, x.orderNonce] });
-    if (!used) cumIn += x.refund;
+    if (!used) {
+      pendingBySale.set(k, x);
+      cumIn += x.refund;
+    }
   }
   const quoteCache = new Map<bigint, bigint>();
   const quoteCum = async (amount: bigint): Promise<bigint> => {
@@ -185,19 +194,15 @@ export async function signOrders(o: SignOpts): Promise<SignRow[]> {
       const pushed = logsOk ? pushedByIndex.get(i) === true || claimed.has(buyer.toLowerCase()) : owed === 0n;
       const row: SignRow = { wallet: w.label, buyer, saleIndex: i, refund: refund.toString(), pref, prefSource, decision: "keep" };
 
-      // an unexpired order for this sale, signed earlier and not yet used, is still pending
-      const pending = existing.find(
-        (x) => x.order.saleNonce === saleNonce && getAddress(x.order.buyer) === buyer && x.order.validBefore > now,
-      );
+      // any unexpired order for this sale, signed earlier and not yet used, is still pending (not only the first one
+      // in the file: after a fallback the first is used and a later one is the live order)
+      const pending = pendingBySale.get(saleKey(buyer, saleNonce));
       if (pending && !converted) {
-        const used = await pub.readContract({ address: ADDR.usdc, abi: usdc3009Abi, functionName: "authorizationState", args: [buyer, pending.orderNonce] });
-        if (!used) {
-          row.decision = "skip:pending";
-          row.orderNonce = pending.orderNonce;
-          usdcLeft -= refund;
-          rows.push(row);
-          continue;
-        }
+        row.decision = "skip:pending";
+        row.orderNonce = pending.orderNonce;
+        usdcLeft -= refund;
+        rows.push(row);
+        continue;
       }
 
       let quote: bigint | null = null;

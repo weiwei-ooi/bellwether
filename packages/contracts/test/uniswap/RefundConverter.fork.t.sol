@@ -324,25 +324,48 @@ contract RefundConverterForkTest is Test, IUnlockCallback {
     }
 
     function test_fork_poolOutOfRange_partialFill_fallsBack() public forked {
+        // the signer's floor for this sale, quoted before the pool is drained
+        uint256 minOut = (_quote(REFUND) * 99) / 100;
         // drain the WETH side: swap 50 USDC through the pool with a limit 10 ticks below the seeded range; the swap
         // stops there, leaving the price out of range with no liquidity below it
         vm.prank(USDC_HOLDER);
         IUSDC3009(USDC).transfer(address(this), 50_000_000);
         IPoolManager(PM).unlock(abi.encode(uint256(50_000_000), TickMath.getSqrtPriceAtTick(seedTick - RANGE_TICKS - 10)));
-        (, int24 t,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
-        // a zeroForOne swap that ends exactly on a tick boundary reports the tick below it
-        assertEq(t, seedTick - RANGE_TICKS - 11);
-        BellwetherRefundConverter.Order memory o = _order(4, address(0), 1);
+        (uint160 sp, int24 t,,) = IStateView(STATE_VIEW).getSlot0(POOL_ID);
+        assertEq(sp, TickMath.getSqrtPriceAtTick(seedTick - RANGE_TICKS - 10));
+        // the price sits exactly on the limit's tick boundary; v4 reports that tick or the one below it
+        assertLe(t, seedTick - RANGE_TICKS - 10);
+        assertGe(t, seedTick - RANGE_TICKS - 11);
+
+        // a floored order: the pool is already below its limit, the PoolManager refuses at once (no scan)
+        BellwetherRefundConverter.Order memory o = _order(4, address(0), minOut);
         _wallet(o.buyer, false);
         uint256 usdc0 = IUSDC3009(USDC).balanceOf(o.buyer);
         vm.expectEmit(true, true, true, true, address(conv));
         emit BellwetherRefundConverter.ConversionFellBack(
-            VAULT_A, CLASS_C_EPOCH, o.buyer, 4, REFUND, abi.encodeWithSelector(BellwetherRefundConverter.PartialFill.selector)
+            VAULT_A,
+            CLASS_C_EPOCH,
+            o.buyer,
+            4,
+            REFUND,
+            abi.encodeWithSignature("PriceLimitAlreadyExceeded(uint160,uint160)", sp, conv.priceLimit(REFUND, minOut))
         );
         uint256 g = gasleft();
         conv.convert{gas: 500_000}(o, _sign(o, REFUND));
-        emit log_named_uint("gas fallback (out of range, bounded scan)", g - gasleft());
+        emit log_named_uint("gas fallback (out of range, floored order)", g - gasleft());
         assertEq(IUSDC3009(USDC).balanceOf(o.buyer), usdc0);
+        _assertEmpty();
+
+        // an order without a floor: MAX_TICK_MOVE bounds the scan, nothing fills, PartialFill
+        BellwetherRefundConverter.Order memory z = _order(11, address(0), 0);
+        _wallet(z.buyer, false);
+        vm.expectEmit(true, true, true, true, address(conv));
+        emit BellwetherRefundConverter.ConversionFellBack(
+            VAULT_A, CLASS_C_EPOCH, z.buyer, 11, REFUND, abi.encodeWithSelector(BellwetherRefundConverter.PartialFill.selector)
+        );
+        g = gasleft();
+        conv.convert{gas: 500_000}(z, _sign(z, REFUND));
+        emit log_named_uint("gas fallback (out of range, minOut 0, bounded scan)", g - gasleft());
         _assertEmpty();
     }
 

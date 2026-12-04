@@ -5,7 +5,10 @@
 //   tsx scripts/pool.ts --network fork               # FORK_RPC_URL=http://127.0.0.1:86xx (an anvil fork)
 //   BELLWETHER_LIVE=1 tsx scripts/pool.ts --network arbitrumSepolia
 //
-// Options: --weth 0.001 (seed amount), --range 500 (ticks below the price), --allow-stale (Chainlink older than 1 h).
+// Options: --weth 0.001 (seed amount), --range 500 (ticks below the price), --allow-stale (Chainlink older than 1 h),
+// --max-drift-ticks 100 (refuse to mint when the pool is further than this from Chainlink, about 1%).
+// The range comes from Chainlink, not from the pool's slot0: the pool id is public, so anyone can initialize it first at
+// any price, or move the price of the still-empty pool for free between our initialize and our mint.
 // Every call carries an explicit gas limit (estimate × 1.5 with a floor): PositionManager.initializePool's try/catch
 // swallowed an out-of-gas under an auto-estimate on the fork, so this calls PoolManager.initialize directly.
 import { encodeAbiParameters, encodeFunctionData, parseEther, parseEventLogs, formatEther, type Hex } from "viem";
@@ -31,7 +34,7 @@ import {
   usdc3009Abi,
   wethAbi,
 } from "../src/config.js";
-import { getSqrtPriceAtTick, liquidityForAmount1, priceFromSqrt, sqrtPriceFromChainlink } from "../src/price.js";
+import { getSqrtPriceAtTick, getTickAtSqrtPrice, liquidityForAmount1, priceFromSqrt, seedRange, sqrtPriceFromChainlink } from "../src/price.js";
 
 const net = networkFromArgs();
 await assertAnvilIfFork(net);
@@ -41,6 +44,7 @@ const w = wallet(deployer);
 const s = loadState(net);
 const seedWeth = parseEther(arg("weth") ?? "0.001");
 const range = Number(arg("range") ?? "500");
+const maxDriftTicks = Number(arg("max-drift-ticks") ?? "100");
 
 console.log(`pool on ${net.name} (${net.rpcUrl}), id ${POOL_ID}`);
 console.log(`  deployer ${deployer.address}  ${formatEther(await pub.getBalance({ address: deployer.address }))} ETH`);
@@ -52,6 +56,7 @@ const now = (await pub.getBlock()).timestamp;
 const age = Number(now - updatedAt);
 console.log(`  Chainlink ETH/USD ${(Number(answer) / 1e8).toFixed(2)} (round ${roundId}, ${age} s old, block ${block})`);
 if (age > 3600 && !flag("allow-stale")) throw new Error(`Chainlink answer is ${age} s old; pass --allow-stale to seed anyway`);
+const clTick = getTickAtSqrtPrice(sqrtPriceFromChainlink(answer));
 
 // ---------------------------------------------------------------- 2. initialize (directly on the PoolManager)
 let [sqrtP, tick] = await pub.readContract({ address: ADDR.stateView, abi: stateViewAbi, functionName: "getSlot0", args: [POOL_ID] });
@@ -74,8 +79,9 @@ if (sqrtP === 0n) {
 } else {
   const px = priceFromSqrt(sqrtP);
   const drift = Math.abs(px / (Number(answer) / 1e8) - 1);
-  console.log(`  already initialized: tick ${tick}, ${px.toFixed(2)} USDC/ETH (${(drift * 100).toFixed(2)}% from Chainlink)`);
-  if (drift > 0.05) console.log("  WARNING: the pool is more than 5% from Chainlink; the signer will refuse to sign (skip:price)");
+  console.log(`  already initialized: tick ${tick} (Chainlink ${clTick}), ${px.toFixed(2)} USDC/ETH (${(drift * 100).toFixed(2)}% from Chainlink)`);
+  if (Math.abs(tick - clTick) > maxDriftTicks)
+    console.log(`  WARNING: the pool is more than ${maxDriftTicks} ticks from Chainlink: no mint will be made here, and the signer refuses quotes >5% off (skip:price)`);
   s.pool.initialize ??= {
     already: true,
     sqrtPriceX96: sqrtP.toString(),
@@ -89,8 +95,10 @@ if (sqrtP === 0n) {
 if (s.pool.mint && !flag("force-mint")) {
   console.log(`  mint already recorded: ${s.pool.mint.tx} (token ${s.pool.mint.tokenId}); --force-mint adds another`);
 } else {
-  const tickLower = tick - range;
-  const tickUpper = tick; // at or below the price: the range holds only WETH9 (currency1), so it costs 0 USDC
+  // Re-read the price right before the mint and take the range from Chainlink (throws when the pool is too far off).
+  [, tick] = await pub.readContract({ address: ADDR.stateView, abi: stateViewAbi, functionName: "getSlot0", args: [POOL_ID] });
+  // at or below both prices: the range holds only WETH9 (currency1), so it costs 0 USDC and sells only near Chainlink
+  const { tickLower, tickUpper } = seedRange(clTick, tick, range, maxDriftTicks);
   const L = liquidityForAmount1(seedWeth, getSqrtPriceAtTick(tickLower), getSqrtPriceAtTick(tickUpper));
   console.log(`  mint [${tickLower}, ${tickUpper}] L=${L} with ${formatEther(seedWeth)} WETH9`);
 
@@ -126,6 +134,10 @@ if (s.pool.mint && !flag("force-mint")) {
     await assertDeployerBudget(pub, deployer.address, 0n, gas, "Permit2 approve");
     await sendLogged(net, s, deployer, "pool:permit2-approve", () => w.sendTransaction({ to: ADDR.permit2, data, gas, chain: undefined }));
   }
+
+  // once more right before the mint (the approvals took a few blocks): refuse a pool that moved off Chainlink meanwhile
+  const [, tickNow] = await pub.readContract({ address: ADDR.stateView, abi: stateViewAbi, functionName: "getSlot0", args: [POOL_ID] });
+  seedRange(clTick, tickNow, range, maxDriftTicks);
 
   // MINT_POSITION (0x02) + SETTLE_PAIR (0x0d)
   const mintParams = encodeAbiParameters(

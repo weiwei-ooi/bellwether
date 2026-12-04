@@ -15,6 +15,7 @@ import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 import {IBellwetherVaultView, IUSDC3009, IWETH9} from "./IRefundConverterDeps.sol";
@@ -35,6 +36,7 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
     using SafeERC20 for IERC20;
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
+    using TransientStateLibrary for IPoolManager;
 
     struct Order {
         address vault; // a BellwetherVault (any: the relayer and the dashboard allowlist the known vaults)
@@ -51,8 +53,9 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
     /// @notice Gas forwarded with the native ETH payment. A buyer that rejects ETH, or needs more gas than this to
     ///         accept it, is paid WETH9 instead, so one buyer cannot burn a whole batch's gas.
     uint256 public constant ETH_SEND_GAS = 100_000;
-    /// @notice A swap never moves the price more than this many ticks (a factor of about 0.37), so a pool pushed out
-    ///         of range costs a bounded tick scan and ends in `PartialFill`, not an out-of-gas.
+    /// @notice For an order with `minOut == 0` only: the swap never moves the price more than this many ticks below
+    ///         the current one (a factor of about 0.37), so an empty pool costs a bounded tick scan and ends in
+    ///         `PartialFill`, not an out-of-gas. An order with a floor is bounded by its floor instead (`priceLimit`).
     int24 public constant MAX_TICK_MOVE = 10_000;
 
     IPoolManager public immutable poolManager;
@@ -89,6 +92,7 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
     error Slippage(uint256 out, uint256 minOut);
     error LengthMismatch();
     error BadConfig();
+    error PoolManagerUnlocked();
 
     constructor(IPoolManager pm, IUSDC3009 usdc_, IWETH9 weth_, uint24 fee_, int24 tickSpacing_) {
         // USDC must be currency0 (v4 sorts currencies by address), so a USDC -> WETH swap is zeroForOne.
@@ -163,6 +167,9 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
         (uint256 epoch, uint256 index, uint256 refund) = refundOf(o.vault, o.buyer, o.saleNonce);
         if (refund == 0) revert NotRefunded();
         if (gasleft() < MIN_GAS) revert LowGas();
+        // A caller inside its own PoolManager unlock would make the swap fail AlreadyUnlocked and so force the fallback,
+        // burning the buyer's authorization: refuse instead (state (c), the authorization stays unused).
+        if (poolManager.isUnlocked()) revert PoolManagerUnlocked();
 
         // Pull exactly this sale's refund. Only this contract can submit it (USDC requires msg.sender == to), and the
         // nonce commits to the order, so no field can be changed.
@@ -170,6 +177,7 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
 
         try this.swapExactIn(refund, o.minOut) returns (uint256 out) {
             converted[o.vault][o.buyer][o.saleNonce] = true;
+            address paid = o.assetOut;
             if (o.assetOut == address(0)) {
                 weth.withdraw(out);
                 (bool ok,) = o.buyer.call{value: out, gas: ETH_SEND_GAS}("");
@@ -177,13 +185,18 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
                     // the buyer rejects ETH: re-wrap and pay WETH9
                     weth.deposit{value: out}();
                     IERC20(address(weth)).safeTransfer(o.buyer, out);
+                    paid = address(weth);
                 }
             } else {
                 IERC20(address(weth)).safeTransfer(o.buyer, out);
             }
-            emit RefundConverted(o.vault, epoch, o.buyer, index, refund, o.assetOut, out);
+            // assetOut is the asset actually paid: WETH9 when the order asked for ETH and the buyer rejected it
+            emit RefundConverted(o.vault, epoch, o.buyer, index, refund, paid, out);
             return (true, out);
         } catch (bytes memory reason) {
+            // Out of gas (empty revert data) says nothing about the pool, and the caller chose the gas: revert the whole
+            // convert instead of falling back, so the authorization stays unused (state (c)).
+            if (reason.length == 0) revert LowGas();
             // fallback: the buyer ends with its USDC refund, unchanged, and can sign a new order
             IERC20(address(usdc)).safeTransfer(o.buyer, refund);
             emit ConversionFellBack(o.vault, epoch, o.buyer, index, refund, reason);
@@ -211,22 +224,26 @@ contract BellwetherRefundConverter is IUnlockCallback, ReentrancyGuardTransient 
 
     // ---------------------------------------------------------------------------------------- swap
 
-    /// @notice The swap's sqrtPriceLimitX96: the higher (stricter) of the price at which the marginal unit would still
-    ///         meet `minOut / amountIn`, and MAX_TICK_MOVE ticks below the current price. A swap that would have to
-    ///         go past it stops there and fails `PartialFill`; a pool already below it fails in the PoolManager
-    ///         (PriceLimitAlreadyExceeded). Both land in the fallback, as does the overflow revert of an absurd minOut.
+    /// @notice The swap's sqrtPriceLimitX96. With a floor (`minOut > 0`): the price at which the marginal unit would
+    ///         still meet `minOut / amountIn`, whatever the current price. It does not depend on the current price, so a
+    ///         price pushed far above the liquidity (free while that region is empty) is swapped back down through
+    ///         the empty ticks, at no token cost, and the order still fills at the seeded price; the scan costs gas,
+    ///         and running out of it reverts the convert (state (c)). Without a floor: MAX_TICK_MOVE ticks below the
+    ///         current price, a bounded scan. A swap that would have to go past the limit stops there and fails
+    ///         `PartialFill`; a pool already below it fails in the PoolManager (PriceLimitAlreadyExceeded). Both land
+    ///         in the fallback, as does the overflow revert of an absurd minOut.
     function priceLimit(uint256 amountIn, uint256 minOut) public view returns (uint160 limit) {
+        if (minOut > 0) {
+            // sqrt(minOut / amountIn) in Q64.96. mulDiv reverts past 2^256, so the root is below 2^128 < MAX_SQRT_PRICE;
+            // with minOut >= 1 and amountIn < 2^96 it is at least 2^48 > MIN_SQRT_PRICE.
+            // casting to 'uint160' is safe because the root is below 2^128
+            // forge-lint: disable-next-line(unsafe-typecast)
+            return uint160(Math.sqrt(Math.mulDiv(minOut, 1 << 192, amountIn)));
+        }
         (, int24 tick,,) = poolManager.getSlot0(poolKey().toId());
         int24 floorTick = tick - MAX_TICK_MOVE;
         if (floorTick <= TickMath.MIN_TICK) floorTick = TickMath.MIN_TICK + 1;
         limit = TickMath.getSqrtPriceAtTick(floorTick);
-        if (minOut > 0) {
-            // sqrt(minOut / amountIn) in Q64.96. mulDiv reverts past 2^256, so the root is below 2^128 < MAX_SQRT_PRICE.
-            uint256 fromMinOut = Math.sqrt(Math.mulDiv(minOut, 1 << 192, amountIn));
-            // casting to 'uint160' is safe because fromMinOut < 2^128
-            // forge-lint: disable-next-line(unsafe-typecast)
-            if (fromMinOut > limit) limit = uint160(fromMinOut);
-        }
     }
 
     /// @dev External only so `convert` can try/catch it. Callable only by this contract.
