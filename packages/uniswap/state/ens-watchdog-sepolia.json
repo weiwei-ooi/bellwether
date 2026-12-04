@@ -1,0 +1,60 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "steps": {
+    "resolver:watchdog": {
+      "tx": "0xaced482f123b82df3ed56acf67181e470172fc2d83c56c87ad5658974a4e6a53",
+      "done": true,
+      "address": "0x71094442a6A50CaE20eDF597170562194a5ea425"
+    },
+    "grant:watchdog-pref": {
+      "tx": "0xeb97be3aa56860ae9017c8f824822017b9f33c7f157e8a285dc0ba1f8cf67288",
+      "done": true
+    },
+    "subname:watchdog": {
+      "tx": "0x32ab9b2ea4a630fcc74700085c7ec4cc53ec89ed62fe42182f1aaba398fb0f56",
+      "done": true
+    },
+    "records:watchdog": {
+      "tx": "0x2497239f6abd1a5b0234f9579feb56f3f33c9c3992f3e5ec1a123a951050f575",
+      "done": true
+    }
+  },
+  "resolvers": {
+    "watchdog": "0x71094442a6A50CaE20eDF597170562194a5ea425"
+  },
+  "gas": [
+    {
+      "step": "resolver:watchdog",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xaced482f123b82df3ed56acf67181e470172fc2d83c56c87ad5658974a4e6a53",
+      "gasUsed": "791370",
+      "gasPrice": "1329",
+      "costWei": "1051730730"
+    },
+    {
+      "step": "grant:watchdog-pref",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0xeb97be3aa56860ae9017c8f824822017b9f33c7f157e8a285dc0ba1f8cf67288",
+      "gasUsed": "258408",
+      "gasPrice": "1262",
+      "costWei": "326110896"
+    },
+    {
+      "step": "subname:watchdog",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x32ab9b2ea4a630fcc74700085c7ec4cc53ec89ed62fe42182f1aaba398fb0f56",
+      "gasUsed": "385280",
+      "gasPrice": "1234",
+      "costWei": "475435520"
+    },
+    {
+      "step": "records:watchdog",
+      "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+      "tx": "0x2497239f6abd1a5b0234f9579feb56f3f33c9c3992f3e5ec1a123a951050f575",
+      "gasUsed": "1510159",
+      "gasPrice": "1259",
+      "costWei": "1901290181"
+    }
+  ]
+}

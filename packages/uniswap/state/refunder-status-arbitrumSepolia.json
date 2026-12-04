@@ -1,0 +1,311 @@
+{
+  "runs": [
+    {
+      "at": "2026-12-04T02:06:08.513Z",
+      "vault": "A",
+      "epoch": 1,
+      "converter": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
+      "relayer": "0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026",
+      "txs": [
+        {
+          "tx": "0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8",
+          "orders": 1,
+          "gasUsed": "349500",
+          "gasLimit": "676674",
+          "costWei": "7024251000000",
+          "l1Note": "execution limit 650000, L1 poster gas estimate 17783"
+        }
+      ],
+      "rows": [
+        {
+          "label": "hd:3000",
+          "buyer": "0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447",
+          "saleIndex": 0,
+          "orderNonce": "0x862caae32439b4ab50fc7b6b022770d57f60a4107dc1ecf77ad995df89ae113d",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8",
+          "amountOut": "10008533109662",
+          "effectivePrice": 1598.63586648,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 11.39
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T02:06:25.294Z",
+      "vault": "A",
+      "epoch": 1,
+      "converter": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
+      "relayer": "0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026",
+      "txs": [
+        {
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "orders": 9,
+          "gasUsed": "1630281",
+          "gasLimit": "3536859",
+          "costWei": "32654528430000",
+          "l1Note": "execution limit 3450000, L1 poster gas estimate 57906"
+        }
+      ],
+      "rows": [
+        {
+          "label": "hd:3000",
+          "buyer": "0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447",
+          "saleIndex": 0,
+          "orderNonce": "0x862caae32439b4ab50fc7b6b022770d57f60a4107dc1ecf77ad995df89ae113d",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "hd:3001",
+          "buyer": "0x3880737fF6D434196FBa120ECdea7Dd306a5DEc5",
+          "saleIndex": 1,
+          "orderNonce": "0xd13f4d2541126f6f0fb08ae5ee597baa662712189cfed017cc741ae6fb8e0834",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "10003588127272",
+          "effectivePrice": 1599.42610555,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 16.33
+        },
+        {
+          "label": "hd:3002",
+          "buyer": "0xee6D7878f44E74Fe2759b25D4F720d854e16Afb8",
+          "saleIndex": 4,
+          "orderNonce": "0xc4478cb6a1c48824d86d6393d3c831a398ae0e4d3a164d61f0e99111e4fab0b1",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9998646808778",
+          "effectivePrice": 1600.21653989,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 21.26
+        },
+        {
+          "label": "hd:3003",
+          "buyer": "0x93E49B18217AfC878e246554a14BC3C4580CE822",
+          "saleIndex": 6,
+          "orderNonce": "0xdb563c382b3e21882fecd278dd0157782d9903eed4f2c89008db163c8ae1e836",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9993709150561",
+          "effectivePrice": 1601.0071695,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 26.19
+        },
+        {
+          "label": "hd:3004",
+          "buyer": "0xfD462B6b5a8a2Db57A9bdd02c154A3c735dF13ed",
+          "saleIndex": 2,
+          "orderNonce": "0xe5a756ee06804a249548ede904569a817723ff7a867c4ac9f45080e24529fc93",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9988775149006",
+          "effectivePrice": 1601.79799438,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 31.11
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 60,
+          "orderNonce": "0x9bff7fc5b30651f7a52609faf8cef157d9e3530fdaf2e4bcf9661c70bb8314a5",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9983844800503",
+          "effectivePrice": 1602.58901452,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 36.03
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 61,
+          "orderNonce": "0xc5dc46f76b42664684bc5aafe1cc59a46e4dcb6a850913d8d263c085b70937c1",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9978918101448",
+          "effectivePrice": 1603.38022993,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 40.95
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 62,
+          "orderNonce": "0x2dac0bb51bfcaffe2d23143a9652934e978114205aabae6bcba50e3c1bfa99ed",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9973995048239",
+          "effectivePrice": 1604.17164061,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 45.86
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 63,
+          "orderNonce": "0x017c8042e844804a2341ce8053ea89e42f93295559abe6010a92f0931d84dc78",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9969075637280",
+          "effectivePrice": 1604.96324655,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 50.77
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 64,
+          "orderNonce": "0x7314b6b0237a9b87f2d899e6195761f4e96cd0720989125994bfb75836a30c12",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "converted",
+          "tx": "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc",
+          "amountOut": "9964159864978",
+          "effectivePrice": 1605.75504777,
+          "chainlink": 1596.81395914,
+          "bpsWorseThanChainlink": 55.68
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T02:06:37.812Z",
+      "vault": "A",
+      "epoch": 1,
+      "converter": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
+      "relayer": "0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026",
+      "txs": [
+        {
+          "tx": "0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298",
+          "orders": 1,
+          "gasUsed": "176712",
+          "gasLimit": "676758",
+          "costWei": "3534240000000",
+          "l1Note": "execution limit 650000, L1 poster gas estimate 17839"
+        }
+      ],
+      "rows": [
+        {
+          "label": "hd:3000",
+          "buyer": "0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447",
+          "saleIndex": 0,
+          "orderNonce": "0x862caae32439b4ab50fc7b6b022770d57f60a4107dc1ecf77ad995df89ae113d",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "hd:3001",
+          "buyer": "0x3880737fF6D434196FBa120ECdea7Dd306a5DEc5",
+          "saleIndex": 1,
+          "orderNonce": "0xd13f4d2541126f6f0fb08ae5ee597baa662712189cfed017cc741ae6fb8e0834",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "hd:3002",
+          "buyer": "0xee6D7878f44E74Fe2759b25D4F720d854e16Afb8",
+          "saleIndex": 4,
+          "orderNonce": "0xc4478cb6a1c48824d86d6393d3c831a398ae0e4d3a164d61f0e99111e4fab0b1",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "hd:3003",
+          "buyer": "0x93E49B18217AfC878e246554a14BC3C4580CE822",
+          "saleIndex": 6,
+          "orderNonce": "0xdb563c382b3e21882fecd278dd0157782d9903eed4f2c89008db163c8ae1e836",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "hd:3004",
+          "buyer": "0xfD462B6b5a8a2Db57A9bdd02c154A3c735dF13ed",
+          "saleIndex": 2,
+          "orderNonce": "0xe5a756ee06804a249548ede904569a817723ff7a867c4ac9f45080e24529fc93",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 60,
+          "orderNonce": "0x9bff7fc5b30651f7a52609faf8cef157d9e3530fdaf2e4bcf9661c70bb8314a5",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 61,
+          "orderNonce": "0xc5dc46f76b42664684bc5aafe1cc59a46e4dcb6a850913d8d263c085b70937c1",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 62,
+          "orderNonce": "0x2dac0bb51bfcaffe2d23143a9652934e978114205aabae6bcba50e3c1bfa99ed",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 63,
+          "orderNonce": "0x017c8042e844804a2341ce8053ea89e42f93295559abe6010a92f0931d84dc78",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "watchdog",
+          "buyer": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "saleIndex": 64,
+          "orderNonce": "0x7314b6b0237a9b87f2d899e6195761f4e96cd0720989125994bfb75836a30c12",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "skip:used"
+        },
+        {
+          "label": "hd:3005",
+          "buyer": "0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31",
+          "saleIndex": 5,
+          "orderNonce": "0x6e6db7d0c3e08f6afdc38cf9fb0830c026d0d9c8af9c0a1df50d3576d00676e2",
+          "usdcIn": "16000",
+          "assetOut": "eth",
+          "decision": "fell-back",
+          "tx": "0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298",
+          "reason": "PriceLimitAlreadyExceeded(1977031260686365067911526036112641, 626353620937619827966034503924015807)"
+        }
+      ]
+    }
+  ]
+}
