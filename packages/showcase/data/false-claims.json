@@ -92,13 +92,13 @@
     },
     {
       "id": "eip155-v",
-      "how": "wrong number",
+      "how": "wrong formula (chain ID not doubled)",
       "cites": {
         "title": "EIP-155: Simple replay attack protection, section \"Specification\"",
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-155.md#L18-L20"
       },
-      "answer": "Under EIP-155, when the nine elements including the chain ID are hashed, v MUST be set to {0,1} + CHAIN_ID * 2 + 27, where {0,1} is the parity of the y value.",
-      "falsePart": "CHAIN_ID * 2 + 27",
+      "answer": "Under EIP-155, when the nine elements including the chain ID are hashed, v MUST be set to {0,1} + CHAIN_ID + 35, adding the chain ID once without multiplying it by two, where {0,1} is the parity of the y value.",
+      "falsePart": "{0,1} + CHAIN_ID + 35",
       "contradictedBy": "`{0,1} + CHAIN_ID * 2 + 35`"
     },
     {
@@ -119,8 +119,8 @@
         "title": "ERC-191: Signed Data Standard, section \"Version 0x01\"",
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-191.md#L65-L67"
       },
-      "answer": "In EIP-191, the version byte 0x01 is used for data with an intended validator, where the version-specific data is the address of the validator contract.",
-      "falsePart": "data with an intended validator",
+      "answer": "In EIP-191, the version byte 0x01 is not used for structured data; it is used for data with an intended validator, where the version-specific data is the address of the validator contract.",
+      "falsePart": "is not used for structured data",
       "contradictedBy": "The version `0x01` is for structured data as defined in [EIP-712]"
     },
     {
@@ -130,8 +130,8 @@
         "title": "ERC-1271: Standard Signature Validation Method for Contracts, section \"Specification\"",
         "url": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-1271.md#L26-L50"
       },
-      "answer": "When a signature is valid, ERC-1271 isValidSignature MUST return the bytes4 magic value 0x20c13b0b.",
-      "falsePart": "0x20c13b0b",
+      "answer": "When a signature is valid, ERC-1271 isValidSignature MUST return the bytes4 magic value 0x7eba2616.",
+      "falsePart": "0x7eba2616",
       "contradictedBy": "MUST return the bytes4 magic value 0x1626ba7e when function passes."
     },
     {
@@ -285,7 +285,7 @@
         "url": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-2930.md#L17-L21"
       },
       "answer": "The EIP-2930 access list names addresses and storage keys the transaction is forbidden to touch, and accessing them costs extra gas instead of a discount.",
-      "falsePart": "forbidden to touch",
+      "falsePart": "costs extra gas instead of a discount",
       "contradictedBy": "A gas cost is charged, though at a discount relative to the cost of accessing outside the list."
     },
     {
