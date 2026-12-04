@@ -1,5 +1,8 @@
 // The Uniswap layer, read live: BellwetherRefundConverter's RefundConverted / ConversionFellBack events, joined to
 // the vaults' own Refund events, Chainlink ETH/USD at each conversion's block, and our v4 pool from StateView.
+// Chainlink at a conversion's block is never an eth_call at that past block (the primary RPC keeps no archive state):
+// it is the price baked at build time (scripts/sync-data.ts, keyed by tx hash), or for a conversion newer than the
+// build, the round in force at that block's time, found with latestRoundData + getRoundData on current state.
 // A conversion is shown only when it belongs to a vault this site knows and matches a paid Refund exactly (same
 // vault, epoch, sale index and buyer, and usdcIn equal to that refund): the converter accepts any vault address, so
 // an event about anything else is never displayed. Read-only, like the rest of the site.
@@ -7,14 +10,12 @@ import { formatEther, getAddress, parseAbi, parseEventLogs, toFunctionSelector, 
 import { arbClient, blockTimes, getLogsChunked, latestBlock, vaultLogs, type TimelineStep } from "./chain";
 import { cached, isArr, isNum, isObj } from "./cache";
 import { CHAINLINK_ETH_USD, SITE, UNISWAP, V4_STATE_VIEW, WETH9, knownVault } from "./config";
+import { chainlinkAbi, converterEventsAbi } from "./uniswapAbi";
+import { answerToUsd, roundAtOrBefore, type BakedPrice, type Round } from "./chainlinkRounds";
 import { isPaidRefund } from "./epochText";
 import { formatUsdc } from "./stats";
 
-export const converterEventsAbi = parseAbi([
-  "event RefundConverted(address indexed vault, uint256 indexed epoch, address indexed buyer, uint256 saleIndex, uint256 usdcIn, address assetOut, uint256 amountOut)",
-  "event ConversionFellBack(address indexed vault, uint256 indexed epoch, address indexed buyer, uint256 saleIndex, uint256 usdcReturned, bytes reason)",
-]);
-export const chainlinkAbi = parseAbi(["function latestRoundData() view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)"]);
+export { chainlinkAbi, converterEventsAbi };
 export const stateViewAbi = parseAbi([
   "function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)",
   "function getLiquidity(bytes32 poolId) view returns (uint128 liquidity)",
@@ -45,7 +46,8 @@ export type ConverterLog = {
 /** A conversion joined to its refund, with the price it got. */
 export type Conversion = ConverterLog & {
   asset: "ETH" | "WETH" | null;
-  /** Chainlink ETH/USD at the conversion's block (null if that historical read failed). */
+  /** Chainlink ETH/USD at the conversion's block: baked at build time, else the round in force at its time (null if
+   *  neither is known; always null for a fell-back order, which shows no price). */
   chainlink: number | null;
   /** USDC paid per ETH received (converted only). */
   effective: number | null;
@@ -201,27 +203,63 @@ export async function converterLogs(): Promise<ConverterLog[]> {
   });
 }
 
-/** Chainlink ETH/USD (8 decimals) as of `block` (historical eth_call). null if the RPC cannot serve that block. */
-export async function chainlinkAt(block: bigint | "latest"): Promise<number | null> {
-  const read = async () => {
-    const r = await arbClient().readContract({ address: CHAINLINK_ETH_USD, abi: chainlinkAbi, functionName: "latestRoundData", ...(block === "latest" ? {} : { blockNumber: block }) });
-    return Number(r[1]) / 1e8;
-  };
+/** Chainlink ETH/USD now (latestRoundData on current state). null if it cannot be read. */
+export async function chainlinkNow(): Promise<number | null> {
   try {
-    if (block === "latest") return await cached("uni:cl:latest", { ttlMs: 20_000, validate: isNum }, read);
-    return await cached(`uni:cl:${block}`, { ttlMs: IMMUTABLE_TTL, validate: isNum }, read);
+    return await cached("uni:cl:latest", { ttlMs: 20_000, validate: isNum }, async () => {
+      const r = await arbClient().readContract({ address: CHAINLINK_ETH_USD, abi: chainlinkAbi, functionName: "latestRoundData" });
+      return answerToUsd(r[1]);
+    });
   } catch {
     return null;
   }
 }
 
-async function priced(rows: ConverterLog[]): Promise<Conversion[]> {
-  const blocks = [...new Set(rows.map((r) => r.block))];
-  const [prices, times] = await Promise.all([
-    Promise.all(blocks.map(async (b) => [b.toString(), await chainlinkAt(b)] as const)).then((e) => new Map(e)),
-    blockTimes(blocks).catch(() => new Map<string, number>()),
-  ]);
-  return rows.map((r) => withPrice(r, prices.get(r.block.toString()) ?? null, times.get(r.block.toString()) ?? null));
+const toRound = (r: readonly [bigint, bigint, bigint, bigint, bigint]): Round => ({ roundId: r[0], answer: r[1], updatedAt: Number(r[3]) });
+
+/** Chainlink ETH/USD in force at unix time `t` (the round with the latest updatedAt <= t), from current state only:
+ *  latestRoundData, then getRoundData walking back. null if it cannot be read. */
+export async function chainlinkAtTime(t: number): Promise<number | null> {
+  try {
+    return await cached(`uni:clt:${t}`, { ttlMs: IMMUTABLE_TTL, validate: isNum }, async () => {
+      const c = arbClient();
+      const latest = toRound(await c.readContract({ address: CHAINLINK_ETH_USD, abi: chainlinkAbi, functionName: "latestRoundData" }));
+      const r = await roundAtOrBefore(latest, t, async (id) => {
+        try {
+          return toRound(await c.readContract({ address: CHAINLINK_ETH_USD, abi: chainlinkAbi, functionName: "getRoundData", args: [id] }));
+        } catch {
+          return null;
+        }
+      });
+      if (!r) throw new Error("no Chainlink round at that time");
+      return answerToUsd(r.answer);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** The build's baked price of a conversion tx (src/generated/site.json uniswap.prices), if any. */
+export function bakedPrice(txHash: string, prices: Record<string, BakedPrice> | undefined = UNISWAP?.prices): BakedPrice | null {
+  const p = prices?.[txHash.toLowerCase()];
+  return p && typeof p.chainlink === "number" && p.chainlink > 0 ? p : null;
+}
+
+/** Each row's Chainlink price and block time: the baked ones first; the rest (conversions newer than the build) by
+ *  block time and getRoundData. A fell-back row shows no price, so none is read for it. */
+export async function priceConversions(rows: ConverterLog[], prices: Record<string, BakedPrice> | undefined = UNISWAP?.prices): Promise<Conversion[]> {
+  const baked = new Map(rows.map((r) => [r.txHash.toLowerCase(), bakedPrice(r.txHash, prices)]));
+  const needTime = [...new Set(rows.filter((r) => baked.get(r.txHash.toLowerCase())?.time == null).map((r) => r.block))];
+  const times = needTime.length ? await blockTimes(needTime).catch(() => new Map<string, number>()) : new Map<string, number>();
+  const timeOf = (r: ConverterLog) => baked.get(r.txHash.toLowerCase())?.time ?? times.get(r.block.toString()) ?? null;
+  const live = [...new Set(rows.filter((r) => r.kind === "converted" && !baked.get(r.txHash.toLowerCase())).map(timeOf).filter((t): t is number => t !== null))];
+  const liveAt = new Map(await Promise.all(live.map(async (t) => [t, await chainlinkAtTime(t)] as const)));
+  return rows.map((r) => {
+    const b = baked.get(r.txHash.toLowerCase());
+    const time = timeOf(r);
+    const cl = b ? b.chainlink : r.kind === "converted" && time !== null ? (liveAt.get(time) ?? null) : null;
+    return withPrice(r, cl, time);
+  });
 }
 
 const known = (v: string) => !!knownVault(v);
@@ -235,7 +273,7 @@ export async function conversionsForEpoch(vault: Address, epoch: number, refunds
     [...refunds.values()].map((r) => ({ vault, epoch, index: r.index, buyer: r.buyer, amount: r.amount })),
     known,
   );
-  const rows = await priced([...joined.values()]);
+  const rows = await priceConversions([...joined.values()]);
   return new Map(rows.map((r) => [r.index, r]));
 }
 
@@ -244,7 +282,7 @@ export async function conversionsForBuyer(buyer: Address, refunds: RefundRef[]):
   if (!UNISWAP || !refunds.length) return new Map();
   const logs = (await converterLogs()).filter((l) => l.buyer.toLowerCase() === buyer.toLowerCase());
   const joined = joinConversions(logs, refunds, known);
-  const rows = await priced([...joined.values()]);
+  const rows = await priceConversions([...joined.values()]);
   return new Map(rows.map((r) => [convKey(r.vault, r.epoch, r.index), r]));
 }
 
@@ -297,7 +335,7 @@ export async function poolState(): Promise<PoolState> {
   const [slot0, liquidity, chainlink, t] = await Promise.all([
     c.readContract({ address: V4_STATE_VIEW, abi: stateViewAbi, functionName: "getSlot0", args: [u.poolId] }),
     c.readContract({ address: V4_STATE_VIEW, abi: stateViewAbi, functionName: "getLiquidity", args: [u.poolId] }),
-    chainlinkAt("latest"),
+    chainlinkNow(),
     conversionTotals(),
   ]);
   return {

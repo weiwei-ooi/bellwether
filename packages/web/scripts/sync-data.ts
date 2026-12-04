@@ -1,13 +1,17 @@
 // Build-time routing data: the vault list (packages/ops/deployments/arbitrumSepolia.json), the seller ENS names
-// (packages/ens/data/ens-status.json) and, read on chain, how many epochs each vault has. Nothing here is shown
-// to users as data: pages read everything live in the browser. If the chain cannot be read, the epoch lists
-// from the previous run (or the night-1 defaults) are kept so the build still produces every known route.
+// (packages/ens/data/ens-status.json) and, read on chain, how many epochs each vault has. Pages read everything
+// else live in the browser, except one baked figure: Chainlink ETH/USD at each Uniswap conversion's block (keyed by
+// tx hash), because a read at a past block needs archive state that the primary RPC does not keep. If the chain
+// cannot be read, the epoch lists and prices from the previous run (or the night-1 defaults) are kept so the build
+// still produces every known route.
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createPublicClient, fallback, http, getAddress } from "viem";
+import { createPublicClient, fallback, http, getAddress, type Hex } from "viem";
 import { arbitrumSepolia } from "viem/chains";
 import { vaultAbi } from "../src/lib/abi";
+import { answerToUsd, roundAtOrBefore, type BakedPrice, type Round } from "../src/lib/chainlinkRounds";
+import { chainlinkAbi, converterEventsAbi } from "../src/lib/uniswapAbi";
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = join(WEB, "..", "..");
@@ -23,6 +27,8 @@ const FFWD_SALES = join(REPO, "packages", "ffwd", "data", "ffwd-sales.json");
 // Uniswap layer (packages/uniswap): the converter beside the vaults and our v4 pool. Addresses and tx hashes only;
 // the pages read every conversion, price and balance live from the chain.
 const UNISWAP_STATE = join(REPO, "packages", "uniswap", "state", "arbitrumSepolia.json");
+const REFUNDER_STATUS = join(REPO, "packages", "uniswap", "state", "refunder-status-arbitrumSepolia.json");
+const CHAINLINK_ETH_USD = "0xd30e2101a97dcbAeBCBC04F14C3f624E67A35165" as const;
 // The watchdog agent (packages/watchdog): its published notes (one per epoch it audited: its verdict on each of its
 // purchases and the claim it opened) joined to its saved receipts (the question and the section each answer cited).
 // Copied into src/generated/watchdog.json; the epoch page shows a verdict only next to live chain data.
@@ -39,7 +45,7 @@ type Dep = { vaults: Record<string, { address: string; tx: string; block: string
 
 async function main() {
   const dep = JSON.parse(readFileSync(DEPLOYMENTS, "utf8")) as Dep;
-  const prev = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { vaults: { key: string; epochs: number[] }[] }) : null;
+  const prev = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { vaults: { key: string; epochs: number[] }[]; uniswap?: { prices?: Record<string, BakedPrice> } | null }) : null;
   let sellers = DEFAULT_SELLERS;
   try {
     const st = JSON.parse(readFileSync(ENS_STATUS, "utf8")) as { sellers: { name: string }[] };
@@ -81,7 +87,8 @@ async function main() {
   }
   const ffwd = await ffwdData(client);
 
-  const uniswap = uniswapData();
+  const uni = uniswapData();
+  const uniswap = uni ? { ...uni, prices: await conversionPrices(client, uni.converter, BigInt(uni.converterBlock), prev?.uniswap?.prices ?? {}) } : null;
   const watchdog = watchdogData(dep.chainId);
   const agents = agentNames(watchdog.address);
   const featured = featuredFromEnv(vaults);
@@ -91,7 +98,7 @@ async function main() {
   writeFileSync(FFWD_OUT, JSON.stringify(ffwd, null, 2) + "\n");
   writeFileSync(WATCHDOG_OUT, JSON.stringify(watchdog, null, 2) + "\n");
   console.log(`sync-data: watchdog ${watchdog.address ?? "none"}, ${watchdog.notes.length} note(s); agents ${agents.map((a) => a.name).join(", ") || "none"}; featured ${featured ? `${featured.vault} epoch ${featured.epoch}` : "by rule"}`);
-  console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}; uniswap converter ${uniswap ? uniswap.converter : "none"}; fast-forward (not Kleros): ${ffwd.vaults.length ? `${ffwd.vaults[0].address} epochs ${ffwd.vaults[0].epochs.join(",")}, ${ffwd.rulings.length} Claude juror rulings` : "none"}`);
+  console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}; uniswap converter ${uniswap ? `${uniswap.converter}, ${Object.keys(uniswap.prices).length} conversion tx(s) priced` : "none"}; fast-forward (not Kleros): ${ffwd.vaults.length ? `${ffwd.vaults[0].address} epochs ${ffwd.vaults[0].epochs.join(",")}, ${ffwd.rulings.length} Claude juror rulings` : "none"}`);
 }
 
 type FfwdDep = {
@@ -190,6 +197,94 @@ function uniswapData() {
     tickLower: p.mint?.tickLower ?? null,
     tickUpper: p.mint?.tickUpper ?? null,
   };
+}
+
+type StateRow = { tx?: string; chainlink?: number | null; decision?: string };
+
+/** Chainlink as the relayer recorded it at each conversion's block (packages/uniswap/state), by tx hash. */
+function recordedPrices(): Map<string, number> {
+  const out = new Map<string, number>();
+  const add = (tx: string | undefined, cl: unknown) => {
+    if (tx && TX.test(tx) && typeof cl === "number" && cl > 0) out.set(tx.toLowerCase(), cl);
+  };
+  try {
+    const s = JSON.parse(readFileSync(UNISWAP_STATE, "utf8")) as { conversions?: { txs?: { tx?: string; rows?: StateRow[] }[] } };
+    for (const t of s.conversions?.txs ?? []) for (const r of t.rows ?? []) add(r.tx ?? t.tx, r.chainlink);
+  } catch {
+    /* none */
+  }
+  try {
+    if (existsSync(REFUNDER_STATUS)) {
+      const s = JSON.parse(readFileSync(REFUNDER_STATUS, "utf8")) as { runs?: { rows?: StateRow[] }[] };
+      for (const run of s.runs ?? []) for (const r of run.rows ?? []) add(r.tx, r.chainlink);
+    }
+  } catch {
+    /* none */
+  }
+  return out;
+}
+
+/** Chainlink ETH/USD at the block of every converter event (RefundConverted or ConversionFellBack), keyed by tx hash:
+ *  the price the relayer recorded at that block if the state files have it, else the Chainlink round in force at the
+ *  block's time (latestRoundData + getRoundData on current state; never a historical-block eth_call). Entries from
+ *  the previous run are kept when the chain cannot be read. */
+async function conversionPrices(client: ReturnType<typeof createPublicClient>, converter: string, fromBlock: bigint, prev: Record<string, BakedPrice>): Promise<Record<string, BakedPrice>> {
+  const out: Record<string, BakedPrice> = { ...prev };
+  const recorded = recordedPrices();
+  let blocks = new Map<string, bigint>();
+  try {
+    const to = await client.getBlockNumber();
+    const CHUNK = 500_000n;
+    for (let a = fromBlock; a <= to; a += CHUNK) {
+      const b = a + CHUNK - 1n > to ? to : a + CHUNK - 1n;
+      const logs = await client.getLogs({ address: getAddress(converter), events: converterEventsAbi, fromBlock: a, toBlock: b });
+      for (const l of logs) if (l.transactionHash && l.blockNumber !== null) blocks.set(l.transactionHash.toLowerCase(), l.blockNumber);
+    }
+  } catch (e) {
+    console.warn(`sync-data: could not read converter events (${(e as Error).message.split("\n")[0]}); keeping known prices`);
+    blocks = new Map();
+  }
+  // Recorded conversions the log read missed still get their block (receipt), so their time is baked too.
+  for (const tx of recorded.keys())
+    if (!blocks.has(tx) && !out[tx])
+      try {
+        const r = await client.getTransactionReceipt({ hash: tx as Hex });
+        blocks.set(tx, r.blockNumber);
+      } catch {
+        /* skip */
+      }
+  let latest: Round | null = null;
+  const getRound = async (roundId: bigint): Promise<Round | null> => {
+    try {
+      const r = await client.readContract({ address: CHAINLINK_ETH_USD, abi: chainlinkAbi, functionName: "getRoundData", args: [roundId] });
+      return { roundId: r[0], answer: r[1], updatedAt: Number(r[3]) };
+    } catch {
+      return null;
+    }
+  };
+  for (const [tx, block] of blocks) {
+    try {
+      const time = Number((await client.getBlock({ blockNumber: block })).timestamp);
+      if (!latest) {
+        const r = await client.readContract({ address: CHAINLINK_ETH_USD, abi: chainlinkAbi, functionName: "latestRoundData" });
+        latest = { roundId: r[0], answer: r[1], updatedAt: Number(r[3]) };
+      }
+      const round = await roundAtOrBefore(latest, time, getRound);
+      const rec = recorded.get(tx);
+      if (rec !== undefined) {
+        if (round && Math.abs(answerToUsd(round.answer) - rec) > 1e-8) console.warn(`sync-data: ${tx}: recorded Chainlink ${rec} differs from the round at its time (${answerToUsd(round.answer)}); using the recorded price`);
+        out[tx] = { chainlink: rec, time, source: "state", roundId: round && answerToUsd(round.answer) === rec ? round.roundId.toString() : null };
+      } else if (round) out[tx] = { chainlink: answerToUsd(round.answer), time, source: "round", roundId: round.roundId.toString() };
+      else console.warn(`sync-data: ${tx}: no Chainlink round found at block ${block}`);
+    } catch (e) {
+      console.warn(`sync-data: could not price ${tx} (${(e as Error).message.split("\n")[0]})`);
+      const rec = recorded.get(tx);
+      if (rec !== undefined && !out[tx]) out[tx] = { chainlink: rec, time: null, source: "state", roundId: null };
+    }
+  }
+  // A recorded price is never lost because the chain was unreachable.
+  for (const [tx, cl] of recorded) if (!out[tx]) out[tx] = { chainlink: cl, time: null, source: "state", roundId: null };
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 const ADDR = /^0x[0-9a-fA-F]{40}$/;

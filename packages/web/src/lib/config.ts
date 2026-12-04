@@ -3,6 +3,7 @@
 import site from "@/generated/site.json";
 import ffwdData from "@/generated/ffwd.json";
 import watchdogData from "@/generated/watchdog.json";
+import type { BakedPrice } from "./chainlinkRounds";
 
 export const ARB_CHAIN_ID = 421614;
 export const SEPOLIA_CHAIN_ID = 11155111;
@@ -59,7 +60,7 @@ export type SiteVault = {
 };
 
 /** The Uniswap layer (packages/uniswap/state/arbitrumSepolia.json): the refund converter beside the vaults and our
- *  hookless v4 USDC/WETH9 pool. Addresses and tx hashes only; conversions and prices are read live. */
+ *  hookless v4 USDC/WETH9 pool. Addresses, tx hashes and each conversion's Chainlink price; conversions are read live. */
 export type SiteUniswap = {
   converter: `0x${string}`;
   converterTx: `0x${string}` | null;
@@ -74,6 +75,9 @@ export type SiteUniswap = {
   lpOwner: `0x${string}` | null;
   tickLower: number | null;
   tickUpper: number | null;
+  /** Chainlink ETH/USD at each conversion's block, by tx hash (lowercase), baked by scripts/sync-data.ts so the pages
+   *  never need a historical-block read. Conversions newer than the build are priced live from current state. */
+  prices?: Record<string, BakedPrice>;
 };
 
 /** An ENS name of an agent that is not a seller (no vault behind it), e.g. the watchdog. */

@@ -26,9 +26,9 @@ import {
   knownVault,
   sellerHref,
   vaultLabel,
-  watchdogNoteFor,
   type FfwdVault,
 } from "@/lib/config";
+import { watchdogClaimNote } from "@/lib/watchdog";
 import { WatchdogStrip } from "./WatchdogStrip";
 import { DotGrid } from "./DotGrid";
 import { HarmGauge } from "./Gauge";
@@ -140,10 +140,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const pct = percentText(state.liable, state.decided);
   const badge = badgeOf(phase);
   const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
-  const byWatchdog = !!(state.claimant && WATCHDOG.address && state.claimant.toLowerCase() === WATCHDOG.address.toLowerCase());
   // Only an epoch the watchdog agent itself claimed has a published note; vault A epoch 0 was claimed from the same
   // wallet by the night-1 ops scripts, so it stays a "buyer claim".
-  const wdNote = byWatchdog ? watchdogNoteFor(vault, state.n) : null;
+  const wdNote = watchdogClaimNote(vault, state.n, state.claimant, WATCHDOG);
   const wdName = AGENTS.find((a) => a.role === "watchdog" && a.address?.toLowerCase() === state.claimant?.toLowerCase())?.name ?? null;
   // Night-1 labels were in the public repo for about 78 minutes before those rulings (N2-M5); later ones were not.
   const labelsEarly = !ff && agreeable.some((s) => LABELS_PUBLIC_BEFORE_RULING.has(s.disputeId!));

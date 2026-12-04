@@ -3,12 +3,12 @@
 // endpoints that a buyer elsewhere cannot reach.
 import { describe, expect, it } from "vitest";
 import type { Address, Hex } from "viem";
-import { pickFeatured, shortCitation, watchdogStrip } from "../src/lib/watchdog";
+import { pickFeatured, shortCitation, watchdogClaimNote, watchdogStrip } from "../src/lib/watchdog";
 import { withConversionStep, type Conversion } from "../src/lib/uniswap";
 import { breakEven, shownRate } from "../src/lib/stats";
 import { decodeInteropAddresses, describePreference, isAgentRecord } from "../src/lib/ens";
 import { isLocalUrl } from "../src/lib/safe";
-import { AGENTS, LABELS_PUBLIC_BEFORE_RULING, SITE, WATCHDOG, vaultLabel, watchdogNoteFor, type WatchdogNote } from "../src/lib/config";
+import { AGENTS, LABELS_PUBLIC_BEFORE_RULING, SITE, WATCHDOG, vaultLabel, watchdogNoteFor, type WatchdogData, type WatchdogNote } from "../src/lib/config";
 import type { TimelineStep } from "../src/lib/chain";
 import type { SampledSale } from "../src/lib/sample";
 
@@ -23,15 +23,40 @@ describe("pickFeatured: the home hero", () => {
     { vault: A, n: 2, claimant: WD, refunded: false, closedAt: 300, sales: 3, smoke: false },
     { vault: "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9", n: 0, claimant: null, refunded: true, closedAt: 50, sales: 1, smoke: true },
   ];
+  const note = (vault: string, epoch: number, watchdog = WD): WatchdogNote => ({ vault, epoch, watchdog, model: "m", claimTx: null, bondWei: null, note: "", purchases: [] });
+  const data = (notes: WatchdogNote[]): WatchdogData => ({ address: WD, notes });
   it("features the latest refunded epoch whose claim the watchdog opened, not the one with most sales", () => {
-    expect(pickFeatured(items, WD)?.n).toBe(1);
+    expect(pickFeatured(items, data([note(A, 1)]))?.n).toBe(1);
+    expect(pickFeatured(items, WATCHDOG)?.n).toBe(1);
   });
   it("falls back to the most sales (never the smoke test first) without a watchdog claim", () => {
     expect(pickFeatured(items, null)?.n).toBe(0);
-    expect(pickFeatured(items.map((x) => ({ ...x, claimant: null })), WD)?.n).toBe(0);
+    expect(pickFeatured(items.map((x) => ({ ...x, claimant: null })), data([note(A, 1)]))?.n).toBe(0);
+  });
+  it("a claim from the watchdog's address is not the agent's claim without a published note for that epoch", () => {
+    // Vault A epoch 0 was claimed from the watchdog wallet by the night-1 ops scripts; it has no note.
+    const a0ByWallet = items.map((x) => (x.n === 0 && x.vault === A ? { ...x, claimant: WD, closedAt: 400 } : x));
+    expect(pickFeatured(a0ByWallet, data([note(A, 1)]))?.n).toBe(1);
+    // With no notes at all, the address alone features nothing by rule 2: the most sales wins.
+    expect(pickFeatured(a0ByWallet, data([]))?.n).toBe(0);
+    expect(pickFeatured(items, data([]))?.n).toBe(0);
+  });
+  it("a note signed by another wallet than the claimant does not count", () => {
+    expect(pickFeatured(items, data([note(A, 1, OTHER)]))?.n).toBe(0);
+    expect(watchdogClaimNote(A, 1, WD, data([note(A, 1, OTHER)]))).toBeNull();
+  });
+  it("watchdogClaimNote matches vault, epoch and claimant, case-insensitively", () => {
+    const d = data([note(A, 1)]);
+    expect(watchdogClaimNote(A.toLowerCase(), 1, WD.toUpperCase().replace("0X", "0x"), d)?.epoch).toBe(1);
+    expect(watchdogClaimNote(A, 0, WD, d)).toBeNull();
+    expect(watchdogClaimNote(A, 1, null, d)).toBeNull();
+    expect(watchdogClaimNote(A, 1, WD, null)).toBeNull();
+    // The build's data: class C (A1) is the agent's claim; A0, claimed from the same wallet, is not.
+    expect(watchdogClaimNote(A, 1, WD, WATCHDOG)).not.toBeNull();
+    expect(watchdogClaimNote(A, 0, WD, WATCHDOG)).toBeNull();
   });
   it("a pinned epoch wins", () => {
-    expect(pickFeatured(items, WD, { vault: A.toLowerCase(), epoch: 0 })?.n).toBe(0);
+    expect(pickFeatured(items, data([note(A, 1)]), { vault: A.toLowerCase(), epoch: 0 })?.n).toBe(0);
   });
   it("the build's watchdog data names the class C claimant", () => {
     expect(WATCHDOG.address?.toLowerCase()).toBe(WD.toLowerCase());

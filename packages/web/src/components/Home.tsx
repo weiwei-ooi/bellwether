@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, watchdogNoteFor, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
-import { pickFeatured } from "@/lib/watchdog";
+import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
+import { pickFeatured, watchdogClaimNote } from "@/lib/watchdog";
 import { conversionTotals, formatEth } from "@/lib/uniswap";
 import { badgeOf, cardText, epochPhase, hasCourt, originText, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
@@ -16,7 +16,8 @@ const phaseOf = (e: EpochSummary): Phase => epochPhase(e, originOf(e));
 type Item = { v: VaultSummary; e: EpochSummary; phase: Phase };
 
 /** The epoch the hero shows (src/lib/watchdog.ts pickFeatured): a pinned epoch if the build set one, else the latest
- *  refunded epoch whose claim the watchdog agent opened, else the refunded epoch with the most sales. */
+ *  refunded epoch whose claim the watchdog agent opened (a published watchdog note exists for it), else the refunded
+ *  epoch with the most sales. */
 function featured(t: Totals): Item | null {
   const all: (Item & { vault: string; n: number; claimant: string | null; refunded: boolean; closedAt: number; sales: number; smoke: boolean })[] = [];
   for (const v of t.vaults)
@@ -25,7 +26,7 @@ function featured(t: Totals): Item | null {
         const phase = phaseOf(e);
         all.push({ v, e, phase, vault: v.address, n: e.n, claimant: e.claimant, refunded: phase === "refunded" || phase === "distributing", closedAt: e.closedAt, sales: e.sales, smoke: v.key === "smoke" });
       }
-  return pickFeatured(all, WATCHDOG.address, SITE.featured);
+  return pickFeatured(all, WATCHDOG, SITE.featured);
 }
 
 /** One line on the Uniswap layer, read live (hidden if nothing was converted or the read fails). */
@@ -192,7 +193,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
   const r = f && t ? t.byEpoch.get(epochKey(f.v.address, f.e.n)) : undefined;
   const wallets = r?.wallets.size ?? 0;
   const never = f?.e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== f.e.claimant!.toLowerCase()).length : wallets;
-  const agentNote = f && f.e.claimant && WATCHDOG.address && f.e.claimant.toLowerCase() === WATCHDOG.address.toLowerCase() ? watchdogNoteFor(f.v.address, f.e.n) : null;
+  const agentNote = f ? watchdogClaimNote(f.v.address, f.e.n, f.e.claimant, WATCHDOG) : null;
   return (
     <figure className="rounded-lg border border-line bg-surface p-4">
       {ep.status === "ok" && ep.data ? <DotGrid sales={ep.data.sales} refunds={ep.data.refunds} sample={ep.data.sample} kleros={ep.data.kleros} compact /> : <DotSkeleton count={150} compact />}

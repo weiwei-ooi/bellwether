@@ -7,7 +7,7 @@ import { arbClient } from "@/lib/chain";
 import { cached, isBig } from "@/lib/cache";
 import { KLEROS_CORE, KLEROS_COURT_ID, arbiscanAddress } from "@/lib/config";
 import { breakEven } from "@/lib/stats";
-import { chainlinkAt, usd } from "@/lib/uniswap";
+import { chainlinkNow, usd } from "@/lib/uniswap";
 import { SourceLink, useAsync } from "./ui";
 
 const costAbi = parseAbi(["function arbitrationCost(bytes extraData) view returns (uint256)"]);
@@ -18,7 +18,7 @@ const EXTRA = encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }, { t
 async function liveInputs(): Promise<{ feeWei: bigint; ethUsd: number | null }> {
   const [feeWei, ethUsd] = await Promise.all([
     cached("econ:cost8", { ttlMs: 10 * 60_000, validate: isBig }, () => arbClient().readContract({ address: KLEROS_CORE, abi: costAbi, functionName: "arbitrationCost", args: [EXTRA] })),
-    chainlinkAt("latest"),
+    chainlinkNow(),
   ]);
   return { feeWei, ethUsd };
 }

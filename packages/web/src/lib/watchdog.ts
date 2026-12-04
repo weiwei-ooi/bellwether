@@ -3,25 +3,34 @@
 // sale number, sample slot and ruling next to them is read live from the chain. Pure (tested in test/friday.test.ts).
 import type { SaleRow } from "./chain";
 import type { SampledSale } from "./sample";
-import type { WatchdogNote, WatchdogPurchase } from "./config";
+import type { WatchdogData, WatchdogNote, WatchdogPurchase } from "./config";
 
 type Featurable = { vault: string; n: number; claimant: string | null; refunded: boolean; closedAt: number; sales: number; smoke: boolean };
 
+/** The watchdog agent's published note for an epoch, if the watchdog agent itself opened that epoch's claim: a note
+ *  for this vault and epoch exists (packages/watchdog/data/notes, copied at build time) and the on-chain claimant is
+ *  the wallet that signed it. The claimant address alone is not enough: vault A epoch 0 was claimed from the same
+ *  wallet by the night-1 ops scripts, and has no note. */
+export function watchdogClaimNote(vault: string, epoch: number, claimant: string | null | undefined, data: WatchdogData | null | undefined): WatchdogNote | null {
+  if (!claimant || !data) return null;
+  const v = vault.toLowerCase();
+  const c = claimant.toLowerCase();
+  return data.notes.find((n) => n.vault.toLowerCase() === v && n.epoch === epoch && n.watchdog.toLowerCase() === c) ?? null;
+}
+
 /** The epoch the home hero shows.
  *  1. A pinned epoch (FEATURED_EPOCH at build time), if it is among the candidates.
- *  2. Else the latest refunded epoch whose claim was opened by the watchdog agent (the agent-run class).
+ *  2. Else the latest refunded epoch whose claim the watchdog agent opened: one with a published watchdog note whose
+ *     signer is the epoch's claimant (watchdogClaimNote), not merely one claimed from the watchdog's address.
  *  3. Else the refunded epoch with the most sales, the smoke test only if nothing else qualifies. */
-export function pickFeatured<T extends Featurable>(items: T[], watchdog: string | null, pinned?: { vault: string; epoch: number } | null): T | null {
+export function pickFeatured<T extends Featurable>(items: T[], watchdog: WatchdogData | null | undefined, pinned?: { vault: string; epoch: number } | null): T | null {
   const refunded = items.filter((x) => x.refunded);
   if (pinned) {
     const hit = items.find((x) => x.vault.toLowerCase() === pinned.vault.toLowerCase() && x.n === pinned.epoch);
     if (hit) return hit;
   }
-  if (watchdog) {
-    const w = watchdog.toLowerCase();
-    const byAgent = refunded.filter((x) => x.claimant?.toLowerCase() === w).sort((a, b) => b.closedAt - a.closedAt);
-    if (byAgent.length) return byAgent[0];
-  }
+  const byAgent = refunded.filter((x) => watchdogClaimNote(x.vault, x.n, x.claimant, watchdog)).sort((a, b) => b.closedAt - a.closedAt);
+  if (byAgent.length) return byAgent[0];
   const bySales = [...refunded].sort((a, b) => b.sales - a.sales);
   return bySales.find((x) => !x.smoke) ?? bySales[0] ?? null;
 }

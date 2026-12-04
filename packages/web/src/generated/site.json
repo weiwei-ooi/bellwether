@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T03:08:29.164Z",
+  "generatedAt": "2026-12-04T03:15:47.213Z",
   "chainId": 421614,
   "vaults": [
     {
@@ -79,6 +79,26 @@
     "lpTokenId": "855",
     "lpOwner": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
     "tickLower": 202055,
-    "tickUpper": 202555
+    "tickUpper": 202555,
+    "prices": {
+      "0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8": {
+        "chainlink": 1596.81395914,
+        "time": 1796349967,
+        "source": "state",
+        "roundId": "18446744073711037749"
+      },
+      "0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc": {
+        "chainlink": 1596.81395914,
+        "time": 1796349984,
+        "source": "state",
+        "roundId": "18446744073711037749"
+      },
+      "0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298": {
+        "chainlink": 1597.99,
+        "time": 1796349996,
+        "source": "round",
+        "roundId": "18446744073711037750"
+      }
+    }
   }
 }
