@@ -27,7 +27,7 @@ type Props = {
   /** Card heading, rendered left of the Replay button. */
   header?: ReactNode;
   /** "ffwd": the fast-forward demo vault, whose disputes are MockArbitrator's (not Kleros cases). */
-  court?: "kleros" | "ffwd";
+  court?: "kleros" | "ffwd" | "external";
 };
 
 const rulingAttr = (s: SampledSale) =>
@@ -47,7 +47,7 @@ const WAVE_MAX = 2500;
 const FILL_MS = 600;
 
 export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header, court = "kleros" }: Props) {
-  const caseNoun = court === "ffwd" ? "mock dispute" : "Kleros case";
+  const caseNoun = court === "ffwd" ? "mock dispute" : court === "external" ? "dispute (external arbitrator)" : "Kleros case";
   const bySale = useMemo(() => {
     const m = new Map<number, SampledSale>();
     // A sale drawn into a slot that was never filed (unused spare) is not marked.

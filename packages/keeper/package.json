@@ -9,6 +9,7 @@
     "start": "tsx src/main.ts",
     "fake-store": "tsx scripts/fake-store.ts",
     "fork-e2e": "tsx scripts/fork-e2e.ts",
+    "check:labels": "tsx scripts/check-labels.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

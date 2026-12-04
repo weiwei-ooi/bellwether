@@ -21,6 +21,7 @@ import { ensureDeployed, ensureFeePool } from "../lib/deploy.js";
 import { jurorTick } from "../lib/juror.js";
 import { evidenceTarget, FFWD_CFG, ffwdNetwork, LABEL, loadState, MOCK, PRICE, rulingsPath, saveState, txLink, type EpochRun } from "../lib/net.js";
 import { ffwdBuyer, ffwdContext } from "../lib/sales.js";
+import { filedToAdd, needsFiledSync } from "../lib/filed.js";
 
 const net = ffwdNetwork();
 const { pub } = clients(net);
@@ -229,15 +230,11 @@ done("sample");
 done("disclose");
 
 // ------------------------------------------------------------------ 7. file disputes on MockArbitrator
-const syncFiled = async (fileTx: Hex) => {
+const syncFiled = async (fileTxOf: (slot: number) => Hex) => {
   const slots = await read<readonly { saleIndex: number; filed: boolean; disputeId: bigint }[]>("slotsOf", [e]);
   const [primary] = await read<readonly [number, number, number]>("courts", [e]);
   const page = await read<readonly { buyer: Hex }[]>("salesPage", [e, 0n, 100n]);
-  slots.forEach((sl, slot) => {
-    if (!sl.filed || R.filed.some((f) => f.slot === slot)) return;
-    const i = ctx.byBuyer.get(page[Number(sl.saleIndex)].buyer.toLowerCase())!;
-    R.filed.push({ slot, primary: slot < primary, saleIndex: Number(sl.saleIndex), showcaseIndex: i, disputeId: sl.disputeId.toString(), fileTx });
-  });
+  R.filed.push(...filedToAdd(slots, primary, page, ctx.byBuyer, R.filed, fileTxOf));
   saveState(net, st);
 };
 if ((await epoch()).status === 2) {
@@ -245,11 +242,35 @@ if ((await epoch()).status === 2) {
   const pool0 = await read<bigint>("feePool");
   const r = await send(net, deployer, { ...V, functionName: "fileDisputes", args: [e] }, "ffwd-file", "ffwd fileDisputes");
   R.steps.file = r.transactionHash;
-  await syncFiled(r.transactionHash);
+  await syncFiled(() => r.transactionHash);
   const topic0 = toEventSelector(parseAbiItem("event DisputeRequest(address indexed _arbitrator, uint256 indexed _arbitratorDisputeID, uint256 _externalDisputeID, uint256 _templateId, string _templateUri)"));
   const reqs = r.logs.filter((l) => l.address.toLowerCase() === vault.toLowerCase() && l.topics[0] === topic0);
   const paid = pool0 - (await read<bigint>("feePool"));
   if (reqs.length !== ctx.cfg.k || paid !== BigInt(ctx.cfg.k) * BigInt(d.mockArbitrator!.cost)) throw new Error(`filing checks failed: ${reqs.length} DisputeRequest, paid ${paid}`);
+}
+// N2-M3: resume. If fileDisputes was mined but the run died before the state was saved (receipt timeout, RPC
+// error, kill), the epoch is InCourt with R.filed empty: rebuild it from the vault and its DisputeFiled logs.
+{
+  const slots = await read<readonly { saleIndex: number; filed: boolean; disputeId: bigint }[]>("slotsOf", [e]);
+  if (needsFiledSync((await epoch()).status, slots, R.filed)) {
+    let from = BigInt(d.vault!.block);
+    if (typeof R.steps.sample === "string" && R.steps.sample.startsWith("0x")) from = (await pub.getTransactionReceipt({ hash: R.steps.sample as Hex })).blockNumber;
+    const latest = await pub.getBlockNumber();
+    const txs = new Map<number, Hex>();
+    for (let b = from; b <= latest; b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      const logs = (await pub.getContractEvents({ address: vault, abi: vaultAbi, eventName: "DisputeFiled", args: { epoch: e }, fromBlock: b, toBlock: to })) as unknown as { args: { slot: bigint }; transactionHash: Hex }[];
+      for (const l of logs) txs.set(Number(l.args.slot), l.transactionHash);
+    }
+    await syncFiled((slot) => {
+      const tx = txs.get(slot);
+      if (!tx) throw new Error(`no DisputeFiled log for epoch ${e} slot ${slot}`);
+      return tx;
+    });
+    if (!R.steps.file) R.steps.file = R.filed[0]?.fileTx ?? "";
+    saveState(net, st);
+    say(`7. resumed: ${R.filed.length} filed dispute(s) recovered from the vault`);
+  }
 }
 for (const f of R.filed) say(`7. dispute ${f.disputeId}: slot ${f.slot}, sale ${f.saleIndex} (${ctx.sales[f.showcaseIndex].questionId})`);
 done("file");

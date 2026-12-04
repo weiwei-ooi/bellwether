@@ -19,7 +19,7 @@ import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, ffwd
 import { mapSlots, type DisputeRuling, type RawSlot, type SampledSale } from "./sample";
 import { parseCaseFile, parseEvidence, type CaseFile } from "./caseFile";
 import { clip } from "./safe";
-import { isPaidRefund } from "./epochText";
+import { isPaidRefund, outcomeOf, type Court, type Outcome } from "./epochText";
 
 // ---------------------------------------------------------------- client
 
@@ -143,13 +143,17 @@ export type VaultInfo = {
   disclosureWindow: number;
   seller: Address;
   signer: Address;
+  /** The vault's arbitrator(): KlerosCore for a Kleros vault, MockArbitrator for the fast-forward vault. */
+  arbitrator: Address;
+  /** The vault's owner(): the Bellwether deployer, which also submits each dispute's Case file (N2-M4). */
+  owner: Address;
 };
 
 export async function vaultInfo(vault: Address): Promise<VaultInfo> {
-  return cached(`vinfo:${vault.toLowerCase()}`, { ttlMs: TTL, validate: (v) => isObj(v) && typeof v.sellerName === "string" && isNum(v.currentEpoch) && isBig(v.price) }, async () => {
+  return cached(`vinfo:${vault.toLowerCase()}`, { ttlMs: TTL, validate: (v) => isObj(v) && typeof v.sellerName === "string" && isNum(v.currentEpoch) && isBig(v.price) && typeof v.arbitrator === "string" && typeof v.owner === "string" }, async () => {
     const c = arbClient();
     const r = (functionName: any) => c.readContract({ address: vault, abi: vaultAbi, functionName } as any) as Promise<any>;
-    const [sellerName, k, spares, price, auditBps, currentEpoch, holdback, epochDuration, disclosureWindow, seller, signer] = await Promise.all([
+    const [sellerName, k, spares, price, auditBps, currentEpoch, holdback, epochDuration, disclosureWindow, seller, signer, arbitrator, owner] = await Promise.all([
       r("sellerName"),
       r("k"),
       r("spares"),
@@ -161,6 +165,8 @@ export async function vaultInfo(vault: Address): Promise<VaultInfo> {
       r("disclosureWindow"),
       r("seller"),
       r("signer"),
+      r("arbitrator"),
+      r("owner"),
     ]);
     return {
       address: getAddress(vault),
@@ -176,6 +182,8 @@ export async function vaultInfo(vault: Address): Promise<VaultInfo> {
       disclosureWindow: Number(disclosureWindow),
       seller,
       signer,
+      arbitrator: getAddress(arbitrator),
+      owner: getAddress(owner),
     };
   });
 }
@@ -291,6 +299,8 @@ export type KlerosStatus = {
   currentRuling: number;
   tied: boolean;
   courtId: number;
+  /** KlerosCore.disputes(id).arbitrated: the contract that created the dispute. */
+  arbitrated: string;
   lastPeriodChange: number;
   /** End of the appeal window (unix s), read from KlerosCore.appealPeriod while the period is Appeal. */
   appealEnd: number | null;
@@ -308,8 +318,11 @@ export type TimelineStep = {
 };
 
 export type EpochData = {
-  /** "ffwd": the fast-forward demo vault (MockArbitrator ruled by a Claude juror bot, NOT Kleros). */
-  court: "kleros" | "ffwd";
+  /** "ffwd": the fast-forward demo vault (MockArbitrator ruled by a Claude juror bot, NOT Kleros). "external": an
+   *  unlisted vault whose arbitrator() is not KlerosCore; nothing is read from Kleros for it (N2-L2). */
+  court: Court;
+  /** How liable/decided were set once finalized; anything but "court" is the vault's fail-safe 1/1 (N2-L3). */
+  outcome: Outcome | null;
   info: VaultInfo;
   state: EpochState;
   sales: SaleRow[];
@@ -342,11 +355,13 @@ export async function disputeRulings(vault: Address, ids: string[]): Promise<Map
   return new Map(ids.map((id, i) => [id, res[i]]));
 }
 
-export async function klerosStatus(ids: string[]): Promise<Map<string, KlerosStatus>> {
+/** KlerosCore's view of each dispute id. With `vault`, a dispute that KlerosCore says another contract created is
+ *  left out: its numbers would be an unrelated case's (N2-L2). */
+export async function klerosStatus(ids: string[], vault?: Address): Promise<Map<string, KlerosStatus>> {
   const c = arbClient();
   const res = await Promise.all(
     ids.map((id) =>
-      cached(`kl:${id}`, { ttlMs: TTL, validate: (v) => isObj(v) && isNum(v.period) && isNum(v.currentRuling) && typeof v.ruled === "boolean" }, async () => {
+      cached(`kl2:${id}`, { ttlMs: TTL, validate: (v) => isObj(v) && isNum(v.period) && isNum(v.currentRuling) && typeof v.ruled === "boolean" && typeof v.arbitrated === "string" }, async () => {
         const [d, r] = await Promise.all([
           c.readContract({ address: KLEROS_CORE, abi: klerosCoreAbi, functionName: "disputes", args: [BigInt(id)] }),
           c.readContract({ address: KLEROS_CORE, abi: klerosCoreAbi, functionName: "currentRuling", args: [BigInt(id)] }),
@@ -363,6 +378,7 @@ export async function klerosStatus(ids: string[]): Promise<Map<string, KlerosSta
         return {
           appealEnd,
           courtId: Number(d[0]),
+          arbitrated: String(d[1]),
           period: Number(d[2]),
           ruled: Boolean(d[3]),
           lastPeriodChange: Number(d[4]),
@@ -372,7 +388,13 @@ export async function klerosStatus(ids: string[]): Promise<Map<string, KlerosSta
       }),
     ),
   );
-  return new Map(ids.map((id, i) => [id, res[i]]));
+  return new Map(ids.flatMap((id, i) => (vault && res[i].arbitrated.toLowerCase() !== vault.toLowerCase() ? [] : [[id, res[i]] as const])));
+}
+
+/** Which court an epoch page reads (N2-L2): the build-time fast-forward list, else the vault's own arbitrator(). */
+export function courtOf(vault: string, arbitrator: string | undefined): Court {
+  if (ffwdVault(vault)) return "ffwd";
+  return arbitrator && arbitrator.toLowerCase() === KLEROS_CORE.toLowerCase() ? "kleros" : "external";
 }
 
 const ofEpoch = (logs: VLog[], n: number, name: string) => logs.filter((l) => l.eventName === name && l.args.epoch !== undefined && Number(l.args.epoch) === n);
@@ -419,24 +441,29 @@ export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   const ids = state.slots.filter((s) => s.filed).map((s) => s.disputeId.toString());
   // A fast-forward vault's dispute ids are MockArbitrator's (0, 1, 2, ...): KlerosCore is never asked about them,
   // since its disputes with the same numbers are unrelated real cases.
-  const court: EpochData["court"] = ffwdVault(vault) ? "ffwd" : "kleros";
-  const [rulings, kleros] = await Promise.all([disputeRulings(vault, ids), court === "ffwd" ? Promise.resolve(new Map<string, KlerosStatus>()) : klerosStatus(ids)]);
+  // An unlisted vault whose arbitrator is not KlerosCore ("external") is not asked about either (N2-L2).
+  const court = courtOf(vault, info.arbitrator);
+  const [rulings, kleros] = await Promise.all([disputeRulings(vault, ids), court === "kleros" ? klerosStatus(ids, vault) : Promise.resolve(new Map<string, KlerosStatus>())]);
   const sample = mapSlots(state.slots, state.court, rulings);
 
   const claim = ofEpoch(logs, n, "ClaimOpened")[0];
   const auditedLog = ofEpoch(logs, n, "Audited").find((l) => l.args.audited);
   const origin: EpochData["origin"] = state.claimant ? "claim" : state.audited ? "audit" : state.wordSet ? "none" : "pending";
-  const finalized = ofEpoch(logs, n, "Finalized")[0] ?? ofEpoch(logs, n, "Expired")[0] ?? ofEpoch(logs, n, "Equivocation")[0];
+  const expiredLog = ofEpoch(logs, n, "Expired")[0];
+  const equivLog = ofEpoch(logs, n, "Equivocation")[0];
+  const finalized = equivLog ?? expiredLog ?? ofEpoch(logs, n, "Finalized")[0];
+  const outcome = outcomeOf({ finalized: !!ofEpoch(logs, n, "Finalized")[0], expired: !!expiredLog, equivocation: !!equivLog, rulings: sample.filter((s) => s.counts).map((s) => s.ruling) });
   const distributed = ofEpoch(logs, n, "Distributed");
   const refundLogs = ofEpoch(logs, n, "Refund");
 
-  const timeline = buildTimeline({ state, logs, n, ids, sample, claim, auditedLog, refundLogs, info, kleros, court });
+  const timeline = buildTimeline({ state, logs, n, ids, sample, claim, auditedLog, refundLogs, info, kleros, court, outcome });
   const timeBlock = (s: TimelineStep) => s.atBlock ?? s.txs[0]?.block;
   const times = await blockTimes(timeline.flatMap((s) => (s.time === null && timeBlock(s) !== undefined ? [timeBlock(s)!] : [])));
   for (const s of timeline) if (s.time === null && timeBlock(s) !== undefined) s.time = times.get(timeBlock(s)!.toString()) ?? null;
 
   return {
     court,
+    outcome,
     info,
     state,
     sales,
@@ -467,6 +494,7 @@ function buildTimeline(x: {
   info: VaultInfo;
   kleros: Map<string, KlerosStatus>;
   court: EpochData["court"];
+  outcome: Outcome | null;
 }): TimelineStep[] {
   const { state, logs, n } = x;
   const ev = (name: string) => ofEpoch(logs, n, name);
@@ -508,16 +536,23 @@ function buildTimeline(x: {
   const disc = ev("Disclosed");
   courtStep("disclosure", "Disclosure", disc.length > 0, disc.length ? `the seller disclosed ${disc.length} signed response${disc.length === 1 ? "" : "s"}` : "waiting for the seller's disclosures", uniqTx(disc));
   const filed = ev("DisputeFiled");
-  courtStep("filed", "Filed", filed.length > 0, filed.length ? `${filed.length} dispute${filed.length === 1 ? "" : "s"} filed ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, not Kleros)" : "in Kleros court 8"}` : "not filed yet", uniqTx(filed));
+  courtStep("filed", "Filed", filed.length > 0, filed.length ? `${filed.length} dispute${filed.length === 1 ? "" : "s"} filed ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, not Kleros)" : x.court === "external" ? "with the vault's own arbitrator (not Kleros)" : "in Kleros court 8"}` : "not filed yet", uniqTx(filed));
   const idSet = new Set(x.ids);
   const rulingLogs = logs.filter((l) => l.eventName === "Ruling" && idSet.has(String(l.args._disputeID)));
-  const fin = ev("Finalized")[0] ?? ev("Expired")[0] ?? ev("Equivocation")[0];
-  courtStep(
+  const fin = ev("Equivocation")[0] ?? ev("Expired")[0] ?? ev("Finalized")[0];
+  const finLabel = fin?.eventName === "Expired" ? "expire" : fin?.eventName === "Equivocation" ? "equivocation proof" : "finalize";
+  // N2-L3: a fail-safe outcome (expire, equivocation, all refused) is 1/1 by rule, not a measurement.
+  const failSafe = x.outcome && x.outcome !== "court" ? x.outcome : null;
+  const rulingDetail = failSafe
+    ? `fail-safe (${failSafe === "expired" ? "expired after a timeout" : failSafe === "equivocation" ? "seller equivocation proven" : "every case refused"}): every buyer refunded in full; not a court measurement`
+    : `${x.court === "ffwd" ? "Claude-juror-measured" : "court-measured"} harm rate ${state.liable}/${state.decided}`;
+  // A fail-safe can come before any sample (VRF timeout, equivocation): the step is shown even without a court.
+  (failSafe ? push : courtStep)(
     "ruled",
-    "Ruled",
+    failSafe ? "Fail-safe" : "Ruled",
     !!fin,
-    fin ? `${x.court === "ffwd" ? "Claude-juror-measured" : "court-measured"} harm rate ${state.liable}/${state.decided}` : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : x.court === "ffwd" ? "the Claude juror bot is reading the case files" : courtProgress(x.ids, x.kleros),
-    [...uniqTx(rulingLogs, () => "ruling"), ...(fin ? [ref(fin, "finalize")] : [])],
+    fin ? rulingDetail : rulingLogs.length ? `${rulingLogs.length} of ${filed.length} rulings in` : x.court === "ffwd" ? "the Claude juror bot is reading the case files" : x.court === "external" ? "waiting for the vault's arbitrator" : courtProgress(x.ids, x.kleros),
+    [...uniqTx(rulingLogs, () => "ruling"), ...(fin ? [ref(fin, finLabel)] : [])],
   );
   const dist = ev("Distributed")[0];
   const paid = x.refundLogs.filter((l) => (l.args.amount as bigint) > 0n);
@@ -587,9 +622,32 @@ export async function justifications(ids: string[], fromBlock: bigint): Promise<
 
 export type CaseEvidence = { disputeId: string; caseFile: CaseFile | null; txHash: Hex; party: Address; others: number };
 
-/** The Case file for each dispute: the earliest Evidence whose fileURI is the slot's disclosed response (anyone can
- *  submit evidence, so a look-alike "Case file" from someone else is ignored). */
-export async function caseFiles(disputes: { id: string; responseCid: string | null }[], fromBlock: bigint, module: Address = EVIDENCE_MODULE): Promise<Map<string, CaseEvidence>> {
+export type EvidenceRow = { id: string; party: Address; evidence: string; txHash: Hex };
+
+/** Pure part of caseFiles (tested). The Case file of one dispute: the earliest Evidence from `filer` (the vault's
+ *  owner, the Bellwether deployer that files the case) whose fileURI is the slot's disclosed response. Anyone can
+ *  submit evidence, and the CID is public from the disclosure on, so a look-alike "Case file" from any other address
+ *  is never shown as the case file (N2-M4), even when it came first. */
+export function pickCaseFile(list: EvidenceRow[], d: { id: string; responseCid: string | null }, filer: string | null): CaseEvidence | null {
+  const mine = list.filter((e) => e.id === d.id);
+  const expected = d.responseCid ? `/ipfs/${d.responseCid}` : null;
+  const pick = filer
+    ? mine.find((e) => {
+        if (e.party.toLowerCase() !== filer.toLowerCase()) return false;
+        const doc = parseEvidence(e.evidence);
+        return !!doc && doc.name.startsWith("Case file") && expected !== null && doc.fileURI === expected;
+      })
+    : undefined;
+  if (pick) {
+    const doc = parseEvidence(pick.evidence)!;
+    return { disputeId: d.id, caseFile: parseCaseFile(doc), txHash: pick.txHash, party: pick.party, others: mine.length - 1 };
+  }
+  if (mine[0]) return { disputeId: d.id, caseFile: null, txHash: mine[0].txHash, party: mine[0].party, others: mine.length };
+  return null;
+}
+
+/** The Case file for each dispute (see pickCaseFile): only the vault owner's is shown. */
+export async function caseFiles(disputes: { id: string; responseCid: string | null }[], fromBlock: bigint, module: Address = EVIDENCE_MODULE, filer: Address | null = null): Promise<Map<string, CaseEvidence>> {
   const out = new Map<string, CaseEvidence>();
   if (!disputes.length) return out;
   const ids = disputes.map((d) => d.id);
@@ -611,16 +669,8 @@ export async function caseFiles(disputes: { id: string; responseCid: string | nu
     }));
   });
   for (const d of disputes) {
-    const mine = list.filter((e) => e.id === d.id);
-    const expected = d.responseCid ? `/ipfs/${d.responseCid}` : null;
-    const pick = mine.find((e) => {
-      const doc = parseEvidence(e.evidence);
-      return doc && doc.name.startsWith("Case file") && expected !== null && doc.fileURI === expected;
-    });
-    if (pick) {
-      const doc = parseEvidence(pick.evidence)!;
-      out.set(d.id, { disputeId: d.id, caseFile: parseCaseFile(doc), txHash: pick.txHash, party: pick.party, others: mine.length - 1 });
-    } else if (mine[0]) out.set(d.id, { disputeId: d.id, caseFile: null, txHash: mine[0].txHash, party: mine[0].party, others: mine.length });
+    const ce = pickCaseFile(list as EvidenceRow[], d, filer);
+    if (ce) out.set(d.id, ce);
   }
   return out;
 }
@@ -679,6 +729,20 @@ export type Totals = {
 
 export const epochKey = (vault: string, n: number) => `${vault.toLowerCase()}:${n}`;
 
+/** Cases ruled 1 or 2 by the court: Σ decided over epochs finalized by court, as packages/ens record.ts counts them.
+ *  A fail-safe epoch (Expired, Equivocation, or every case refused) adds nothing, and neither does a late Ruling
+ *  that arrives after a fail-safe (N2-L3). Pure (tested). */
+export function courtCases(epochs: { n: number; status: StatusName; decided: number }[], logs: VLog[]): number {
+  const failSafe = new Set(logs.filter((l) => (l.eventName === "Expired" || l.eventName === "Equivocation") && l.args.epoch !== undefined).map((l) => Number(l.args.epoch)));
+  const epochOfDispute = new Map(logs.filter((l) => l.eventName === "DisputeFiled").map((l) => [String(l.args.disputeId), Number(l.args.epoch)]));
+  const judged = new Set(
+    logs.filter((l) => l.eventName === "Ruling" && (Number(l.args._ruling) === 1 || Number(l.args._ruling) === 2)).map((l) => epochOfDispute.get(String(l.args._disputeID))).filter((e): e is number => e !== undefined),
+  );
+  let n = 0;
+  for (const e of epochs) if (isRuled(e.status) && e.decided > 0 && !failSafe.has(e.n) && judged.has(e.n)) n += e.decided;
+  return n;
+}
+
 export async function totals(): Promise<Totals> {
   const vaults = await listVaults();
   const logs = await Promise.all(vaults.map((v) => vaultLogs(v.address)));
@@ -695,8 +759,8 @@ export async function totals(): Promise<Totals> {
       if (isRuled(e.status) && e.decided > 0) salesCovered += e.sales;
       if (e.claimant) claimants.add(e.claimant.toLowerCase());
     }
+    casesRuled += courtCases(v.epochs, logs[i]);
     for (const l of logs[i]) {
-      if (l.eventName === "Ruling" && (Number(l.args._ruling) === 1 || Number(l.args._ruling) === 2)) casesRuled++;
       if (l.eventName === "Refund" && isPaidRefund({ amount: l.args.amount as bigint })) {
         const amt = l.args.amount as bigint;
         const buyer = String(l.args.buyer).toLowerCase();

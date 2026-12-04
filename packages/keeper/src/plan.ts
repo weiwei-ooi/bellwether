@@ -36,6 +36,8 @@ export type Facts = {
   /** Operator override (--file-foreign): pay VRF and court fees for a Closed epoch whose sales are in no seller-store
    *  record (F2: anyone can make one sale and close an epoch of an always-audited vault). Default false. */
   fileForeign: boolean;
+  /** The vault's audit probability in bps (undefined: unknown, treated as audited). */
+  auditBps?: number;
 };
 
 export type Step =
@@ -82,10 +84,14 @@ function rawNextStep(f: Facts): Step {
       // F2: a Closed epoch none of whose sales the seller store knows (a third party's sale + permissionless close)
       // gets no deployer-paid VRF or court fees unless the operator says so.
       const foreign = !f.storeRoot && !f.fileForeign && !f.night1; // night-1 has its own follow-only guard
+      // N2-M1: on a never-audited vault, an unclaimed foreign epoch still gets its VRF word (one VRF fee, no court
+      // fee): the word releases it to the seller. Left without a word, it would expire at holdbackEnd + VRF_TIMEOUT
+      // as a fail-safe 1/1, a free full refund for whoever made the sale and a harm datapoint for the seller.
+      const releasable = f.auditBps === 0 && ep.claimant === ZERO_ADDRESS;
       if (!ep.wordSet) {
         const nb = randomnessNotBefore(ep, f.commitGrace);
         if (now < nb) return { wait: `${ep.claimant === ZERO_ADDRESS ? "claim window (holdback)" : "COMMIT_GRACE"}: randomness in ${nb - now}s` };
-        if (foreign && (ep.vrfRequestId === 0n || now >= ep.requestedAt + f.vrfRetryAfter))
+        if (foreign && !releasable && (ep.vrfRequestId === 0n || now >= ep.requestedAt + f.vrfRetryAfter))
           return { wait: "no seller-store record for any sale of this epoch: not paying for VRF (--file-foreign overrides)" };
         if (ep.vrfRequestId === 0n || now >= ep.requestedAt + f.vrfRetryAfter) return { do: "requestRandomness", why: ep.vrfRequestId === 0n ? "allowed" : "retry: request is stale" };
         if (f.simulateVrf) return { do: "fulfilVrf", why: "fork: play the coordinator" };

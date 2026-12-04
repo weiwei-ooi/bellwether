@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { encodeAbiParameters, encodeEventTopics, getAddress, pad, parseAbi, type Address, type Hex } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { allowlistFromDeployments, type Allowlist } from "../src/allowlist.js";
-import { BellwetherExactScheme, ERR_ALREADY_SETTLED, ERR_NO_SALE, ERR_NOT_EIP3009, ERR_PENDING, ERR_UNKNOWN_PAYTO, settleAbi, type SettleArgs, type VaultSettler } from "../src/scheme.js";
+import { BellwetherExactScheme, ERR_ALREADY_SETTLED, ERR_IN_FLIGHT, ERR_NO_SALE, ERR_NOT_EIP3009, ERR_PENDING, ERR_UNKNOWN_PAYTO, settleAbi, type SettleArgs, type VaultSettler } from "../src/scheme.js";
 
 const USDC = getAddress("0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d");
 const VAULT = getAddress("0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179");
@@ -133,7 +133,7 @@ describe("BellwetherExactScheme", () => {
     expect(a.vaults.size).toBeGreaterThanOrEqual(3);
   });
 
-  it("F1: N concurrent settles of one authorization broadcast exactly one tx and share its result", async () => {
+  it("F1 + N2-H1: N concurrent settles of one authorization broadcast one tx; only the first caller gets success", async () => {
     const h = harness();
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
@@ -147,7 +147,13 @@ describe("BellwetherExactScheme", () => {
     const res = await Promise.all(outs);
     expect(h.settler.send).toHaveBeenCalledTimes(1);
     expect(h.stock.verify).toHaveBeenCalledTimes(1);
-    for (const o of res) expect(o).toMatchObject({ success: true, extra: { epoch: "1", saleIndex: "7" } });
+    expect(res[0]).toMatchObject({ success: true, extra: { epoch: "1", saleIndex: "7" } });
+    // N2-H1: a shared success let a seller answer two requests (two questions) for one authorization.
+    for (const o of res.slice(1)) expect(o).toMatchObject({ success: false, errorReason: ERR_IN_FLIGHT, transaction: "" });
+    // once the first settle is over, a sequential retry is refused by the saleOf pre-check, still with no tx
+    (h.settler.saleOf as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ epoch: 1n, index: 7n });
+    expect(await h.scheme.settle(payload(VAULT), req(VAULT))).toMatchObject({ success: false, errorReason: ERR_ALREADY_SETTLED });
+    expect(h.settler.send).toHaveBeenCalledTimes(1);
   });
 
   it("F1: refuses with no tx when the authorization already produced a vault Sale", async () => {

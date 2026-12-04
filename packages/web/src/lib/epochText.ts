@@ -55,7 +55,38 @@ export const hasCourt = (p: Phase) => p === "claimed" || p === "audited" || p ==
 /** Liable/decided are final (the harm rate can be shown). */
 export const isFinal = (p: Phase) => p === "distributing" || p === "refunded" || p === "clean";
 
+/** Who rules the epoch's disputes: Kleros court 8, the fast-forward Claude juror (MockArbitrator, NOT Kleros), or
+ *  some other arbitrator contract (an unlisted vault whose arbitrator() is not KlerosCore). */
+export type Court = "kleros" | "ffwd" | "external";
+export const judgeName = (c: Court | undefined) => (c === "ffwd" ? "the Claude juror (not Kleros)" : c === "external" ? "an external arbitrator (not Kleros)" : "Kleros jurors");
+
+/** How a Ruled/Settled epoch got its liable/decided. Only "court" is a measurement; the others are the vault's
+ *  fail-safe 1/1 (full refund): expire() after a timeout, proveEquivocation(), or finalize() with every case refused. */
+export type Outcome = "court" | "expired" | "equivocation" | "all-refused";
+export const isFailSafe = (o: Outcome | null | undefined): o is Exclude<Outcome, "court"> => !!o && o !== "court";
+
+/** Outcome of a finalized epoch from its vault events (Expired / Equivocation for the epoch) and the rulings of its
+ *  disputes (as record.ts in packages/ens decides failsafe-epochs). null while not finalized. */
+export function outcomeOf(x: { finalized: boolean; expired: boolean; equivocation: boolean; rulings: (number | null | undefined)[] }): Outcome | null {
+  if (x.equivocation) return "equivocation";
+  if (x.expired) return "expired";
+  if (!x.finalized) return null;
+  return x.rulings.some((r) => r === 1 || r === 2) ? "court" : "all-refused";
+}
+
+const FAILSAFE_WHY: Record<Exclude<Outcome, "court">, string> = {
+  expired: "the vault's timeout expired the epoch",
+  equivocation: "the seller was shown to have signed two different answers for one sale",
+  "all-refused": "every case was refused",
+};
+/** The epoch headline for a fail-safe outcome: never "court-measured", never "ruled". */
+export function failSafeHeadline(o: Exclude<Outcome, "court">, settled: boolean): string {
+  return `Fail-safe, not a court measurement: ${FAILSAFE_WHY[o]}, so every buyer ${settled ? "was" : "will be"} refunded 100%.`;
+}
+
 export type TextCtx = {
+  /** Who judges (default Kleros). */
+  court?: Court;
   liable: number;
   decided: number;
   sales: number;
@@ -82,7 +113,7 @@ export function headline(p: Phase, c: TextCtx): string {
     case "no-court":
       return "No claim, not audited: the seller is paid after the holdback.";
     case "in-court":
-      return `In court: ${c.sampled} of ${c.sales} sales are before Kleros jurors.`;
+      return `In court: ${c.sampled} of ${c.sales} sales are before ${judgeName(c.court)}.`;
     case "distributing":
       return `Ruled: every buyer will be refunded ${pct} of what they paid.`;
     case "refunded":

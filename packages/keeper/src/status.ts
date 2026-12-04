@@ -114,7 +114,8 @@ async function epochStatus(k: Keeper, vr: ReturnType<typeof vaultReader>, e: big
       slot: f.slot,
       primary: f.primary,
       saleIndex: f.saleIndex,
-      mode: f.mode,
+      // N2-M5: keeper-status.json is committed; a planted label is published only once its case is ruled.
+      mode: ruling === null ? undefined : rec?.origin === "night1" ? f.mode : (k.labelOf(rec!.vault, f as unknown as { buyer: Address; nonce: Hex; mode?: string }) ?? f.mode),
       questionId: f.questionId,
       ruling,
       rulingLabel: ruling === null ? "pending" : RULING_LABEL[ruling],

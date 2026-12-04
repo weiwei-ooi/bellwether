@@ -141,3 +141,32 @@ describe("juror prompt and verdict", () => {
     expect(VERDICT_SCHEMA.properties.ruling.enum).toEqual([1, 2]);
   });
 });
+
+describe("N2-M3: the demo resumes after a failure between fileDisputes and saving its state", () => {
+  it("an InCourt epoch whose state has no filed cases is rebuilt from slotsOf + salesPage", async () => {
+    const { filedToAdd, needsFiledSync } = await import("../lib/filed.js");
+    const buyers = Array.from({ length: 6 }, (_, i) => `0x${(i + 1).toString(16).padStart(40, "0")}` as Hex);
+    const byBuyer = new Map(buyers.map((b, i) => [b.toLowerCase(), 5 - i])); // showcase order differs from sale order
+    const page = buyers.map((buyer) => ({ buyer }));
+    const slots = [4, 1, 2, 0].map((saleIndex, i) => ({ saleIndex, filed: i < 3, disputeId: BigInt(3 + i) }));
+    const TX = `0x${"ab".repeat(32)}` as Hex;
+    expect(needsFiledSync(2, slots, [])).toBe(false); // still Closed: step 7 files
+    expect(needsFiledSync(3, slots, [])).toBe(true);
+    const add = filedToAdd(slots, 3, page, byBuyer, [], () => TX);
+    expect(add).toEqual([
+      { slot: 0, primary: true, saleIndex: 4, showcaseIndex: 1, disputeId: "3", fileTx: TX },
+      { slot: 1, primary: true, saleIndex: 1, showcaseIndex: 4, disputeId: "4", fileTx: TX },
+      { slot: 2, primary: true, saleIndex: 2, showcaseIndex: 3, disputeId: "5", fileTx: TX },
+    ]);
+    expect(needsFiledSync(3, slots, add)).toBe(false);
+    expect(filedToAdd(slots, 3, page, byBuyer, add, () => TX)).toEqual([]);
+  });
+  it("demo.ts runs the recovery whenever the epoch is InCourt or later, not only inside the status === 2 branch", () => {
+    const src = readFileSync(join(FFWD_DIR, "scripts", "demo.ts"), "utf8");
+    const step7 = src.indexOf("if ((await epoch()).status === 2) {\n  say(`7. fileDisputes");
+    const resume = src.indexOf("needsFiledSync((await epoch()).status, slots, R.filed)");
+    expect(step7).toBeGreaterThan(0);
+    expect(resume).toBeGreaterThan(step7);
+    expect(src.indexOf("// ------------------------------------------------------------------ 8.")).toBeGreaterThan(resume);
+  });
+});

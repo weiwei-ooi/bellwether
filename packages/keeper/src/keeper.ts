@@ -45,6 +45,7 @@ import {
 } from "../../ops/lib/lifecycle.js";
 import { receiptTypedData } from "../../seller/src/receipt.js";
 import { verifyIpfs } from "../../showcase/src/ipfs.js";
+import { needsDisputeSync, redactUnruled, unrecordedDisputes } from "./disputes.js";
 import { nextStep, type Facts, type Step } from "./plan.js";
 import { caseFileSource, committedOf, indexCommitted, indexEpoch, loadPool, proofFor, SellerStore, type CommittedTree, type EpochIndex, type PoolItem, type StoreRecord } from "./store.js";
 import { buildStatus, type KeeperStatus } from "./status.js";
@@ -216,7 +217,14 @@ export class Keeper {
 
   /** One pass over every vault and epoch. Returns the status written. */
   async tick(): Promise<KeeperStatus> {
-    this.records = this.store.records();
+    // N2-L1: a store read error never stops the tick for every vault. records() skips malformed lines; if the read
+    // itself fails, the last good records are kept for this tick.
+    try {
+      this.records = this.store.records();
+      if (this.store.skipped.length) this.log(`  ! seller store: skipped ${this.store.skipped.length} malformed line(s): ${this.store.skipped.map((x) => x.line).join(", ")}`);
+    } catch (err) {
+      this.log(`  ! seller store read failed, using the previous ${this.records.length} record(s): ${(err as Error).message}`);
+    }
     const { pub } = clients(this.net);
     for (const cls of CLASSES) {
       if (this.o.only && !this.o.only.includes(cls)) continue;
@@ -256,6 +264,9 @@ export class Keeper {
     const rec = this.rec(cls, vault, e, night1);
     rec.lastError = undefined;
     const consts = await this.consts(vault);
+    // N2-M2: the vault's filed slots are the truth. A failure after fileDisputes/replaceRefused was mined but
+    // before the keeper recorded the disputes must not leave them unfollowed and without a Case file.
+    if (!night1 && (ep.status === 3 || ep.status === 4)) await this.recoverDisputes(vault, e, rec);
     const max = this.o.maxSteps ?? 16;
     let last = "";
     for (let i = 0; i < max; i++) {
@@ -288,7 +299,7 @@ export class Keeper {
   }
   private async readConsts(vault: Address) {
     const { read } = vaultReader(this.net, vault);
-    const [epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, k, signer, sellerName] = await Promise.all([
+    const [epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, k, signer, sellerName, auditBps] = await Promise.all([
       read<bigint>("epochDuration"),
       read<bigint>("disclosureWindow"),
       read<bigint>("COMMIT_GRACE"),
@@ -298,8 +309,9 @@ export class Keeper {
       read<number>("k"),
       read<Address>("signer"),
       read<string>("sellerName"),
+      read<number>("auditBps"),
     ]);
-    return { epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, k: Number(k), signer, sellerName };
+    return { epochDuration, disclosureWindow, commitGrace, vrfRetryAfter, courtTimeout, vrfTimeout, k: Number(k), signer, sellerName, auditBps: Number(auditBps) };
   }
 
   private async facts(cfg: ClassConfig, vault: Address, e: bigint, ep: EpochView, c: Awaited<ReturnType<Keeper["readConsts"]>>, night1: boolean, rec: EpochRec) {
@@ -341,6 +353,7 @@ export class Keeper {
       night1,
       simulateVrf: this.o.simulateVrf && this.net.isFork,
       fileForeign: !!this.o.fileForeign,
+      auditBps: c.auditBps,
     };
     if (!night1 && ep.status === 1 && idx.missing.length) this.log(`  ${cfg.name} epoch ${e}: ${idx.missing.length} vault sale(s) not in the seller store (cannot be disclosed)`);
     return { facts, idx, didx };
@@ -488,28 +501,62 @@ export class Keeper {
     this.tx(rec, `disclose slot ${slot}`, tx.transactionHash);
   }
 
-  /** Records newly filed slots (fileDisputes or replaceRefused) of a keeper epoch. */
-  private async syncDisputes(vault: Address, e: bigint, rec: EpochRec, idx: EpochIndex, fileTx: Hex) {
+  /** Records newly filed slots (fileDisputes or replaceRefused) of a keeper epoch. No planted label is written
+   *  here: the keeper state is committed, and the label of a case in court must not be (N2-M5). */
+  private async syncDisputes(vault: Address, e: bigint, rec: EpochRec, idx: EpochIndex, fileTx: Hex | ((slot: number) => Hex)) {
     const vr = vaultReader(this.net, vault);
     const [slots, [primary], sales] = await Promise.all([vr.slots(e), vr.courts(e), vr.sales(e)]);
-    slots.forEach((sl: SlotView, slot) => {
-      if (!sl.filed || rec.disputes.some((x) => x.slot === slot)) return;
-      const sale = sales[sl.saleIndex];
-      const r = idx.bySale.get(sl.saleIndex);
-      rec.disputes.push({
-        slot,
-        primary: slot < primary,
-        saleIndex: sl.saleIndex,
-        disputeId: sl.disputeId.toString(),
-        fileTx,
-        buyer: sale.buyer,
-        nonce: sale.nonce,
-        questionId: r?.questionId,
-        mode: r?.mode,
-      });
-      this.log(`  dispute ${sl.disputeId}: slot ${slot}, sale ${sl.saleIndex}, ${this.net.courtUi(sl.disputeId)}`);
-    });
+    const add = unrecordedDisputes(slots, primary, sales, rec.disputes, typeof fileTx === "function" ? fileTx : () => fileTx, (_b, _n, i) => idx.bySale.get(i)?.questionId);
+    for (const x of add) {
+      rec.disputes.push(x);
+      this.log(`  dispute ${x.disputeId}: slot ${x.slot}, sale ${x.saleIndex}, ${this.net.courtUi(x.disputeId)}`);
+    }
     this.save();
+  }
+
+  /** N2-M2: records filed slots the keeper missed, finding each one's filing tx in the vault's DisputeFiled logs. */
+  private async recoverDisputes(vault: Address, e: bigint, rec: EpochRec) {
+    const vr = vaultReader(this.net, vault);
+    if (!needsDisputeSync(await vr.slots(e), rec.disputes)) return;
+    const txs = await this.disputeFiledTxs(vault, e, rec);
+    const sales = await vr.sales(e);
+    const idx = indexEpoch(this.records, vault, e, sales);
+    this.log(`  ${rec.cls} epoch ${e}: the vault has filed slot(s) the keeper did not record; recovering them from DisputeFiled logs`);
+    await this.syncDisputes(vault, e, rec, idx, (slot) => {
+      const tx = txs.get(slot);
+      if (!tx) throw new Error(`no DisputeFiled log found for ${rec.cls} epoch ${e} slot ${slot}`);
+      return tx;
+    });
+  }
+
+  /** slot -> tx of the vault's DisputeFiled(epoch e) logs, read in chunks from the epoch's drawSample tx (or the
+   *  vault deploy block): a dispute cannot be filed before its sample is drawn. */
+  private async disputeFiledTxs(vault: Address, e: bigint, rec: EpochRec): Promise<Map<number, Hex>> {
+    const { pub } = clients(this.net);
+    const sampleTx = rec.txs.find((t) => t.step === "sample")?.tx;
+    const deployBlock = BigInt(this.d.vaults[rec.cls]?.block ?? "0");
+    let from = deployBlock;
+    if (sampleTx) {
+      try {
+        from = (await pub.getTransactionReceipt({ hash: sampleTx })).blockNumber;
+      } catch {
+        /* fall back to the deploy block */
+      }
+    }
+    const latest = await pub.getBlockNumber();
+    const out = new Map<number, Hex>();
+    for (let b = from; b <= latest; b += 100_000n) {
+      const to = b + 99_999n > latest ? latest : b + 99_999n;
+      const logs = await pub.getContractEvents({ address: vault, abi: vaultAbi, eventName: "DisputeFiled", args: { epoch: e }, fromBlock: b, toBlock: to });
+      for (const l of logs as unknown as { args: { slot: bigint }; transactionHash: Hex }[]) out.set(Number(l.args.slot), l.transactionHash);
+    }
+    return out;
+  }
+
+  /** The planted label of a keeper dispute, from the seller store (gitignored), never from committed state. */
+  labelOf(vault: Address, d: { buyer: Address; nonce: Hex; mode?: string }): string | undefined {
+    const r = this.records.find((x) => x.vault.toLowerCase() === vault.toLowerCase() && x.from.toLowerCase() === d.buyer.toLowerCase() && x.nonce.toLowerCase() === d.nonce.toLowerCase());
+    return r?.mode ?? d.mode;
   }
 
   /** The one "Case file" evidence item per keeper-filed dispute, from the seller store (idempotent). */
@@ -574,7 +621,7 @@ export class Keeper {
     const n1 = night1 ? this.night1State(cls, rec) : null;
     const list: { disputeId: string; cheat: boolean; set: (r: number) => void }[] = n1
       ? n1.s.filed.map((f) => ({ disputeId: f.disputeId, cheat: f.cheat, set: (r) => (f.ruling = r) }))
-      : rec.disputes.map((x) => ({ disputeId: x.disputeId, cheat: x.mode !== "honest", set: (r) => (x.ruling = r) }));
+      : rec.disputes.map((x) => ({ disputeId: x.disputeId, cheat: this.labelOf(vault, x) !== "honest", set: (r) => (x.ruling = r) }));
     for (const x of list) {
       const refuseNow = this.o.refuse.has(x.disputeId) && !rec.refused.includes(x.disputeId);
       const simulate = this.o.simulateRulings ? { ruling: refuseNow ? 0n : x.cheat ? 1n : 2n } : undefined;
@@ -588,6 +635,7 @@ export class Keeper {
       if (r.action?.note) this.log(`  #${x.disputeId}: ${r.action.name} ${r.action.note}`);
     }
     if (n1) n1.persist(n1.s);
+    if (!night1 && redactUnruled(rec.disputes)) this.log(`  removed planted labels of unruled disputes from the keeper state (N2-M5)`);
     this.save();
     // W2-R4: spares not disclosed before filing can still be disclosed while InCourt (best effort, per slot).
     if (!night1 && idx.root !== null) {

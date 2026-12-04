@@ -4,6 +4,18 @@
 export const vaultAbi = [
   {
     "type": "function",
+    "name": "owner",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "agreementCid",
     "inputs": [],
     "outputs": [

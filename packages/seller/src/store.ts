@@ -1,7 +1,7 @@
 // The seller store: data/seller-<network>.jsonl, one line per SERVED (paid and settled) response, plus the exact
 // response bytes in data/responses-<network>/<responseHash>.json. The keeper commits the epoch root from it
 // (leaf = (from, nonce, responseHash)) and discloses sampled slots (it pins the bytes at disclosure time).
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { keccak256, type Address, type Hex } from "viem";
@@ -54,15 +54,49 @@ export class SellerStore {
 
   append(r: StoreRecord) {
     mkdirSync(dirname(this.file), { recursive: true });
-    appendFileSync(this.file, JSON.stringify(r) + "\n");
+    // N2-L1: if an earlier append was cut short (ENOSPC, crash), start this record on a fresh line so only the
+    // partial line is lost, not this one too.
+    let lead = "";
+    try {
+      const size = statSync(this.file).size;
+      if (size > 0) {
+        const fd = openSync(this.file, "r");
+        try {
+          const b = Buffer.alloc(1);
+          readSync(fd, b, 0, 1, size - 1);
+          if (b[0] !== 0x0a) lead = "\n";
+        } finally {
+          closeSync(fd);
+        }
+      }
+    } catch {
+      /* no file yet */
+    }
+    appendFileSync(this.file, lead + JSON.stringify(r) + "\n");
   }
 
+  /** Lines that did not parse in the last records() call (N2-L1), with their 1-based line numbers. */
+  skipped: { line: number; text: string }[] = [];
+
+  /** Every parseable record. A malformed line (a partial write) is skipped and reported in `skipped`, never thrown:
+   *  one bad line must not stop the keeper for every vault (N2-L1). */
   records(): StoreRecord[] {
+    this.skipped = [];
     if (!existsSync(this.file)) return [];
-    return readFileSync(this.file, "utf8")
+    const out: StoreRecord[] = [];
+    readFileSync(this.file, "utf8")
       .split("\n")
-      .filter((l) => l.trim())
-      .map((l) => JSON.parse(l) as StoreRecord);
+      .forEach((l, i) => {
+        if (!l.trim()) return;
+        try {
+          const r = JSON.parse(l) as StoreRecord;
+          if (r && typeof r === "object" && typeof r.from === "string" && typeof r.nonce === "string" && typeof r.vault === "string") out.push(r);
+          else this.skipped.push({ line: i + 1, text: l.slice(0, 200) });
+        } catch {
+          this.skipped.push({ line: i + 1, text: l.slice(0, 200) });
+        }
+      });
+    return out;
   }
 
   /** The exact bytes of a record's response, hash-checked. */

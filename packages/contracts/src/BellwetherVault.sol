@@ -254,6 +254,9 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     event OwedClaimed(address indexed buyer, uint256 amount);
     event Equivocation(uint256 indexed epoch, address indexed buyer, bytes32 nonce, bytes32 h1, bytes32 h2);
     event Expired(uint256 indexed epoch);
+    /// @notice N2-M1: expire() of an epoch nobody claimed, whose VRF word never came (no sample, no court). Buyers
+    ///         are refunded in full as with Expired, but no court or claim measured anything: not a harm outcome.
+    event Lapsed(uint256 indexed epoch);
 
     // =============================================================================================
     // Errors
@@ -644,15 +647,19 @@ contract BellwetherVault is IArbitrableV2, Ownable2Step, ReentrancyGuardTransien
     ///         buyers) if (a) its drawn sample is not finalized by sampledAt + COURT_TIMEOUT, or (b) it is still
     ///         Closed without a VRF word at holdbackEnd + VRF_TIMEOUT (counted from holdbackEnd, the earliest
     ///         time an unclaimed epoch may request, so a late claim cannot make it expirable at once).
+    ///         N2-M1: case (b) with no claim emits Lapsed instead of Expired. Nobody asked for a court and no
+    ///         sample exists, so the refund is not a harm outcome (anyone can settle one sale straight into the
+    ///         vault and let it lapse); a claimed epoch or a court timeout still emits Expired.
     ///         Disputes already filed may still receive rule(); it is stored only and changes nothing.
     function expire(uint256 epochId) external {
         Epoch storage ep = _epochs[epochId];
         if (ep.status != Status.Closed && ep.status != Status.InCourt) revert WrongStatus();
-        if (
-            !(ep.sampledAt != 0 && block.timestamp >= uint256(ep.sampledAt) + COURT_TIMEOUT)
-                && !(!ep.wordSet && block.timestamp >= uint256(ep.holdbackEnd) + VRF_TIMEOUT)
-        ) revert TooEarly();
-        emit Expired(epochId);
+        bool courtTimedOut = ep.sampledAt != 0 && block.timestamp >= uint256(ep.sampledAt) + COURT_TIMEOUT;
+        bool vrfTimedOut = !ep.wordSet && block.timestamp >= uint256(ep.holdbackEnd) + VRF_TIMEOUT;
+        if (!courtTimedOut && !vrfTimedOut) revert TooEarly();
+        // N2-M1: nobody claimed and no word came: refund in full, but say so apart from a court that timed out.
+        if (!courtTimedOut && ep.claimant == address(0)) emit Lapsed(epochId);
+        else emit Expired(epochId);
         _failSafe(epochId, ep);
     }
 

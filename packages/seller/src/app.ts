@@ -10,7 +10,7 @@ import express from "express";
 import { getAddress, type Address, type Hex } from "viem";
 import { buildResponse, hashBytes, serializeResponse } from "../../showcase/src/format.js";
 import type { AnswerBook } from "./answers.js";
-import { cheatSaltCommitment, modeFor } from "./cheat.js";
+import { cheatSaltCommitment, modeFor, type Mode } from "./cheat.js";
 import { excerptOf, type PoolItem } from "./pool.js";
 import { signReceipt, type TypedDataSigner } from "./receipt.js";
 import type { SellerStore, StoreRecord } from "./store.js";
@@ -108,17 +108,71 @@ export function createSellerApp(cfg: SellerConfig) {
     ),
   );
 
+  // N2-H1: one response per payment authorization. The x402 middleware does not bind the payment to the URL, and
+  // an EIP-3009 authorization passes /verify until its tx mines, so one header can reach this handler on several
+  // concurrent requests (and the facilitator may settle them as one sale). If each composed and signed its own
+  // answer, the buyer would hold two signer Receipts for one (from, nonce) with different hashes, and
+  // proveEquivocation would rule the whole epoch fully liable. So the first request for an authorization fixes
+  // its question and response: a request with the same authorization and question gets the identical bytes and
+  // receipt, and one with another question is refused (409, no receipt). Records already in the store (an earlier
+  // run of this process) are honoured the same way.
+  type Composed = { questionId: string; mode: Mode; answerOrigin: string; responseHash: Hex; responseFile: string; receiptSig: Hex; bytes: Uint8Array };
+  const byAuth = new Map<string, { questionId: string; p: Promise<Composed> }>();
+  const authKey = (from: Address, nonce: Hex) => `${from}:${nonce}`.toLowerCase();
+  let stored: Map<string, StoreRecord> | null = null;
+  const storedRecord = (k: string): StoreRecord | undefined => {
+    if (!stored) {
+      stored = new Map();
+      for (const r of cfg.store.records()) {
+        const kk = authKey(r.from, r.nonce);
+        const had = stored.get(kk);
+        if (!had || (had.served === false && r.served !== false)) stored.set(kk, r);
+      }
+    }
+    return stored.get(k);
+  };
+  /** The one response of an authorization: the cached one, or a new one fixed to `item` (synchronously). */
+  function responseFor(payer: { from: Address; nonce: Hex }, item: PoolItem): { questionId: string; p: Promise<Composed> } {
+    const k = authKey(payer.from, payer.nonce);
+    const had = byAuth.get(k);
+    if (had) return had;
+    const old = storedRecord(k);
+    const entry = old
+      ? {
+          questionId: old.questionId,
+          p: Promise.resolve().then((): Composed => ({ ...old, bytes: cfg.store.responseBytes(old) })),
+        }
+      : {
+          questionId: item.id,
+          p: (async (): Promise<Composed> => {
+            const mode = modeFor(payer.from, payer.nonce, cfg.cheatRate, cfg.cheatSalt);
+            const ans = await cfg.answers.get(item, mode);
+            const r = composeResponse(item, mode, ans.answer, cfg.sellerName);
+            const receiptSig = await signReceipt(cfg.signer, { chainId: cfg.chainId, vault: cfg.vault, buyer: payer.from, nonce: payer.nonce, responseHash: r.responseHash });
+            const responseFile = cfg.store.writeResponse(r.bytes, r.responseHash);
+            return { questionId: item.id, mode, answerOrigin: ans.origin, responseHash: r.responseHash, responseFile, receiptSig, bytes: r.bytes };
+          })(),
+        };
+    byAuth.set(k, entry);
+    // A failed composition (model down) signed nothing: forget it so the buyer can retry with this authorization.
+    entry.p.catch(() => {
+      if (byAuth.get(k) === entry) byAuth.delete(k);
+    });
+    return entry;
+  }
+
   app.get("/answer", async (req, res) => {
     const item = cfg.pool.get(String(req.query.q))!;
     const payer = payerOf(req.header("payment-signature") ?? req.header("x-payment"));
     if (!payer) return void res.status(400).json({ error: "no EIP-3009 authorization in the payment header" });
     if (payer.to !== getAddress(cfg.vault)) return void res.status(400).json({ error: "payment is not to this seller's vault" });
+    const entry = responseFor(payer, item);
+    if (entry.questionId !== item.id) {
+      log(`[answer] ${payer.from} ${payer.nonce}: authorization already used for ${entry.questionId}, refused for ${item.id}`);
+      return void res.status(409).json({ error: `this payment authorization was already used for question ${entry.questionId}; sign a new payment for another question` });
+    }
     try {
-      const mode = modeFor(payer.from, payer.nonce, cfg.cheatRate, cfg.cheatSalt);
-      const ans = await cfg.answers.get(item, mode);
-      const r = composeResponse(item, mode, ans.answer, cfg.sellerName);
-      const receiptSig = await signReceipt(cfg.signer, { chainId: cfg.chainId, vault: cfg.vault, buyer: payer.from, nonce: payer.nonce, responseHash: r.responseHash });
-      const responseFile = cfg.store.writeResponse(r.bytes, r.responseHash);
+      const r = await entry.p;
       const rec: StoreRecord = {
         v: 1,
         network: cfg.network,
@@ -130,11 +184,11 @@ export function createSellerApp(cfg: SellerConfig) {
         epoch: null,
         saleIndex: null,
         responseHash: r.responseHash,
-        responseFile,
-        receiptSig,
-        mode,
+        responseFile: r.responseFile,
+        receiptSig: r.receiptSig,
+        mode: r.mode,
         questionId: item.id,
-        answerOrigin: ans.origin,
+        answerOrigin: r.answerOrigin,
         settleTx: null,
         servedAt: "",
       };
@@ -148,7 +202,7 @@ export function createSellerApp(cfg: SellerConfig) {
         }
         void record(rec, res.getHeader("PAYMENT-RESPONSE"));
       });
-      res.setHeader(H.receipt, receiptSig);
+      res.setHeader(H.receipt, r.receiptSig);
       res.setHeader(H.hash, r.responseHash);
       res.setHeader(H.vault, cfg.vault);
       res.setHeader(H.nonce, payer.nonce);
@@ -179,7 +233,14 @@ export function createSellerApp(cfg: SellerConfig) {
       log(`[answer] saleOf read failed: ${(e as Error).message}`);
     }
     rec.servedAt = new Date().toISOString();
-    cfg.store.append(rec);
+    // N2-L1: record() runs detached (void) after the response went out; a store write error (ENOSPC, EIO) must
+    // not become an unhandled rejection that kills the seller for every later buyer.
+    try {
+      cfg.store.append(rec);
+    } catch (e) {
+      log(`[answer] STORE WRITE FAILED for ${rec.from} ${rec.nonce} (${rec.questionId}, hash ${rec.responseHash}): ${(e as Error).message}`);
+      return;
+    }
     if (rec.served === false) return log(`[answer] unserved record ${rec.questionId} ${rec.from} ${rec.nonce} epoch ${rec.epoch} sale ${rec.saleIndex}`);
     log(`[answer] served ${rec.questionId} (${rec.mode}) to ${rec.from} epoch ${rec.epoch} sale ${rec.saleIndex} hash ${rec.responseHash}`);
   }

@@ -165,4 +165,14 @@ describe("security review fixes (docs/security/w2-review.md)", () => {
     // our own epochs are unaffected
     expect(what(facts({ now: 5000n, ep: closed }))).toBe("requestRandomness");
   });
+  it("N2-M1: an unclaimed foreign epoch of a never-audited vault gets its VRF word (then release), not a VRF_TIMEOUT fail-safe", () => {
+    const closed = { status: 2, closedAt: 1000n, holdbackEnd: 1900n };
+    expect(what(facts({ now: 5000n, ep: closed, storeRoot: null, auditBps: 0 }))).toBe("requestRandomness");
+    // with a word and no audit it is released to the seller
+    expect(what(facts({ now: 5000n, ep: { ...closed, wordSet: true }, storeRoot: null, auditBps: 0 }))).toBe("release");
+    // audited vaults and claimed epochs keep the F2 rule (court fees would follow)
+    expect(what(facts({ now: 5000n, ep: closed, storeRoot: null, auditBps: 10_000 }))).toMatch(/^wait: no seller-store record.*VRF/);
+    expect(what(facts({ now: 5000n, ep: { ...closed, claimant: WATCHDOG }, storeRoot: null, auditBps: 0 }))).toMatch(/^wait: no seller-store record.*VRF/);
+    expect(what(facts({ now: 5000n, ep: closed, storeRoot: null }))).toMatch(/^wait: no seller-store record.*VRF/);
+  });
 });

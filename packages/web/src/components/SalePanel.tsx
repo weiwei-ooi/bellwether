@@ -28,6 +28,8 @@ type Props = {
   label: Label | undefined;
   /** Set on the fast-forward demo vault only. */
   ffwd?: { mockArbitrator: string; ruling: FfwdRuling | null } | null;
+  /** An unlisted vault whose arbitrator is not KlerosCore: no Kleros case link (N2-L2). */
+  external?: boolean;
   onClose: () => void;
   onRetry: () => void;
 };
@@ -98,7 +100,7 @@ export function SalePanel(p: Props) {
               Sale {s.saleIndex + 1} of {p.totalSales} · {pos}
             </p>
             <h2 id="panel-title" className="mt-1 font-serif text-xl">
-              {s.disputeId ? ff ? `Mock dispute #${s.disputeId}` : <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
+              {s.disputeId ? ff ? `Mock dispute #${s.disputeId}` : p.external ? `Dispute #${s.disputeId} (external arbitrator, not Kleros)` : <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
             </h2>
             {ff && <p className="mt-1 text-xs text-muted">Fast-forward (not Kleros): MockArbitrator, ruled by a Claude juror bot</p>}
           </div>

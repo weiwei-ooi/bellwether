@@ -20,6 +20,7 @@ export const ERR_NO_SALE = "bellwether_sale_event_missing";
  *  resource server retries once with the identical payload, and that retry reconciles against the same hash. */
 export const ERR_PENDING = "settlement_pending";
 export const ERR_ALREADY_SETTLED = "bellwether_already_settled";
+export const ERR_IN_FLIGHT = "bellwether_settle_in_flight";
 
 export const settleAbi = parseAbi([
   "function settleX402(address from, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, bytes signature)",
@@ -96,7 +97,10 @@ export class BellwetherExactScheme implements SchemeNetworkFacilitator {
     return this.stock.verify(p, r, ctx);
   }
 
-  /** One settlement per (vault, from, nonce) at a time: concurrent identical payloads share it (F1). */
+  /** One settlement per (vault, from, nonce) at a time (F1). Only its first caller gets its result: a concurrent
+   *  duplicate is refused with ERR_IN_FLIGHT and no tx (N2-H1), so one authorization never yields two successful
+   *  settles, which the seller would answer with two responses. Sequential retries (x402 settleWithPendingRetry)
+   *  still reconcile through `pending`. */
   private readonly inflight = new Map<string, Promise<SettleResponse>>();
   /** Broadcast but unconfirmed settlements: a retry re-waits on this hash and never broadcasts again (W2-R2). */
   private readonly pending = new Map<string, { hash: Hex; validBefore: bigint }>();
@@ -107,10 +111,7 @@ export class BellwetherExactScheme implements SchemeNetworkFacilitator {
     const e = eip3009Of(p)!;
     const key = `${getAddress(r.payTo)}:${getAddress(e.authorization.from)}:${e.authorization.nonce}`.toLowerCase();
     const running = this.inflight.get(key);
-    if (running) {
-      this.log(`[settle] ${key} already in flight: sharing its result, no second tx`);
-      return running;
-    }
+    if (running) return this.fail(r, ERR_IN_FLIGHT, `${key} is already being settled by another request: no second tx, no second success`, getAddress(e.authorization.from));
     const pr = this.settleOnce(key, e, p, r, ctx).finally(() => this.inflight.delete(key));
     this.inflight.set(key, pr);
     return pr;

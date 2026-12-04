@@ -4,13 +4,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
-import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type EpochData, type Justification } from "@/lib/chain";
+import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type CaseEvidence, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { labelsFor } from "@/lib/groundTruth";
 import { ffwdLabels, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor } from "@/lib/stats";
-import { badgeOf, epochPhase, headline as headlineOf, isFinal } from "@/lib/epochText";
+import { badgeOf, epochPhase, failSafeHeadline, headline as headlineOf, isFailSafe, isFinal } from "@/lib/epochText";
 import { FFWD_LABEL, SITE, arbiscanAddress, arbiscanEvents, epochHref, ffwdVault, knownVault, sellerHref, type FfwdVault } from "@/lib/config";
 import { DotGrid } from "./DotGrid";
 import { HarmGauge } from "./Gauge";
@@ -73,18 +73,27 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const known = knownVault(vault);
   // The fast-forward demo vault (NOT Kleros): MockArbitrator, ruled by a Claude juror bot.
   const ff: FfwdVault | null = d.court === "ffwd" ? (ffwdVault(vault) ?? null) : null;
-  const judge = ff ? "the Claude juror" : "Kleros";
+  // N2-L2: an unlisted vault whose arbitrator() is not KlerosCore: nothing is read from Kleros, no Kleros links.
+  const external = d.court === "external";
+  const kl = d.court === "kleros";
+  // N2-L3: expire(), proveEquivocation() or an all-refused finalize set 1/1 by rule; that is not a measurement.
+  const failSafe = isFailSafe(d.outcome) ? d.outcome : null;
   const [sel, setSel] = useState<number | null>(null);
   const filed = useMemo(() => sample.filter((s) => s.disputeId), [sample]);
   const ids = filed.map((s) => s.disputeId!) as string[];
   // Kleros juror votes come from DisputeKitClassic; a mock dispute has none (its reasoning is the Claude juror's).
-  const votes = useAsync(() => (ff ? Promise.resolve(new Map<string, Justification[]>()) : justifications(ids, d.fromBlock)), [ids.join(","), ff ? "ffwd" : "kleros"], "vote:");
-  const evid = useAsync(() => caseFiles(filed.map((s) => ({ id: s.disputeId!, responseCid: s.responseCid })), d.fromBlock, ff?.evidenceModule), [ids.join(","), ff?.evidenceModule ?? ""], "evid:");
+  const votes = useAsync(() => (!kl ? Promise.resolve(new Map<string, Justification[]>()) : justifications(ids, d.fromBlock)), [ids.join(","), d.court], "vote:");
+  // N2-M4: only the vault owner's (the Bellwether deployer's) Case file is shown; anyone can submit look-alikes.
+  const evid = useAsync(
+    () => (external ? Promise.resolve(new Map<string, CaseEvidence>()) : caseFiles(filed.map((s) => ({ id: s.disputeId!, responseCid: s.responseCid })), d.fromBlock, ff?.evidenceModule, info.owner)),
+    [ids.join(","), ff?.evidenceModule ?? "", d.court, info.owner],
+    "evid:",
+  );
   const gt = useAsync(() => (ff ? Promise.resolve(ffwdLabels(isRuled(state.status), sample)) : labelsFor(vault, state.n, state.status, sample)), [vault, state.n, state.status, ids.join(",")]);
   const labels = gt.data ?? new Map();
 
   const phase = epochPhase(state, d.origin);
-  const final = isFinal(phase) && state.decided > 0;
+  const final = isFinal(phase) && state.decided > 0 && !failSafe;
   const h = final ? harmRate(state.liable, state.decided) : null;
   const counting = sample.filter((s) => s.counts);
   const ruledSoFar = counting.filter((s) => s.state === "liable" || s.state === "as-promised").length;
@@ -108,18 +117,23 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const badge = badgeOf(phase);
   const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
 
-  const headline = headlineOf(phase, { liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales });
-  const punch: React.ReactNode =
-    phase === "refunded"
+  const headline = failSafe
+    ? failSafeHeadline(failSafe, state.status === "Settled")
+    : headlineOf(phase, { court: d.court, liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales });
+  const punch: React.ReactNode = failSafe
+    ? phase === "distributing"
+      ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
+      : null
+    : phase === "refunded"
       ? d.origin === "audit"
         ? ff
           ? `${refundWallets.size} buyers never complained; every fast-forward epoch is audited, so the Claude juror judged ${state.decided}.`
           : `${refundWallets.size} buyers never complained; a random audit sent it to court.`
-        : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : "Kleros"} judged ${state.decided}.`
+        : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : external ? "The external arbitrator" : "Kleros"} judged ${state.decided}.`
       : phase === "distributing"
         ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
         : phase === "in-court" && ruledSoFar + votedIn > 0
-          ? `${ff ? "The Claude juror" : "Kleros"} has ruled on ${ruledSoFar} of ${counting.length}${votedIn ? `; jurors have voted on ${votedIn} more` : ""}${appealEnd ? `; the appeal window closes ${fmtTime(appealEnd)}` : ""}.`
+          ? `${ff ? "The Claude juror" : external ? "The external arbitrator" : "Kleros"} has ruled on ${ruledSoFar} of ${counting.length}${votedIn ? `; jurors have voted on ${votedIn} more` : ""}${appealEnd ? `; the appeal window closes ${fmtTime(appealEnd)}` : ""}.`
           : null;
   const punchTone = phase === "refunded" || phase === "distributing" ? "text-refund-ink" : "text-ink";
 
@@ -161,7 +175,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           </div>
           {counting.length > 0 && (
             <div>
-              <dt className="text-xs text-muted">Judged by {ff ? "the Claude juror (not Kleros)" : "Kleros"}</dt>
+              <dt className="text-xs text-muted">Judged by {ff ? "the Claude juror (not Kleros)" : external ? "an external arbitrator (not Kleros)" : "Kleros"}</dt>
               <dd>
                 {counting.length} of {state.sales}
               </dd>
@@ -241,9 +255,23 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <aside className="space-y-6">
           <section aria-labelledby="hr-h" className="rounded-lg border border-line bg-surface p-4">
             <h2 id="hr-h" className="text-sm font-semibold">
-              {ff ? "Harm rate measured by the Claude juror (not Kleros)" : "Court-measured harm rate"}
+              {failSafe ? "Harm rate" : ff ? "Harm rate measured by the Claude juror (not Kleros)" : external ? "Harm rate (external arbitrator, not Kleros)" : "Court-measured harm rate"}
             </h2>
-            {h ? (
+            {failSafe ? (
+              <>
+                <p className="tnum mt-1 font-serif text-6xl leading-none">
+                  {d.finalizeTx ? <TxLink hash={d.finalizeTx.hash} className="!font-serif">Fail-safe</TxLink> : "Fail-safe"}
+                </p>
+                <p className="mt-2 text-sm">= 100% back to every buyer</p>
+                <p className="mt-1 text-sm text-muted">
+                  {failSafe === "expired"
+                    ? "The vault expired this epoch after a timeout, so it counts as 1 of 1 by rule. No court measured it."
+                    : failSafe === "equivocation"
+                      ? "Someone proved the seller signed two different answers for one sale, so the vault rules the epoch 1 of 1. No court measured it."
+                      : "Every case was refused, so the vault rules the epoch 1 of 1. No court measured it."}
+                </p>
+              </>
+            ) : h ? (
               <>
                 <p className="tnum mt-1 font-serif text-6xl leading-none">
                   {d.finalizeTx ? <TxLink hash={d.finalizeTx.hash} className="!font-serif">{h.rateText}</TxLink> : h.rateText}
@@ -395,7 +423,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                 <li key={s.slot} className="tnum flex items-start justify-between gap-3 px-3 py-3 text-sm">
                   <div className="min-w-0 space-y-1">
                     <p>
-                      {s.disputeId ? ff ? <span>Mock dispute #{s.disputeId}</span> : <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
+                      {s.disputeId ? ff ? <span>Mock dispute #{s.disputeId}</span> : external ? <span>Dispute #{s.disputeId}</span> : <CaseLink id={s.disputeId}>Case #{s.disputeId}</CaseLink> : <span className="text-muted">No case</span>}
                       <span className="text-muted">
                         {" "}
                         · sale {s.saleIndex + 1} of {state.sales}
@@ -422,7 +450,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">Slot</th>
                   <th scope="col" className="px-3 py-2 font-medium">Sale</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{ff ? "Mock dispute (not Kleros)" : "Kleros case"}</th>
+                  <th scope="col" className="px-3 py-2 font-medium">{ff ? "Mock dispute (not Kleros)" : external ? "Dispute (external arbitrator)" : "Kleros case"}</th>
                   <th scope="col" className="px-3 py-2 font-medium">Ruling</th>
                   {labels.size > 0 && <th scope="col" className="px-3 py-2 font-medium">Planted label</th>}
                   <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Details</span></th>
@@ -438,7 +466,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       <td className="whitespace-nowrap px-3 py-2">
                         {s.saleIndex + 1} of {state.sales}
                       </td>
-                      <td className="px-3 py-2">{s.disputeId ? ff ? `#${s.disputeId}` : <CaseLink id={s.disputeId}>#{s.disputeId}</CaseLink> : <span className="text-muted">—</span>}</td>
+                      <td className="px-3 py-2">{s.disputeId ? ff || external ? `#${s.disputeId}` : <CaseLink id={s.disputeId}>#{s.disputeId}</CaseLink> : <span className="text-muted">—</span>}</td>
                       <td className="px-3 py-2">
                         <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                       </td>
@@ -497,6 +525,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           votes={{ status: votes.status, data: selSlot.disputeId ? votes.data?.get(selSlot.disputeId) : [] }}
           label={selSlot.disputeId ? labels.get(selSlot.disputeId) : undefined}
           ffwd={ff ? { mockArbitrator: ff.mockArbitrator, ruling: ffwdRulingFor(vault, state.n, selSlot) } : null}
+          external={external}
           onClose={() => setSel(null)}
           onRetry={() => {
             votes.retry();

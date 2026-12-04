@@ -177,3 +177,31 @@ describe("computeRecord on synthetic ruled epochs", () => {
     expect(t["eth.bellwether.last-case"]).toBe("");
   });
 });
+
+describe("N2-M1: an unclaimed epoch that lapsed at VRF_TIMEOUT is not a harm outcome", () => {
+  const ZERO = "0x0000000000000000000000000000000000000000" as const;
+  it("a direct sale left to expire with no claim and no sample adds nothing to the rate", () => {
+    const s = syntheticA2();
+    const base = computeRecord([syntheticA(), syntheticA2()]);
+    // epoch 2: one direct sale, closed by anyone, expired at holdbackEnd + VRF_TIMEOUT, refunded 100%
+    s.epochs[2] = { id: 2, status: 5, liable: 1, decided: 1, sales: 1, revenue: "20000", paidOut: "20000", claimant: ZERO, sampledAt: "0" };
+    s.epochs.push({ id: 3, status: 1, liable: 0, decided: 0, sales: 0, revenue: "0", paidOut: "0" });
+    s.refunds.push({ epoch: 2, index: 0, buyer: "0x00000000000000000000000000000000000000ee", amount: "20000", pushed: true, tx: `0x${"c1".repeat(32)}`, block: "334901000", logIndex: 0 });
+    s.outcomes.push({ event: "Expired", epoch: 2, tx: `0x${"c0".repeat(32)}`, block: "334900990", logIndex: 0 }, { event: "Finalized", epoch: 2, tx: `0x${"c0".repeat(32)}`, block: "334900990", logIndex: 1 });
+    const r = computeRecord([syntheticA(), s]);
+    expect([r.liable, r.decided, r.failsafeEpochs, r.epochsRuled, r.casesRuled]).toEqual([base.liable, base.decided, base.failsafeEpochs, base.epochsRuled, base.casesRuled]);
+    expect(r.lapsedEpochs).toBe(1);
+    expect(r.harmRate).toBe(base.harmRate);
+    // the refund itself is still counted
+    expect(r.refundedMicroUSDC).toBe(base.refundedMicroUSDC + 20000n);
+  });
+  it("a claimed epoch that expires, and an equivocation, still count as fail-safes", () => {
+    const claimed = syntheticA2();
+    claimed.epochs[1] = { ...claimed.epochs[1], claimant: "0x00000000000000000000000000000000000000cc", sampledAt: "0" };
+    expect(computeRecord([claimed]).failsafeEpochs).toBe(1);
+    const eq = syntheticA2();
+    eq.epochs[1] = { ...eq.epochs[1], claimant: ZERO, sampledAt: "0" };
+    eq.outcomes = eq.outcomes.map((o) => (o.event === "Expired" ? { ...o, event: "Equivocation" as const } : o));
+    expect(computeRecord([eq]).failsafeEpochs).toBe(1);
+  });
+});

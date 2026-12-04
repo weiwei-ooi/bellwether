@@ -32,11 +32,23 @@ export type VaultSnapshot = {
   /** Deploy tx and block, the fallback source when nothing was filed or finalized yet. */
   deployTx?: Hex;
   deployBlock?: string;
-  epochs: { id: number; status: number; liable: number; decided: number; sales: number; revenue: string; paidOut: string }[];
+  epochs: {
+    id: number;
+    status: number;
+    liable: number;
+    decided: number;
+    sales: number;
+    revenue: string;
+    paidOut: string;
+    /** N2-M1: epochView claimant and sampledAt (absent in older snapshots: then the epoch is never "lapsed"). */
+    claimant?: Address;
+    sampledAt?: string;
+  }[];
   disputes: ({ disputeId: string; epoch: number; slot: number; ruled: boolean; ruling: number } & LogRef)[];
   refunds: ({ epoch: number; index: number; buyer: Address; amount: string; pushed: boolean } & LogRef)[];
-  /** Finalized / Distributed / Expired / Equivocation logs: the txs that change the record. */
-  outcomes: ({ event: "Finalized" | "Distributed" | "Expired" | "Equivocation"; epoch: number } & LogRef)[];
+  /** Finalized / Distributed / Expired / Equivocation / Lapsed logs: the txs that change the record. Lapsed is the
+   *  v1 vault's own event for the same case as a lapsed epoch below. */
+  outcomes: ({ event: "Finalized" | "Distributed" | "Expired" | "Equivocation" | "Lapsed"; epoch: number } & LogRef)[];
 };
 
 type Log = { transactionHash: Hex | null; blockNumber: bigint | null; logIndex: number | null; eventName?: string; args?: any };
@@ -76,6 +88,8 @@ export async function readVault(
       sales: Number(sales),
       revenue: ep.revenue.toString(),
       paidOut: ep.paidOut.toString(),
+      claimant: getAddress(ep.claimant),
+      sampledAt: ep.sampledAt.toString(),
     });
   }
 
@@ -97,7 +111,7 @@ export async function readVault(
       });
     } else if (l.eventName === "Refund") {
       refunds.push({ epoch: Number(a.epoch), index: Number(a.index), buyer: a.buyer, amount: a.amount.toString(), pushed: a.pushed, ...ref(l) });
-    } else if (l.eventName === "Finalized" || l.eventName === "Distributed" || l.eventName === "Expired" || l.eventName === "Equivocation") {
+    } else if (l.eventName === "Finalized" || l.eventName === "Distributed" || l.eventName === "Expired" || l.eventName === "Equivocation" || l.eventName === "Lapsed") {
       outcomes.push({ event: l.eventName, epoch: Number(a.epoch), ...ref(l) });
     }
   }
@@ -164,6 +178,9 @@ export type SellerRecord = {
   failsafeEpochs: number;
   /** Sales in ruled epochs. */
   salesCovered: number;
+  /** N2-M1: epochs refunded in full by expire() at VRF_TIMEOUT with no claim and no sample (nobody asked for a
+   *  court, the word never came). Not a harm outcome: left out of the rate, the cases and failsafe-epochs. */
+  lapsedEpochs: number;
   /** Σ Refund.amount (pushed or credited to owed), USDC base units. */
   refundedMicroUSDC: bigint;
   refundedUsdc: string;
@@ -193,15 +210,28 @@ export function computeRecord(snaps: VaultSnapshot[]): SellerRecord {
     epochsRuled = 0,
     salesCovered = 0,
     casesRuled = 0,
-    failsafeEpochs = 0;
+    failsafeEpochs = 0,
+    lapsedEpochs = 0;
   let refunded = 0n,
     paidOutSum = 0n;
   const outcomes: LogRef[] = [];
   const filed: (LogRef & { disputeId: string })[] = [];
   for (const s of snaps) {
     const failsafeByEvent = new Set(s.outcomes.filter((o) => o.event === "Expired" || o.event === "Equivocation").map((o) => o.epoch));
+    const equivocated = new Set(s.outcomes.filter((o) => o.event === "Equivocation").map((o) => o.epoch));
+    const lapsedByEvent = new Set(s.outcomes.filter((o) => o.event === "Lapsed").map((o) => o.epoch));
     const judged = new Set(s.disputes.filter((d) => d.ruled && (d.ruling === 1 || d.ruling === 2)).map((d) => d.epoch));
     for (const e of s.epochs) {
+      // N2-M1: an unclaimed epoch that expired at VRF_TIMEOUT without a sample (anyone can make one sale straight
+      // into the vault and let it lapse) measured nothing: refunded, but not a harm datapoint.
+      // Ruled with no claim and no sample can only be expire() at VRF_TIMEOUT (Lapsed on a v1 vault, Expired on the
+      // deployed ones) or an equivocation proof (which stays a fail-safe).
+      const lapsed = lapsedByEvent.has(e.id) || (!equivocated.has(e.id) && e.claimant !== undefined && /^0x0{40}$/i.test(e.claimant) && e.sampledAt === "0");
+      if ((e.status === Status.Ruled || e.status === Status.Settled) && e.decided > 0 && lapsed) {
+        lapsedEpochs++;
+        paidOutSum += BigInt(e.paidOut);
+        continue;
+      }
       if ((e.status === Status.Ruled || e.status === Status.Settled) && e.decided > 0) {
         liable += e.liable;
         decided += e.decided;
@@ -244,6 +274,7 @@ export function computeRecord(snaps: VaultSnapshot[]): SellerRecord {
     epochsRuled,
     failsafeEpochs,
     salesCovered,
+    lapsedEpochs,
     refundedMicroUSDC: refunded,
     refundedUsdc: formatUsdc(refunded),
     lastCaseId: lastCase ? BigInt(lastCase.disputeId) : null,
