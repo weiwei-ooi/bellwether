@@ -9,7 +9,15 @@ export type GuardInput = {
   trustedResolver: boolean;
 };
 
-export type GuardPolicy = { maxHarmRate: number; minCases?: number };
+export type GuardPolicy = { maxHarmRate: number; minCases?: number; failsafeWeight?: number };
+
+/** Mirror of packages/ens guardRate (final audit): each fail-safe epoch counts as w liable cases (default 5). */
+export function guardRate(rate: number, cases: number, failsafeEpochs: number, w = 5): number {
+  if (failsafeEpochs <= 0 || w <= 1) return rate;
+  const decided = cases + failsafeEpochs;
+  const extra = (w - 1) * failsafeEpochs;
+  return Math.min(1, (Math.min(decided, rate * decided) + extra) / (decided + extra));
+}
 
 export type GuardDecision =
   | { action: "pay"; reason: "ok" | "below-min-cases" | "no-history"; message: string }
@@ -38,15 +46,16 @@ export function guardDecision(g: GuardInput, policy: GuardPolicy): GuardDecision
   const rate = toRate(harmRate);
   const n = toInt(cases);
   const fs = toInt(failsafeEpochs);
-  if (rate !== null && (n >= minCases || fs > 0) && rate > policy.maxHarmRate)
+  const eff = rate === null ? null : guardRate(rate, n, fs, policy.failsafeWeight);
+  if (eff !== null && rate !== null && (n >= minCases || fs > 0) && eff > policy.maxHarmRate)
     return {
       action: "refuse",
       reason: "harm-rate",
-      message: `court-measured harm rate ${rate.toFixed(2)} (${n} cases${fs ? `, ${fs} fail-safe epochs` : ""}) is above the max ${policy.maxHarmRate.toFixed(2)}`,
+      message: `court-measured harm rate ${rate.toFixed(2)} (${n} cases${fs ? `, ${fs} fail-safe epochs; ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? 5} liable cases` : ""}) is above the max ${policy.maxHarmRate.toFixed(2)}`,
     };
   if (!g.payee) return { action: "refuse", reason: "no-payee", message: "no address record for Arbitrum Sepolia (coin type 2147905262)" };
   if (rate === null) return { action: "pay", reason: "no-history", message: "no ruled cases yet; pays, then checks payTo against the ENS payee" };
   if (n < minCases && fs === 0)
     return { action: "pay", reason: "below-min-cases", message: `only ${n} ruled cases (< min ${minCases}); the harm rule does not apply yet` };
-  return { action: "pay", reason: "ok", message: `harm rate ${rate.toFixed(2)} is within the max ${policy.maxHarmRate.toFixed(2)}; pays the ENS payee` };
+  return { action: "pay", reason: "ok", message: `harm rate ${(eff ?? rate).toFixed(2)} is within the max ${policy.maxHarmRate.toFixed(2)}; pays the ENS payee` };
 }

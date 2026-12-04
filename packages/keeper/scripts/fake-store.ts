@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { keccak256, toHex, type Address, type Hex } from "viem";
-import { arg, NETWORKS, networkFromArgs, PRICE, readJson, SHOWCASE_DIR, type ClassName, type Deployments, type NetworkName } from "../../ops/lib/config.js";
+import { arg, NETWORKS, networkFromArgs, PRICE, readJson, SHOWCASE_DIR, type ClassName, type Deployments, type NetworkName, assertRpcMatches } from "../../ops/lib/config.js";
 import { clients, sendBatch, usdcAbi } from "../../ops/lib/chain.js";
 import { account, buyerAccount } from "../../ops/lib/keys.js";
 import { settleSales, vaultReader } from "../../ops/lib/lifecycle.js";
@@ -20,6 +20,7 @@ import { KEEPER_DIR } from "../src/keeper.js";
 import { loadPool, SellerStore, type StoreRecord } from "../src/store.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 if (!net.isFork) throw new Error("fake-store is fork-only");
 const deployments = (arg("deployments") ?? net.name) as NetworkName;
 const cls = (arg("class") ?? "A") as ClassName;

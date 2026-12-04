@@ -3,7 +3,7 @@
 // Idempotent: a buyer with a stored receipt for this vault is skipped.
 //   tsx scripts/swarm.ts --network fork|arbitrumSepolia --index-range 3000-3059 --seller http://127.0.0.1:4021
 //                        [--deployments arbitrumSepolia] [--vault A] [--concurrency 6] [--retries 3] [--receipts-dir DIR]
-import { arg, flag, networkFromArgs } from "../../ops/lib/config.js";
+import { arg, flag, networkFromArgs, assertRpcMatches } from "../../ops/lib/config.js";
 import { buyerAccount } from "../../ops/lib/keys.js";
 import { pool } from "../../ops/lib/pin.js";
 import { BuyError, buyAnswer, listQuestions } from "../src/client.js";
@@ -11,6 +11,7 @@ import { appendReceipt, DEFAULT_RECEIPTS_DIR, loadBuyerFile } from "../src/store
 import { assertFreshRange, CLASS_C_RANGE, parseRange, targetFromArgs } from "../src/target.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 const t = targetFromArgs(net);
 const dir = arg("receipts-dir") ?? DEFAULT_RECEIPTS_DIR;
 const indices = parseRange(arg("index-range") ?? CLASS_C_RANGE);

@@ -17,6 +17,8 @@ import {
   LABELS_PUBLIC_BEFORE_RULING,
   NIGHT2_REVIEW_URL,
   SITE,
+  SITE_DEPLOYER,
+  otherEpochs,
   TESTNET_JUROR,
   WATCHDOG,
   arbiscanAddress,
@@ -100,12 +102,15 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const failSafe = isFailSafe(d.outcome) ? d.outcome : null;
   const [sel, setSel] = useState<number | null>(null);
   const filed = useMemo(() => sample.filter((s) => s.disputeId), [sample]);
-  const ids = filed.map((s) => s.disputeId!) as string[];
+  // Final audit (N2-L2 follow-up): on a vault this site does not list, only disputes KlerosCore says this vault
+  // created (d.kleros is filtered on KlerosCore.disputes(id).arbitrated) are read for votes and Case files.
+  const ids = (known ? filed : filed.filter((s) => !kl || d.kleros.has(s.disputeId!))).map((s) => s.disputeId!) as string[];
+  const idSet = new Set(ids);
   // Kleros juror votes come from DisputeKitClassic; a mock dispute has none (its reasoning is the Claude juror's).
   const votes = useAsync(() => (!kl ? Promise.resolve(new Map<string, Justification[]>()) : justifications(ids, d.fromBlock)), [ids.join(","), d.court], "vote:");
   // N2-M4: only the vault owner's (the Bellwether deployer's) Case file is shown; anyone can submit look-alikes.
   const evid = useAsync(
-    () => (external ? Promise.resolve(new Map<string, CaseEvidence>()) : caseFiles(filed.map((s) => ({ id: s.disputeId!, responseCid: s.responseCid })), d.fromBlock, ff?.evidenceModule, info.owner)),
+    () => (external ? Promise.resolve(new Map<string, CaseEvidence>()) : caseFiles(filed.filter((s) => idSet.has(s.disputeId!)).map((s) => ({ id: s.disputeId!, responseCid: s.responseCid })), d.fromBlock, ff?.evidenceModule, known ? info.owner : SITE_DEPLOYER)),
     [ids.join(","), ff?.evidenceModule ?? "", d.court, info.owner],
     "evid:",
   );
@@ -132,10 +137,13 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
     const k = d.kleros.get(s.disputeId!);
     return k && k.period >= 3;
   }).length;
+  // Final audit: the appeal window is open only while some case is in the Appeal period (3); Execution (4) is after it.
+  const inAppeal = inCourt.some((s) => d.kleros.get(s.disputeId!)?.period === 3);
   const appealEnds = inCourt.map((s) => d.kleros.get(s.disputeId!)?.appealEnd).filter((t): t is number => !!t);
   const appealEnd = appealEnds.length ? Math.max(...appealEnds) : null;
   const price = d.sales[0]?.amount ?? info.price;
-  const perBuyer = final ? refundFor(price, state.liable, state.decided) : 0n;
+  // Final audit: a fail-safe epoch refunds liable/decided = 1/1 = 100%; `final` hides its interval, not its refund.
+  const perBuyer = (phase === "refunded" || phase === "distributing") && state.decided > 0 ? refundFor(price, state.liable, state.decided) : 0n;
   const refundedTotal = [...d.refunds.values()].reduce((a, r) => a + r.amount, 0n);
   const refundWallets = new Set([...d.refunds.values()].map((r) => r.buyer.toLowerCase()));
   const neverComplained = state.claimant ? [...refundWallets].filter((w) => w !== state.claimant!.toLowerCase()).length : refundWallets.size;
@@ -337,7 +345,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                     ? "No court for this epoch, so no harm rate."
                     : counting.length
                       ? votedIn > 0
-                        ? `Votes in on ${ruledSoFar + votedIn} of ${counting.length}${ruledSoFar ? ` (${ruledSoFar} ruled)` : ""} · appeal window open; the rate is final when Kleros executes the rulings.`
+                        ? `Votes in on ${ruledSoFar + votedIn} of ${counting.length}${ruledSoFar ? ` (${ruledSoFar} ruled)` : ""} ${inAppeal ? " · appeal window open; the rate is final when Kleros executes the rulings." : " · appeal window closed; waiting for the rulings to be executed."}`
                         : `${ruledSoFar} of ${counting.length} cases ruled so far; the rate is set when all are in.`
                       : "No sample drawn yet."}
                 </p>
@@ -464,7 +472,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               </span>
               <span className="text-muted">
                 {ff
-                  ? " (labels published only after the ruling)"
+                  ? " (the content plan with these labels was in the public repo before the ruling; the Claude juror saw only the case files)"
                   : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case and never saw the labels). This shows the pipeline ran end to end, not how accurate a court is."}
                 {!ff &&
                   (labelsEarly ? (
@@ -573,8 +581,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
 
       <p className="mt-10 text-sm text-muted">
         Other epochs of this vault:{" "}
-        {Array.from({ length: info.currentEpoch + 1 }, (_, i) => i)
-          .filter((i) => i !== state.n)
+        {otherEpochs(info.currentEpoch, state.n, !!known)
           .map((i, j) => (
             <span key={i}>
               {j > 0 && " · "}

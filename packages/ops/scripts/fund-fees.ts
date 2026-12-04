@@ -3,7 +3,7 @@
 // Idempotent: tops up to the target, never beyond.
 //   tsx scripts/fund-fees.ts --network fork|arbitrumSepolia [--classes smoke,A,B] [--dry]
 import type { Address } from "viem";
-import { arg, CLASS_CONFIG, flag, loadDeployments, networkFromArgs, type ClassName } from "../lib/config.js";
+import { arg, CLASS_CONFIG, flag, loadDeployments, networkFromArgs, type ClassName, assertRpcMatches } from "../lib/config.js";
 import { clients, coreAbi, fmtEth, send, sendValue, vaultAbi } from "../lib/chain.js";
 import { account } from "../lib/keys.js";
 import { readFileSync } from "node:fs";
@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { SHOWCASE_DIR } from "../lib/config.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 const { pub } = clients(net);
 const deployer = account("DEPLOYER_PK");
 const d = loadDeployments(net);

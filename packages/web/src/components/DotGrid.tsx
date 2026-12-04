@@ -314,7 +314,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
         {h ? (
           <>
             Sale {h.index + 1} of {n} · buyer <span className="font-mono">{shortAddr(h.buyer)}</span> · paid {formatUsdc(h.amount)} USDC
-            {hr ? ` · refunded ${formatUsdc(hr.amount)} USDC${hr.pushed ? "" : " (credited, to claim)"}${convText(hc)}` : ""}
+            {hr ? ` · refunded ${formatUsdc(hr.amount)} USDC${hr.pushed ? "" : " (credited as a pull payment: claimOwed)"}${convText(hc)}` : ""}
             {hs ? ` · sampled: ${stateText(hs, hs.disputeId ? votedRuling(kleros?.get(hs.disputeId)) : null)}` : ""}
           </>
         ) : (

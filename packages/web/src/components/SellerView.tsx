@@ -4,9 +4,10 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { describePreference, isAgentRecord, readSeller, sellerLabel, type EnsRecord } from "@/lib/ens";
-import { buyerReport, isRuled, statusText, vaultInfo, vaultSummary, type VaultSummary } from "@/lib/chain";
+import { buyerReport, isRuled, statusText, vaultCheckFacts, vaultInfo, vaultSummary, type VaultSummary } from "@/lib/chain";
 import { guardDecision } from "@/lib/guard";
-import { formatUsdc, harmRate } from "@/lib/stats";
+import { lapsedEpoch } from "@/lib/epochText";
+import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, formatEth } from "@/lib/uniswap";
 import { AGENTS, SITE, arbiscanAddress, ensAppName, epochHref, knownKlerosVault, sellerHref, vaultLabel, knownVault, watchdogNoteFor } from "@/lib/config";
 import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl } from "@/lib/safe";
@@ -292,7 +293,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
                     Epoch {e.n}
                   </Link>
                   <span className="tnum text-muted">
-                    {e.sales} sale{e.sales === 1 ? "" : "s"} · {isRuled(e.status) && e.decided > 0 ? `${e.liable}/${e.decided} liable` : statusText(e.status)}
+                    {e.sales} sale{e.sales === 1 ? "" : "s"} · {lapsedEpoch(e) ? "lapsed (not a harm datapoint)" : isRuled(e.status) && e.decided > 0 ? `${e.liable}/${e.decided} liable` : statusText(e.status)}
                   </span>
                 </li>
               ))}
@@ -304,19 +305,17 @@ function SellerBody({ r }: { r: EnsRecord }) {
   );
 }
 
-/** The ENS record is a mirror of vault state: show whether it agrees with the vault right now. */
+/** The ENS record is a mirror of vault state: show whether it agrees with the vault right now (vaultCheckFacts). */
 function VaultCheck({ r, vault }: { r: EnsRecord; vault: VaultSummary | null }) {
   if (!vault) return null;
-  const ruled = vault.epochs.filter((e) => isRuled(e.status) && e.decided > 0);
-  const L = ruled.reduce((a, e) => a + e.liable, 0);
-  const D = ruled.reduce((a, e) => a + e.decided, 0);
-  const live = D > 0 ? harmRate(L, D).rateText : "n/a";
-  const same = live === r.texts["eth.bellwether.harm-rate"];
+  const { L, D, live, differs } = vaultCheckFacts(r, vault);
   return (
     <p className="mt-4 border-t border-line pt-3 text-sm text-muted">
       The vault (<SourceLink href={arbiscanAddress(vault.address)}>{vault.sellerName}</SourceLink>) says {L}/{D} ={" "}
       <span className="tnum text-ink">{live}</span> right now:{" "}
-      {same ? "the ENS record matches." : "the ENS record has not caught up yet (the keeper syncs it after each ruling)."}
+      {differs.length === 0
+        ? "the ENS record matches (rate, interval, epochs and sales)."
+        : `the ENS record differs from the vault (${differs.join(", ")}). The keeper syncs it after each ruling; until it does, trust the vault.`}
     </p>
   );
 }

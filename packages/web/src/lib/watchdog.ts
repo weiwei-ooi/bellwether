@@ -61,7 +61,9 @@ export function watchdogStrip(note: WatchdogNote, claimant: string | null, sales
   const byNonce = new Map(sales.filter((s) => s.buyer.toLowerCase() === w).map((s) => [s.nonce.toLowerCase(), s.index]));
   const rows = note.purchases.map((p) => {
     const saleIndex = byNonce.get(p.nonce.toLowerCase()) ?? null;
-    const slot = saleIndex === null ? null : (sample.find((s) => s.counts && s.saleIndex === saleIndex) ?? null);
+    // The counting slot if any; else a slot of that sale whose case was refused (ruling 0) and replaced by a spare,
+    // so a refused case still shows instead of "not in the sample".
+    const slot = saleIndex === null ? null : (sample.find((s) => s.counts && s.saleIndex === saleIndex) ?? sample.find((s) => s.saleIndex === saleIndex && s.disputeId) ?? null);
     return { purchase: p, saleIndex, slot };
   });
   const counting = sample.filter((s) => s.counts);
@@ -70,7 +72,7 @@ export function watchdogStrip(note: WatchdogNote, claimant: string | null, sales
     flagged: note.purchases.filter((p) => p.verdict === "unsupported").length,
     courtLiable: counting.filter((s) => s.ruling === 1).length,
     courtDecided: counting.filter((s) => s.ruling === 1 || s.ruling === 2).length,
-    sampledPurchases: rows.filter((r) => r.slot).length,
+    sampledPurchases: rows.filter((r) => r.slot?.counts).length,
   };
 }
 

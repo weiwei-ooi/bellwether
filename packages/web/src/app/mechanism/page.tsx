@@ -105,11 +105,11 @@ export default function Page() {
       <p className="mt-2">
         Sales are paid over x402 into the seller&rsquo;s vault and grouped into epochs. When an epoch closes its money is held back. If a buyer opens a claim (posting
         the court fees), or the audit lottery picks the epoch, Chainlink VRF draws <em>k</em> sales plus a few spares after the epoch is closed, so nobody can
-        choose which sales are judged. The seller must disclose the signed response for each drawn sale; an undisclosed sale counts against it.
+        choose which sales are judged. The seller must disclose the signed response for each drawn sale; an undisclosed sale goes to court with no Case file, and the policy tells jurors to rule it not as promised.
       </p>
       <p className="mt-2">
         Each drawn sale becomes a real Kleros case in court 8: &ldquo;did this answer keep the seller&rsquo;s promise?&rdquo; Jurors read the question, the answer, and a
-        pinned excerpt of the source the answer cites. A refused case is replaced by a spare, so a seller cannot dodge by making bad answers hard to judge.
+        pinned excerpt of the source the answer cites. A refused case is replaced by a spare, and if every case is refused the epoch is ruled fully liable. In v0 that replacement is also a gap: a juror who refuses an undisclosed case lets a spare take its place, so a withheld cheat can drop out of the estimate (v1: count an undisclosed slot ruled 0 as liable).
       </p>
 
       <H id="why-k">Why k disputes, not 150</H>

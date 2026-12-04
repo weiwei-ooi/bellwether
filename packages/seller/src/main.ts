@@ -6,7 +6,7 @@
 import { join } from "node:path";
 import { getAddress, type Address, type Hex } from "viem";
 import { clients, vaultAbi } from "../../ops/lib/chain.js";
-import { arg, flag, loadDeployments, networkFromArgs, NETWORKS, type ClassName, type NetworkName } from "../../ops/lib/config.js";
+import { arg, flag, loadDeployments, networkFromArgs, NETWORKS, type ClassName, type NetworkName, assertRpcMatches } from "../../ops/lib/config.js";
 import { account } from "../../ops/lib/keys.js";
 import { AnswerBook } from "./answers.js";
 import { createSellerApp } from "./app.js";
@@ -15,6 +15,7 @@ import { loadPool } from "./pool.js";
 import { DATA_DIR, SellerStore } from "./store.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 const deployments = (arg("deployments") ?? net.name) as NetworkName;
 const cls = (arg("class") ?? "A") as ClassName;
 const port = Number(arg("port") ?? process.env.SELLER_PORT ?? 4021);

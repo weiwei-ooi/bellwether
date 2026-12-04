@@ -6,13 +6,14 @@
 // (packages/buyers scripts/fund.ts --watchdog N) and ETH for the bond + gas (packages/ops fund-fees).
 import { parseEther, type Address } from "viem";
 import { asImpersonated, increaseTime, send, vaultAbi } from "../../ops/lib/chain.js";
-import { arg, flag, networkFromArgs } from "../../ops/lib/config.js";
+import { arg, flag, networkFromArgs, assertRpcMatches } from "../../ops/lib/config.js";
 import { account } from "../../ops/lib/keys.js";
 import { targetFromArgs } from "../../buyers/src/target.js";
 import { liveMessagesApi } from "../src/agent.js";
 import { runWatchdog } from "../src/run.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 const target = targetFromArgs(net);
 const res = await runWatchdog({
   net,

@@ -21,7 +21,9 @@ function cells(l: string): string[] {
 }
 
 export function parseBlocks(md: string): Block[] {
-  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  // Final audit: U+2028 / U+2029 are line breaks too ('.' and '$' do not match them, so a heading line holding one
+  // used to pass the paragraph's heading test but fail the heading's own, and the loop never advanced).
+  const lines = md.replace(/\r\n?|\u2028|\u2029/g, "\n").split("\n");
   const out: Block[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -30,7 +32,7 @@ export function parseBlocks(md: string): Block[] {
       i++;
       continue;
     }
-    const h = /^\s{0,3}#{1,6}\s+(.*)$/.exec(l);
+    const h = /^\s{0,3}#{1,6}\s+([\s\S]*)$/.exec(l);
     if (h) {
       out.push({ kind: "h", text: h[1].replace(/\s+#+\s*$/, "") });
       i++;
@@ -67,6 +69,8 @@ export function parseBlocks(md: string): Block[] {
     const buf: string[] = [];
     while (i < lines.length && lines[i].trim() && !/^\s{0,3}#{1,6}\s/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i]) && !isTableLine(lines[i]))
       buf.push(lines[i++].trim());
+    // Final audit: always consume at least one line, whatever the tests above disagree on.
+    if (buf.length === 0) buf.push(lines[i++].trim());
     out.push({ kind: "p", text: buf.join(" ") });
   }
   return out;

@@ -26,7 +26,7 @@ On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, clone t
 
 **Time:** about 10 minutes.
 
-Every number on the site is read from the chain by your browser when the page loads. Each number with a small arrow links to its source on Arbiscan, Kleros or the ENS app; click a few.
+Almost every number on the site is read from the chain by your browser when the page loads. The exceptions are files baked in at build time: the Chainlink reference price at each Uniswap conversion's block, the planted honest/cheat labels of ruled cases (`ground-truth.json`), the watchdog's verdicts (its published notes) and the fast-forward juror's reasoning. Each number with a small arrow links to its source on Arbiscan, Kleros or the ENS app; click a few.
 
 **Home page.** Check:
 - The live counters: 213 wallets refunded (212 never complained), 2.30 USDC refunded, 14 cases ruled, 278 sales covered by a ruling.
@@ -38,7 +38,7 @@ Every number on the site is read from the chain by your browser when the page lo
 - The case chips #235 to #239: four "Not as promised", one "As promised". Each opens the real Kleros case.
 - The harm rate: 0.80, with the 95% interval 0.37-0.97 drawn as a shaded band.
 - The refund box: 0.016 USDC back per 0.02 sale, to 61 wallets, 1.04 USDC in total, paid in two transactions (links to Arbiscan).
-- The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case and never saw the labels. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is. (Wording as of the next dashboard deploy; the live site may still say "Court agreed".)
+- The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case and never saw the labels. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is. (The live site says this once the dashboard is redeployed from this commit; an older deploy says "Court agreed".)
 - Click "Open" on the first row (sale 61, case #235). A side panel shows the question, the seller's answer, the excerpt it cited (it cites the ERC-20 "transfer" section to answer a question about `decimals()`), and the juror's reasoning: "The answer is not supported by its pinned excerpt, which discusses token transfers rather than decimals()."
 - The timeline at the bottom: sales, close, claim, VRF, sample, disclosure, filed, ruled, distributed, released, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
 
@@ -152,20 +152,23 @@ You will also see two FAIL lines: "every on-chain sale is in the seller store (6
 cd packages/contracts && forge test
 ```
 
-Time: about 20 seconds once compiled; the first run compiles with the IR optimizer and takes a few minutes. Expected last line: "Ran 8 test suites ...: 120 tests passed, 0 failed, 0 skipped (120 total tests)". These include fuzz tests (1,000 runs each) and invariant tests (256 runs, depth 64) for the rules in [docs/spec/vault-v0.md](docs/spec/vault-v0.md) §8, such as "refunds never exceed revenue" and "each sale is paid at most once".
+Time: about 20 seconds once compiled; the first run compiles with the IR optimizer and takes a few minutes. Expected last line (4 Dec, final audit): "Ran 23 test suites ...: 283 tests passed, 0 failed, 51 skipped (334 total tests)". The 51 skipped are fork tests that run only with `FORK_RPC_URL`. Without the escrow rail (`--no-match-path 'test/escrow/*'`): 13 suites, 165 passed, 39 skipped. These include fuzz tests (1,000 runs each) and invariant tests (256 runs, depth 64) for the rules in [docs/spec/vault-v0.md](docs/spec/vault-v0.md) §8, such as "refunds never exceed revenue" and "each sale is paid at most once".
 
 **TypeScript packages** (vitest), from the repo root, about 2 seconds each:
 
 | Command | Expected |
 |---|---|
 | `pnpm --filter @bellwether/facilitator test` | 13 passed |
-| `pnpm --filter @bellwether/seller test` | 13 passed, 1 skipped (needs a fork) |
+| `pnpm --filter @bellwether/seller test` | 30 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/buyers test` | 13 passed, 1 skipped (needs a fork) |
-| `pnpm --filter @bellwether/watchdog test` | 10 passed, 1 skipped (calls the live model) |
-| `pnpm --filter @bellwether/keeper test` | 31 passed |
-| `pnpm --filter @bellwether/ens test` | 54 passed |
-| `pnpm --filter @bellwether/web test` | 45 passed |
-| `pnpm --filter @bellwether/ffwd test` | 14 passed (count from [docs/security/w2-review.md](docs/security/w2-review.md); not re-run for this guide) |
+| `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
+| `pnpm --filter @bellwether/keeper test` | 56 passed |
+| `pnpm --filter @bellwether/ens test` | 59 passed |
+| `pnpm --filter @bellwether/web test` | 119 passed |
+| `pnpm --filter @bellwether/ffwd test` | 22 passed |
+| `pnpm --filter @bellwether/uniswap test` | 41 passed |
+
+Counts re-run on 4 Dec for the final audit (docs/security/final-audit.md).
 
 **What it proves:** the contract rules and each agent's safety checks (for example, the facilitator refusing unknown vaults, the guard failing closed when ENS cannot be read) hold in isolation.
 

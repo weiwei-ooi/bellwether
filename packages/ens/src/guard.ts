@@ -150,7 +150,20 @@ export type GuardPolicy = {
   maxHarmRate: number;
   /** The harm-rate rule applies only once the seller has at least this many ruled cases (default 1). */
   minCases?: number;
+  /** Final audit: each fail-safe epoch is counted as this many liable cases (default 5, the class vaults' k), not
+   *  1/1, so a seller cannot dilute a k/k liable court epoch by proving its own equivocation. */
+  failsafeWeight?: number;
 };
+
+export const DEFAULT_FAILSAFE_WEIGHT = 5;
+/** The rate the guard compares with its max: the published rate with each fail-safe epoch re-weighted from 1/1 to
+ *  w/w. rate × decided is an upper bound on liable (the record's rate is rounded up). */
+export function guardRate(rate: number, cases: number, failsafeEpochs: number, w: number = DEFAULT_FAILSAFE_WEIGHT): number {
+  if (failsafeEpochs <= 0 || w <= 1) return rate;
+  const decided = cases + failsafeEpochs;
+  const extra = (w - 1) * failsafeEpochs;
+  return Math.min(1, (Math.min(decided, rate * decided) + extra) / (decided + extra));
+}
 
 export type GuardReason =
   | "untrusted-name"
@@ -192,12 +205,13 @@ export function checkRecord(p: SellerProfile): void {
  *  fail-safe epoch (an expired-only seller must not slip under minCases). Throws GuardRefusal. */
 export function checkHarmRate(p: SellerProfile, policy: GuardPolicy): void {
   const minCases = policy.minCases ?? 1;
-  if (p.harmRate !== null && (p.cases >= minCases || p.failsafeEpochs > 0) && p.harmRate > policy.maxHarmRate)
+  const eff = p.harmRate === null ? null : guardRate(p.harmRate, p.cases, p.failsafeEpochs, policy.failsafeWeight);
+  if (eff !== null && p.harmRate !== null && (p.cases >= minCases || p.failsafeEpochs > 0) && eff > policy.maxHarmRate)
     throw new GuardRefusal(
       p.name,
       "harm-rate",
       `court-measured harm rate ${p.harmRate.toFixed(2)} (95% CI ${p.ci95 ?? "?"}, ${p.cases} cases` +
-        `${p.failsafeEpochs ? `, ${p.failsafeEpochs} fail-safe epochs` : ""}) > max ${policy.maxHarmRate}`,
+        `${p.failsafeEpochs ? `, ${p.failsafeEpochs} fail-safe epochs, ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? DEFAULT_FAILSAFE_WEIGHT} liable cases` : ""}) > max ${policy.maxHarmRate}`,
       p,
     );
 }

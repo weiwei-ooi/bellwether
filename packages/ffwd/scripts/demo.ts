@@ -22,6 +22,7 @@ import { jurorTick } from "../lib/juror.js";
 import { evidenceTarget, FFWD_CFG, ffwdNetwork, LABEL, loadState, MOCK, PRICE, rulingsPath, saveState, txLink, type EpochRun } from "../lib/net.js";
 import { ffwdBuyer, ffwdContext } from "../lib/sales.js";
 import { filedToAdd, needsFiledSync } from "../lib/filed.js";
+import { checkRun, freshEpochStep, vrfStep, type SaleRef } from "../lib/runs.js";
 
 const net = ffwdNetwork();
 const { pub } = clients(net);
@@ -45,15 +46,45 @@ for (const [who, a] of [["seller", account(FFWD_CFG.sellerKey).address], ["facil
 const vault = d.vault!.address;
 const V = { address: vault, abi: vaultAbi } as const;
 const read = <T>(functionName: string, args: unknown[] = []) => pub.readContract({ ...V, functionName, args } as never) as Promise<T>;
-type Ep = { status: number; closedAt: bigint; holdbackEnd: bigint; sampledAt: bigint; responseRoot: Hex; revenue: bigint; vrfRequestId: bigint; wordSet: boolean; claimant: Hex; liable: number; decided: number; paidOut: bigint; released: boolean };
+type Ep = { status: number; openedAt: bigint; requestedAt: bigint; closedAt: bigint; holdbackEnd: bigint; sampledAt: bigint; responseRoot: Hex; revenue: bigint; vrfRequestId: bigint; wordSet: boolean; claimant: Hex; liable: number; decided: number; paidOut: bigint; released: boolean };
 const STATUS = ["None", "Open", "Closed", "InCourt", "Ruled", "Settled"];
 
 // ------------------------------------------------------------------ pick the epoch
 const st = loadState(net);
-let run: EpochRun | undefined = st.runs.find((r) => r.vault.toLowerCase() === vault.toLowerCase() && !r.steps.done);
+// Final audit: the demo's own (buyer, nonce) pairs for an epoch; anything else in the epoch is a foreign sale.
+const oursIn = (ep: bigint): SaleRef[] => {
+  const c = ffwdContext(net, vault, ep);
+  return c.buyers.map((b, i) => ({ buyer: b, nonce: c.nonces[i] }));
+};
+const pageOf = (ep: bigint) => read<readonly SaleRef[]>("salesPage", [ep, 0n, 100n]);
+let run: EpochRun | undefined = st.runs.find((r) => r.vault.toLowerCase() === vault.toLowerCase() && !r.steps.done && !r.steps.abandoned);
+if (run) {
+  // Final audit: a run whose epoch another party spoiled (a foreign sale, or a close before our sales) is abandoned,
+  // not retried forever.
+  const re = BigInt(run.epoch);
+  const chk = checkRun((await read<Ep>("epochView", [re])).status, await pageOf(re), oursIn(re));
+  if (!chk.usable) {
+    say(`run on epoch ${run.epoch} abandoned: ${chk.reason}; starting a fresh epoch`);
+    run.steps.abandoned = chk.reason;
+    saveState(net, st);
+    run = undefined;
+  }
+}
 if (!run) {
-  const cur = await read<bigint>("currentEpoch");
-  run = { vault, epoch: cur.toString(), steps: {}, filed: [] };
+  // Final audit: start on a fresh epoch. An epoch past its epochDuration can be closed by anyone mid-run, and one
+  // holding foreign sales can never carry the demo: close it first (an empty epoch closes Settled).
+  for (let i = 0; ; i++) {
+    const cur = await read<bigint>("currentEpoch");
+    const [ce, cnt, dur, blk] = await Promise.all([read<Ep>("epochView", [cur]), read<bigint>("salesCount", [cur]), read<bigint>("epochDuration"), pub.getBlock()]);
+    const step = freshEpochStep({ status: ce.status, sales: Number(cnt), openedAt: ce.openedAt, epochDuration: dur, now: blk.timestamp, k: FFWD_CFG.k });
+    if (step.do === "use") {
+      run = { vault, epoch: cur.toString(), steps: {}, filed: [] };
+      break;
+    }
+    if (step.do === "wait" || i >= 2) throw new Error(`cannot start a demo run on epoch ${cur}: ${"why" in step ? step.why : "still not fresh"}; rerun later`);
+    say(`0. closeEpoch ${cur} first: ${step.why}`);
+    await send(net, step.by === "seller" ? account(FFWD_CFG.sellerKey) : deployer, { ...V, functionName: "closeEpoch" }, "ffwd-close", `ffwd closeEpoch ${cur} (stale or foreign)`);
+  }
   st.runs.push(run);
   saveState(net, st);
 }
@@ -114,7 +145,14 @@ if ((await epoch()).status === 1) {
   }
 }
 {
-  const page = await read<readonly { buyer: Hex; nonce: Hex }[]>("salesPage", [e, 0n, 100n]);
+  const page = await pageOf(e);
+  // Final audit: match by (buyer, nonce), as the keeper does; a foreign sale abandons this run instead of wedging it.
+  const chk = checkRun((await epoch()).status, page, oursIn(e));
+  if (!chk.usable) {
+    R.steps.abandoned = chk.reason;
+    saveState(net, st);
+    throw new Error(`run on epoch ${R.epoch} abandoned: ${chk.reason}; rerun to start a fresh epoch`);
+  }
   if (page.length !== n) throw new Error(`vault epoch ${R.epoch} has ${page.length} sales, expected ${n}`);
   say(`1. ${n} sales recorded, revenue ${fmtUsdc((await epoch()).revenue)}`);
 }
@@ -153,6 +191,32 @@ done("close");
 {
   let ep = await epoch();
   const limit = Date.now() + Number(arg("wait-vrf") ?? 1800) * 1000;
+  // Final audit: a lost fulfilment. Re-request after VRF_RETRY_AFTER; at holdbackEnd + VRF_TIMEOUT expire the epoch
+  // (full refund), finish it, and leave the next run free to start on a fresh epoch.
+  const [retryAfter, vrfTimeout] = await Promise.all([read<bigint>("VRF_RETRY_AFTER"), read<bigint>("VRF_TIMEOUT")]);
+  const vstep = async () => vrfStep({ ...ep, now: (await pub.getBlock()).timestamp, retryAfter, vrfTimeout });
+  if (!net.isFork && !ep.wordSet) {
+    const s0 = await vstep();
+    if (s0 === "expire") {
+      say("4. no VRF word by holdbackEnd + VRF_TIMEOUT: expire (every buyer refunded in full)");
+      R.steps.expire = (await send(net, deployer, { ...V, functionName: "expire", args: [e] }, "ffwd-payout", "ffwd expire")).transactionHash;
+      for (ep = await epoch(); ep.status === 4; ep = await epoch())
+        R.steps.distribute = (await send(net, deployer, { ...V, functionName: "distribute", args: [e, 50n] }, "ffwd-payout", "ffwd distribute")).transactionHash;
+      if (ep.status === 5 && !ep.released) R.steps.release = (await send(net, deployer, { ...V, functionName: "release", args: [e] }, "ffwd-payout", "ffwd release")).transactionHash;
+      R.summary = { label: LABEL, outcome: "expired: no VRF word, refunded in full", paidOutToBuyers: fmtUsdc((await epoch()).paidOut) };
+      R.steps.done = true;
+      saveState(net, st);
+      say("4. epoch expired and settled; rerun to start a fresh demo epoch");
+      process.exit(0);
+    }
+    if (s0 === "rerequest") {
+      say(`4. VRF request ${ep.vrfRequestId} is older than VRF_RETRY_AFTER: requesting again`);
+      await installArbSysStub(net);
+      R.steps.vrfRequest = (await send(net, deployer, { ...V, functionName: "requestRandomness", args: [e] }, "ffwd-vrf", "ffwd requestRandomness (retry)")).transactionHash;
+      saveState(net, st);
+      ep = await epoch();
+    }
+  }
   if (!ep.wordSet && ep.vrfRequestId === 0n) {
     const grace = await read<bigint>("COMMIT_GRACE");
     const notBefore = ep.closedAt + grace > ep.holdbackEnd ? ep.closedAt + grace : ep.holdbackEnd;
@@ -189,7 +253,10 @@ done("close");
     } else {
       say(`4. waiting for the VRF fulfilment of request ${ep.vrfRequestId}`);
       while (!(await epoch()).wordSet) {
-        if (Date.now() > limit) throw new Error("VRF not fulfilled yet; rerun later (resumes here)");
+        if (Date.now() > limit) {
+          const e2 = await epoch();
+          throw new Error(`VRF not fulfilled yet; rerun later (resumes here). A new request is allowed after ${e2.requestedAt + retryAfter}, expire() after ${e2.holdbackEnd + vrfTimeout} (unix time)`);
+        }
         await sleep(5_000);
         process.stdout.write(".");
       }

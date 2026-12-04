@@ -1,7 +1,7 @@
 // Shared per-class context: showcase sales, buyer wallets, EIP-3009 nonces, signed receipts, the
 // response Merkle tree, the one case-file evidence per filed dispute, and the showcase table.
 import { StandardMerkleTree } from "@openzeppelin/merkle-tree";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decodeEventLog, keccak256, stringToBytes, toHex, type Account, type Address, type Hex } from "viem";
 import {
@@ -348,6 +348,13 @@ export function writeShowcase(net: Network) {
     `|---|---|---|---|---|---|---|---|---|---|\n` +
     rows.join("\n") +
     "\n";
-  writeFileSync(path, body);
+  writeFileSync(path, mergeShowcase(body, existsSync(path) ? readFileSync(path, "utf8") : ""));
   return path;
+}
+
+/** Final audit: the generated table replaces only the generated head of the file. Every hand-written section
+ *  (from the first "## " heading on, e.g. "## Class C: vault A epoch 1") is kept as it is. */
+export function mergeShowcase(generated: string, existing: string): string {
+  const at = existing.search(/^## /m);
+  return at < 0 ? generated : `${generated}\n\n${existing.slice(at)}`;
 }

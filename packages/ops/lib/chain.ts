@@ -58,6 +58,8 @@ export const vrfAbi = parseAbi([
   "function createSubscription() returns (uint256 subId)",
   "function fundSubscriptionWithNative(uint256 subId) payable",
   "function addConsumer(uint256 subId, address consumer)",
+  "function removeConsumer(uint256 subId, address consumer)",
+  "function pendingRequestExists(uint256 subId) view returns (bool)",
   "function getSubscription(uint256 subId) view returns (uint96 balance, uint96 nativeBalance, uint64 reqCount, address subOwner, address[] consumers)",
   "event SubscriptionCreated(uint256 indexed subId, address owner)",
 ]);

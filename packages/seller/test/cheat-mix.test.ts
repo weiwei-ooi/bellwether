@@ -226,7 +226,7 @@ describe("x402 flow with CHEAT_MODE=mix (stub facilitator)", () => {
       seen.push({ kind, nonce, body: text, hdrs: res.headers });
     }
     await new Promise((r) => setTimeout(r, 80));
-    const rows = store.records();
+    const rows = store.records().filter((r) => r.served !== false); // final audit: pre-settle records are unserved
     expect(rows).toHaveLength(ids.length);
     for (const s of seen) {
       const row = rows.find((r) => r.nonce === s.nonce)!;

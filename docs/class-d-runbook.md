@@ -21,6 +21,7 @@ The **conductor** runs every command below from the repo root, on the machine th
 Epoch 2 has been past its `epochDuration` since Thu 22:29:53 UTC, which has two consequences:
 - **Anyone can close it.** `closeEpoch()` succeeds for any caller at any time. If someone closes it before Saturday with 0 sales, it is Settled empty and epoch **3** opens. Class D then runs on epoch 3; see the pre-flight check in step 1.
 - **The keeper closes it as soon as `--min-sales` is reached.** No one has to wait for the hour to pass. Start the keeper only after every sale is on chain.
+- **Final audit:** because anyone can close it, a griefer can also close it *during* the swarm and split class D over two epochs. Step 3b' closes it while it is still empty, so class D runs on a fresh epoch 3 that only the seller can close for an hour. The same step detaches the other vaults from the shared VRF subscription (an outsider could otherwise drain it before class D's request). See docs/security/final-audit.md.
 
 ## 1. Balances, and what Saturday needs
 
@@ -80,14 +81,14 @@ The last line matters:
 
 ```sh
 E2E_PORT=8610 E2E_FAC_PORT=3150 E2E_SELLER_PORT=3151 E2E_BUYERS=60 E2E_FIRST_INDEX=3100 E2E_SKIP_FFWD=1 \
-E2E_CONCURRENCY=3 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
+E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
 CHEAT_MODE=mix CHEAT_RATE=0.4 CHEAT_FALSE_SHARE=0.5 \
   bash packages/keeper/scripts/e2e-agents-fork.sh
 ```
 
 Run it in a shell **without** `BELLWETHER_LIVE`, and set `E2E_DIR` if you want to keep the logs.
 - **Expected result:** `all checks passed`, then `done`.
-- **If no output appears for a minute:** the upstream RPC has stalled anvil. That happened twice on 4 Dec with the defaults (concurrency 6, no anvil timeout). Kill the run and start it again.
+- **If no output appears for a minute:** the upstream RPC has stalled anvil. That happened twice on 4 Dec with the defaults (concurrency 6, no anvil timeout), and twice more at concurrency 3 during the final audit. At concurrency 1 it passed 3 of 3. Kill the run and start it again.
 - **The watchdog note:** the rehearsal writes it to `packages/watchdog/data/notes/fork-<vault>-<epoch>.json`. Only fork notes are written there, never the arbitrumSepolia note.
 
 ### 3b. Pre-flight reads (read-only)
@@ -104,6 +105,20 @@ ls /tmp/claude-0/sources/EIPs /tmp/claude-0/sources/ERCs >/dev/null   # watchdog
 If `currentEpoch` is not 2, someone closed epoch 2 empty:
 - use the new epoch number everywhere below (`--epoch N`, the verify step, the showcase rows);
 - if that epoch opened less than 1 h before the start, add `--close-early` to the keeper so it closes at 65 sales instead of waiting for `epochDuration`.
+
+### 3b'. Harden (final audit; DEPLOYER sends; Wei Wei's go-ahead)
+
+`packages/ops/scripts/harden.ts` reads the chain and prints a plan; it sends only with `--send`. Rehearsed on an anvil fork of the live deployments (final-audit.md).
+
+```sh
+cd packages/ops
+npx tsx scripts/harden.ts --network arbitrumSepolia                                  # dry run: state + plan
+npx tsx scripts/harden.ts --network arbitrumSepolia --send --close-empty-epoch        # about 12:40, after 3b
+```
+
+- It removes smoke, B and ffwd as consumers of the shared VRF subscription (class D's request is then the only one the sub pays), withdraws smoke's and B's fee pools to the deployer (an outsider can no longer spend them on forced court cases), and closes vault A's stale epoch 2 while it still has **0 sales**. It refuses while `pendingRequestExists` is true, and never closes an epoch that has sales.
+- Class D then runs on **epoch 3**: use `3` wherever this file says epoch 2 (`salesCount(3)`, `--epoch 3`, verify-epoch, the showcase), and start the keeper with `--close-early` (epoch 3 is younger than `epochDuration`).
+- After class D's VRF word is fulfilled: `npx tsx scripts/harden.ts --network arbitrumSepolia --send --restore` adds the consumers back (the ffwd demo needs it).
 
 ### 3c. Fund (DEPLOYER pays)
 
@@ -138,10 +153,16 @@ cd packages/buyers && npx tsx scripts/swarm.ts --network arbitrumSepolia --index
 
 # 4.5 watchdog (keep running until it prints  claim: {"tx": ...})
 cd packages/watchdog && npx tsx scripts/run.ts --network arbitrumSepolia --vault A --seller http://127.0.0.1:4021 --buy 5
+#   it now survives RPC errors while it waits for the close. If it dies anyway AFTER the close, re-run it with
+#   --epoch <the class epoch> (a plain re-run targets the next, open epoch); it keeps its receipts.
 
 # 4.6 only once salesCount(2) is 65 (60 + the watchdog's 5): the keeper (keep running for the court phase)
 cd packages/keeper && npx tsx src/main.ts --network arbitrumSepolia --class A --loop 60 --min-sales A:65
 ```
+
+**Final audit, foreign sales:** the keeper no longer closes an epoch that holds vault sales the seller store does not cover (someone's direct `settleX402`): those cannot be disclosed and would be ruled liable if sampled. Its `next` line then reads `open, N vault sale(s) not in the seller store ... not closing`, and only store-backed sales count toward `--min-sales`. Check the sales with verify-epoch before deciding; `--allow-foreign` restores the old close.
+
+**Final audit, showcase:** the keeper now rewrites only the generated table of `docs/showcase.md` and keeps every hand-written `## ` section after it. Still, stop the keeper before you edit the file in step 6, and if a section ever disappears, `git checkout docs/showcase.md`.
 
 The keeper needs `--class A` only: smoke, B, and A epochs 0 and 1 are all Settled. Its default budgets apply: `--max-topup` 0.005 ETH, `--max-spend` 0.01 ETH, and `--min-deployer-balance` 0.002 ETH. Do not run `packages/ops/scripts/watch.ts` at the same time.
 
@@ -161,13 +182,15 @@ The keeper needs `--class A` only: smoke, B, and A epochs 0 and 1 are all Settle
   - `bellwether_settle_would_revert` or `settlement_pending` on a buy is not proof that the buyer was not charged. Check `vault.saleOf(buyer, nonce)` and the buyer's USDC before re-running (README-agents.md, "If buys fail").
 - **Watchdog:**
   - It must print 5 `judgment` lines, at least one `unsupported`, `open_claim`, then `claim: {"tx": ...}` within 30 s of the close.
-  - New in class D: a `supported` verdict must quote text that is in the section. A bad quote comes back to the model as a tool error, and it retries.
+  - New in class D: a `supported` verdict must quote text that is in the section. A bad quote comes back to the model as a tool error, and it retries. This only proves the quote is real source text, not that it supports the claim (final audit): an answer that embeds its own "supporting" quote is stopped only by the model's prompt.
+  - The claim now follows the final judgments in code: if any receipt is judged unsupported, the claim is sent even if the model never calls `open_claim`, and a verdict changed back to supported cancels it.
   - On the fork, live Haiku judged 18 of 18 answers correctly (step 8), including all 7 false claims. If you see repeated `record_judgment` errors or `not judged`, stop the watchdog before the close and re-run it. It keeps its receipts.
 - **Keeper:**
   - The `next` line for A epoch 2 should step through roughly: holding until 65 sales, commit, close, VRF, sample, disclose ×7, file, Case file ×5, court, ruled, distribute, released.
   - `lastError` should stay null.
   - A ruling of 0 (refused) triggers `replaceRefused`: a spare is filed after a fee-pool top-up of 0.00081 ETH.
 - **Kleros:** the case pages are at `https://v2-testnet.kleros.builders/#/cases/<id>/overview`. The fork predicted ids 240-244, but other court-8 users may take ids first, so read them from the keeper log.
+- **Look-alike Case files (final audit):** anyone can post evidence named "Case file" on a dispute. Every 15 min while the cases are open, run `cd packages/ops && npx tsx scripts/lookalike.ts --network arbitrumSepolia --dispute <ids> --from-block <filing block>`. If it finds one, add `--send`: the deployer posts a notice naming the forgery and the genuine Case file.
 
 ## 6. After the rulings: publish
 
@@ -181,7 +204,7 @@ Only when `epochView(2)` is Ruled or Settled and all 5 disputes are ruled. Befor
    ```
    - verify-epoch must end with `all checks passed`. Its `store modes` line gives the cheat-kind counts for the whole epoch.
    - check:labels must report no label for an unruled dispute.
-2. **ENS (Sepolia, ENS keeper key):**
+2. **ENS (Sepolia, ENS keeper key).** Only after verify-epoch passes: an epoch with foreign (outsider) sales or a forced court case is not a clean measurement (final-audit.md); if verify-epoch flags one, ask Wei Wei before syncing.
    ```sh
    cd packages/ens && npx tsx scripts/sync.ts --network sepolia --once --dry-run   # shows the values it would write
    cd packages/ens && npx tsx scripts/sync.ts --network sepolia --once
@@ -198,8 +221,8 @@ Only when `epochView(2)` is Ruled or Settled and all 5 disputes are ruled. Befor
    ```sh
    pnpm --filter @bellwether/web ground-truth      # gated on chain: only Ruled/Settled epochs with ruled disputes
    ```
-   - Check that `packages/web/public/ground-truth.json` now holds A epoch 2, with `cheatKind` on each cheat.
-   - Then build and deploy as usual: `NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build`, and upload `packages/web/out` to Pages. The prebuild re-runs sync-data, which picks up the published watchdog note `packages/watchdog/data/notes/arbitrumSepolia-<vault>-2.json`, and ground-truth.
+   - Check that `packages/web/public/ground-truth.json` now holds A epoch 2, with `kind` (`misattribution` or `falseClaim`) on each cheat case. (keeper-status.json calls the same field `cheatKind`; the generator renames it.)
+   - Then build and deploy as usual: `NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build`, and upload `packages/web/out` to Pages. The gh-pages branch needs a `.nojekyll` file at its root (the `_next/` folder is otherwise dropped); `public/.nojekyll` now puts it in `out/`. Check that `out/.nojekyll` exists before you upload. The prebuild re-runs sync-data, which picks up the published watchdog note `packages/watchdog/data/notes/arbitrumSepolia-<vault>-2.json`, and ground-truth.
 5. **Commit** `packages/keeper/data/keeper-status.json`, `packages/web/public/ground-truth.json`, `docs/showcase.md` and the generated web data together, after check:labels passes.
 
 ## 7. Optional: ENS-guarded buyer round (PLACEHOLDER, pending Wei Wei's go-ahead)

@@ -193,7 +193,11 @@ describe("x402 flow (stub facilitator)", () => {
     const doc = JSON.parse(new TextDecoder().decode(body));
     expect(doc.seller).toBe("Sage Research API");
     await new Promise((r) => setTimeout(r, 50));
-    const rows = store.records();
+    // final audit: an unserved record is written before settlement, then the served record
+    const all = store.records();
+    expect(all).toHaveLength(2);
+    expect(all[0]).toMatchObject({ from: buyer.address, nonce, responseHash: hash, served: false });
+    const rows = all.filter((r) => r.served !== false);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ from: buyer.address, nonce, responseHash: hash, epoch: "1", saleIndex: "0", settleTx: "0x" + "77".repeat(32) });
     expect(keccak256(store.responseBytes(rows[0]))).toBe(hash);
@@ -208,8 +212,8 @@ describe("x402 flow (stub facilitator)", () => {
     expect(res.headers.get(H.receipt)).toBeNull();
     await new Promise((r) => setTimeout(r, 50));
     const rows = store.records();
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toMatchObject({ questionId: "erc20-zero-transfer", served: false, from: buyer.address });
+    expect(rows).toHaveLength(3); // pending + served of the first sale, then this sale's pending record only
+    expect(rows[2]).toMatchObject({ questionId: "erc20-zero-transfer", served: false, from: buyer.address });
     expect(rows.filter((r) => r.served !== false)).toHaveLength(1);
     settleOk = true;
   });
@@ -424,7 +428,8 @@ describe("N2-L1: store robustness", () => {
       expect((await pay(`${url}/answer?q=erc20-zero-transfer`)).status).toBe(200);
       await new Promise((r) => setTimeout(r, 50));
       expect(unhandled).toEqual([]);
-      expect(logs.filter((l) => l.includes("STORE WRITE FAILED"))).toHaveLength(2);
+      // final audit: each paid request tries the pre-settle record and the served record
+      expect(logs.filter((l) => l.includes("STORE WRITE FAILED"))).toHaveLength(4);
     } finally {
       process.off("unhandledRejection", onUnhandled);
       servers.forEach((s) => s.close());

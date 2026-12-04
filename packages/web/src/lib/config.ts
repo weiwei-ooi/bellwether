@@ -102,6 +102,22 @@ export const vaultLabel = (key: string | null | undefined) => (key === "smoke" ?
 
 /** The one testnet juror account that cast every vote in cases 226-239 (all three seats in each case). */
 export const TESTNET_JUROR = "0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" as const;
+/** The Bellwether deployer: owner() of every listed vault and the filer of every Case file. For a vault this site
+ *  does not list, the Case-file filer is this address, never the contract's own owner() (final audit). */
+export const SITE_DEPLOYER = "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9" as const;
+/** Final audit: at most this many neighbouring epoch links for a vault the site does not list (its currentEpoch()
+ *  is untrusted and could be 2^31). */
+export const MAX_FOREIGN_EPOCH_LINKS = 20;
+/** Epoch numbers to link from an epoch page: all of them for a listed vault, a window around n otherwise. */
+export function otherEpochs(currentEpoch: number, n: number, known: boolean): number[] {
+  const cur = Number.isSafeInteger(currentEpoch) && currentEpoch >= 0 ? currentEpoch : 0;
+  const half = MAX_FOREIGN_EPOCH_LINKS / 2;
+  const lo = known ? 0 : Math.max(0, n - half);
+  const hi = known ? cur : Math.min(cur, Math.max(n, 0) + half);
+  const out: number[] = [];
+  for (let i = lo; i <= hi; i++) if (i !== n) out.push(i);
+  return out;
+}
 
 /** Disputes whose planted labels were in the public repo before their rulings (about 78 minutes, night 1; finding
  *  N2-M5 in docs/security/night2-review.md). Labels of later cases were published only after their rulings. */

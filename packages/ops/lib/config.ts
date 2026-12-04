@@ -138,7 +138,57 @@ export function networkFromArgs(): Network {
   if (!net) throw new Error(`unknown --network ${n} (fork | arbitrumSepolia)`);
   if (!net.isFork && process.env.BELLWETHER_LIVE !== "1")
     throw new Error("refusing to touch a real network without BELLWETHER_LIVE=1 in the environment");
+  checkRpcUrl(net);
   return net;
+}
+
+/** True for a loopback RPC host (127.0.0.0/8, localhost, ::1): where every Bellwether rehearsal runs anvil. */
+export function isLoopbackRpc(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return host === "localhost" || host === "[::1]" || host === "::1" || /^127\.\d+\.\d+\.\d+$/.test(host);
+}
+
+/**
+ * Final audit (same class as ENS F6): `--network fork` signs with the live keys, so its RPC must be a local anvil.
+ * A FORK_RPC_URL left pointing at the public Arbitrum Sepolia RPC (the forge fork tests read the same variable)
+ * would otherwise sign real transactions with the fork-only relaxations. The reverse: a real network on a loopback
+ * RPC (a leftover anvil ARB_SEPOLIA_RPC_URL) would write fork results into the committed real-network files.
+ */
+export function checkRpcUrl(net: Pick<Network, "name" | "isFork" | "rpcUrl">) {
+  const loop = isLoopbackRpc(net.rpcUrl);
+  if (net.isFork && !loop) throw new Error(`refusing: --network ${net.name} needs a local anvil RPC (127.0.0.1 or localhost), got ${net.rpcUrl} (FORK_RPC_URL)`);
+  if (!net.isFork && loop) throw new Error(`refusing: --network ${net.name} is a real network but its RPC ${net.rpcUrl} is local (unset ARB_SEPOLIA_RPC_URL)`);
+}
+
+/** Async half of the guard: the RPC's chain id must match, a fork must be anvil, and a real network must not be a
+ *  dev node. Call once at startup of any process that signs. */
+export async function assertRpcMatches(net: Pick<Network, "name" | "isFork" | "rpcUrl" | "chainId">, request?: (method: string) => Promise<unknown>) {
+  checkRpcUrl(net);
+  const rpc =
+    request ??
+    (async (method: string) => {
+      const res = await fetch(net.rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [] }) });
+      const j = (await res.json()) as { result?: unknown; error?: { message: string } };
+      if (j.error) throw new Error(j.error.message);
+      return j.result;
+    });
+  const chainId = Number(await rpc("eth_chainId"));
+  if (chainId !== net.chainId) throw new Error(`refusing: ${net.rpcUrl} is chain ${chainId}, expected ${net.chainId}`);
+  let ver = "";
+  try {
+    ver = String(await rpc("web3_clientVersion"));
+  } catch (err) {
+    if (net.isFork) throw new Error(`refusing: cannot read web3_clientVersion from ${net.rpcUrl}: ${(err as Error).message}`);
+    return; // a real RPC that hides its client version is fine
+  }
+  const dev = /anvil|hardhat|ganache/i.test(ver);
+  if (net.isFork && !dev) throw new Error(`refusing: --network ${net.name} but ${net.rpcUrl} is not anvil (${ver})`);
+  if (!net.isFork && dev) throw new Error(`refusing: --network ${net.name} is a real network but ${net.rpcUrl} is a dev node (${ver})`);
 }
 
 export function classFromArgs(): ClassConfig {

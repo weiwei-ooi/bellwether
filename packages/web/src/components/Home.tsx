@@ -5,7 +5,7 @@ import { namesByVault } from "@/lib/ens";
 import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
 import { pickFeatured, watchdogClaimNote } from "@/lib/watchdog";
 import { conversionTotals, formatEth } from "@/lib/uniswap";
-import { badgeOf, cardText, epochPhase, hasCourt, originText, type Origin, type Phase } from "@/lib/epochText";
+import { badgeOf, cardText, epochPhase, failSafeCard, hasCourt, isFailSafe, originText, type Outcome, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
 import { DotGrid } from "./DotGrid";
 import { Badge, DotSkeleton, ErrorBox, Eyebrow, FfwdNote, Skeleton, SourceLink, Stat, useAsync } from "./ui";
@@ -14,6 +14,12 @@ const originOf = (e: EpochSummary): Origin => (e.claimant ? "claim" : e.audited 
 const phaseOf = (e: EpochSummary): Phase => epochPhase(e, originOf(e));
 
 type Item = { v: VaultSummary; e: EpochSummary; phase: Phase };
+
+/** Final audit: the fail-safe (or lapsed) outcome of a finalized epoch, from totals(); null for a court measurement. */
+const failSafeOf = (t: Totals, v: { address: string }, n: number): Exclude<Outcome, "court"> | null => {
+  const o = t.outcomes?.get(epochKey(v.address, n));
+  return isFailSafe(o) ? o : null;
+};
 
 /** The epoch the hero shows (src/lib/watchdog.ts pickFeatured): a pinned epoch if the build set one, else the latest
  *  refunded epoch whose claim the watchdog agent opened (a published watchdog note exists for it), else the refunded
@@ -24,7 +30,8 @@ function featured(t: Totals): Item | null {
     for (const e of v.epochs)
       if (e.sales > 0) {
         const phase = phaseOf(e);
-        all.push({ v, e, phase, vault: v.address, n: e.n, claimant: e.claimant, refunded: phase === "refunded" || phase === "distributing", closedAt: e.closedAt, sales: e.sales, smoke: v.key === "smoke" });
+        // Final audit: a fail-safe epoch is never the hero's "Kleros judged" example (unless the build pins it).
+        all.push({ v, e, phase, vault: v.address, n: e.n, claimant: e.claimant, refunded: (phase === "refunded" || phase === "distributing") && !failSafeOf(t, v, e.n), closedAt: e.closedAt, sales: e.sales, smoke: v.key === "smoke" });
       }
   return pickFeatured(all, WATCHDOG, SITE.featured);
 }
@@ -194,9 +201,17 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
   const wallets = r?.wallets.size ?? 0;
   const never = f?.e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== f.e.claimant!.toLowerCase()).length : wallets;
   const agentNote = f ? watchdogClaimNote(f.v.address, f.e.n, f.e.claimant, WATCHDOG) : null;
+  const fs = f && t ? failSafeOf(t, f.v, f.e.n) : null;
   return (
     <figure className="rounded-lg border border-line bg-surface p-4">
-      {ep.status === "ok" && ep.data ? <DotGrid sales={ep.data.sales} refunds={ep.data.refunds} sample={ep.data.sample} kleros={ep.data.kleros} compact /> : <DotSkeleton count={150} compact />}
+      {ep.status === "ok" && ep.data ? (
+        <DotGrid sales={ep.data.sales} refunds={ep.data.refunds} sample={ep.data.sample} kleros={ep.data.kleros} compact />
+      ) : ep.status === "error" ? (
+        // Final audit: a failed read shows an error with a retry, never an endless skeleton.
+        <ErrorBox error={ep.error} onRetry={ep.retry} what="this epoch's sales" />
+      ) : (
+        <DotSkeleton count={150} compact />
+      )}
       <figcaption className="mt-3 text-sm leading-relaxed">
         {f ? (
           <>
@@ -209,8 +224,14 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
                 claim.{" "}
               </>
             ) : null}
-            Kleros judged the {f.e.decided} square{f.e.decided === 1 ? "" : "s"}; {f.e.liable} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
-            {f.phase === "refunded" ? (
+            {fs ? (
+              <>{failSafeCard(fs)} </>
+            ) : (
+              <>
+                Kleros judged the {f.e.decided} square{f.e.decided === 1 ? "" : "s"}; {f.e.liable} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
+              </>
+            )}
+            {fs ? null : f.phase === "refunded" ? (
               <>
                 All {wallets} buyers got {percentText(f.e.liable, f.e.decided)} back; <span className="text-refund-ink">{never} never complained.</span>
               </>
@@ -257,8 +278,10 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
         <p className="mt-4 text-sm text-muted">
           {smoke.map((x, i) => {
             const r = t.byEpoch.get(epochKey(x.v.address, x.e.n));
-            const text =
-              x.phase === "refunded" || x.phase === "distributing"
+            const fsx = failSafeOf(t, x.v, x.e.n);
+            const text = fsx
+              ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${failSafeCard(fsx).replace(/\.$/, "").toLowerCase()}${r ? ` (${formatUsdc(r.total)} USDC)` : ""}`
+              : x.phase === "refunded" || x.phase === "distributing"
                 ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${x.e.liable}/${x.e.decided} not as promised, every buyer refunded ${percentText(x.e.liable, x.e.decided)}${r ? ` (${formatUsdc(r.total)} USDC)` : ""}`
                 : `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${cardText(x.phase, { liable: x.e.liable, decided: x.e.decided, sales: x.e.sales, sampled: x.e.court.primary, refundedSales: x.e.distributeCursor }).replace(/\.$/, "").toLowerCase()}`;
             return (
@@ -284,9 +307,11 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
   const wallets = r?.wallets.size ?? 0;
   const never = e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== e.claimant!.toLowerCase()).length : wallets;
   const votes = t.votes.get(epochKey(v.address, e.n));
-  const badge = badgeOf(phase);
+  // Final audit: a fail-safe or lapsed epoch is 1/1 by rule: never "judged" or "liable 1/1".
+  const fs = failSafeOf(t, v, e.n);
+  const badge = fs ? { text: fs === "lapsed" ? "Lapsed" : "Fail-safe", tone: "refund" as const } : badgeOf(phase);
   const origin = hasCourt(phase) && phase !== "claimed" && phase !== "audited" ? originText(originOf(e)) : null;
-  const text = cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor });
+  const text = fs ? failSafeCard(fs) : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor });
   return (
     <li className={`relative flex flex-col rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40 ${lead ? "md:col-span-2" : ""}`}>
       <div className="flex items-start justify-between gap-2">
@@ -310,7 +335,7 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
           </p>
           <p className="tnum mt-1 text-sm">
             {phase === "refunded" ? `${never} never complained · ` : `${e.distributeCursor} of ${e.sales} sales paid so far · `}
-            {e.liable} of {e.decided} judged not as promised · {e.sales} sales
+            {fs ? "fail-safe, not a court measurement" : `${e.liable} of ${e.decided} judged not as promised`} · {e.sales} sales
           </p>
         </div>
       ) : (
@@ -323,7 +348,12 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
             <dt className="text-xs text-muted">sampled</dt>
             <dd className="font-serif text-2xl">{e.court.primary || "—"}</dd>
           </div>
-          {final ? (
+          {final && fs ? (
+            <div>
+              <dt className="text-xs text-muted">outcome</dt>
+              <dd className="font-serif text-2xl">{fs === "lapsed" ? "lapsed" : "fail-safe"}</dd>
+            </div>
+          ) : final ? (
             <div>
               <dt className="text-xs text-muted">liable</dt>
               <dd className={`font-serif text-2xl ${e.liable > 0 ? "text-liable-ink" : ""}`}>

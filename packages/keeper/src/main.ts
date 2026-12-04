@@ -10,17 +10,20 @@
 //   [--max-spend <wei>]        fee-pool top-up cap across ALL epochs of this state file (default 0.01 ETH)
 //   [--min-deployer-balance <wei>]  no VRF request, filing or top-up below this deployer balance (default 0.002 ETH)
 //   [--file-foreign]           also pay VRF + court fees for a Closed epoch with no seller-store record (off)
+//   [--allow-foreign]          close an Open epoch even if some of its sales are in no seller-store record (off:
+//                              such sales cannot be disclosed and are ruled liable if sampled; final audit)
 //   A real network needs --class (F2) and the pinned night-1 ops state (W2-R5); BELLWETHER_STATE_DIR is refused.
 //   fork only: [--no-pin] stub CIDs, [--simulate-vrf] play the VRF coordinator,
 //              [--simulate-rulings] KlerosCore rules (cheat 1, honest 2), [--refuse <disputeId,...>] rule 0 first.
 import { join } from "node:path";
-import { arg, flag, networkFromArgs, NETWORKS, readJson, statePath, type ClassName, type NetworkName } from "../../ops/lib/config.js";
+import { arg, flag, networkFromArgs, NETWORKS, readJson, statePath, type ClassName, type NetworkName, assertRpcMatches } from "../../ops/lib/config.js";
 import type { ClassState } from "../../ops/lib/flow.js";
 import { assertLiveNight1, assertLiveScope } from "./night1.js";
 import { sleep } from "../../ops/lib/chain.js";
 import { Keeper, KEEPER_DIR } from "./keeper.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 const once = flag("once");
 const loop = Number(arg("loop") ?? 0);
 if (!once && !loop) throw new Error("--once or --loop <seconds>");
@@ -44,6 +47,7 @@ const k = new Keeper({
   spendCap: BigInt(arg("max-spend") ?? 10_000_000_000_000_000n),
   minDeployerBalance: BigInt(arg("min-deployer-balance") ?? 2_000_000_000_000_000n),
   fileForeign: flag("file-foreign"),
+  allowForeign: flag("allow-foreign"),
   closeEarly: flag("close-early"),
   minSales: Object.fromEntries(
     (arg("min-sales") ?? "")

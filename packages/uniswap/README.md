@@ -36,6 +36,7 @@ State: `state/<network>.json` (converter, pool, initialize and mint, a gas row p
 ```sh
 (cd packages/contracts && forge test --match-path 'test/uniswap/*')                       # unit tests (mocks); fork tests skip
 (cd packages/contracts && FORK_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc forge test --match-path 'test/uniswap/*.fork.t.sol' -vv)  # incl. the review regressions
+# Note (final audit): this FORK_RPC_URL is forge's, set only for that one command. Never export it: the TypeScript `--network fork` reads the same variable and now refuses any RPC that is not a local anvil.
 pnpm --filter @bellwether/uniswap test                                                     # order hash and digest vectors (shared with Solidity), price math, plan, ENSIP-31, seed range, relayer gas and event matching, signer resume
 bash packages/uniswap/scripts/rehearse-fork.sh                                             # end to end on forks (needs the key files)
 ```

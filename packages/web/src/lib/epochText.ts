@@ -27,17 +27,24 @@ export type Phase =
   /** Ruled or Settled with 0 liable. */
   | "clean"
   /** Settled with decided = 0: release() paid the seller, no court. */
-  | "released";
+  | "released"
+  /** Final audit: Settled with 0 sales (closeEpoch on an empty epoch): nothing to judge or pay. */
+  | "empty"
+  /** Final audit: Closed, no claim, no word, holdbackEnd passed: claims are closed (openClaim reverts TooLate),
+   *  waiting for the audit lottery's VRF word. */
+  | "claims-closed";
 
-export type EpochFacts = { status: StatusName; liable: number; decided: number; sales: number; released?: boolean };
+export type EpochFacts = { status: StatusName; liable: number; decided: number; sales: number; released?: boolean; holdbackEnd?: number };
 
-export function epochPhase(s: EpochFacts, origin: Origin): Phase {
+/** `now` (unix seconds, default the clock) only tells "holdback" from "claims-closed". */
+export function epochPhase(s: EpochFacts, origin: Origin, now: number = Math.floor(Date.now() / 1000)): Phase {
   switch (s.status) {
     case "None":
       return "not-opened";
     case "Open":
       return "open";
     case "Closed":
+      if (origin === "pending" && s.holdbackEnd && now >= s.holdbackEnd) return "claims-closed";
       return origin === "claim" ? "claimed" : origin === "audit" ? "audited" : origin === "none" ? "no-court" : "holdback";
     case "InCourt":
       return "in-court";
@@ -45,6 +52,7 @@ export function epochPhase(s: EpochFacts, origin: Origin): Phase {
       if (s.decided === 0) return "in-court"; // not reachable: finalize sets decided >= 1
       return s.liable > 0 ? "distributing" : "clean";
     case "Settled":
+      if (s.sales === 0) return "empty";
       if (s.decided === 0) return "released";
       return s.liable > 0 ? "refunded" : "clean";
   }
@@ -62,25 +70,35 @@ export const judgeName = (c: Court | undefined) => (c === "ffwd" ? "the Claude j
 
 /** How a Ruled/Settled epoch got its liable/decided. Only "court" is a measurement; the others are the vault's
  *  fail-safe 1/1 (full refund): expire() after a timeout, proveEquivocation(), or finalize() with every case refused. */
-export type Outcome = "court" | "expired" | "equivocation" | "all-refused";
+export type Outcome = "court" | "expired" | "equivocation" | "all-refused" | "lapsed";
 export const isFailSafe = (o: Outcome | null | undefined): o is Exclude<Outcome, "court"> => !!o && o !== "court";
 
 /** Outcome of a finalized epoch from its vault events (Expired / Equivocation for the epoch) and the rulings of its
  *  disputes (as record.ts in packages/ens decides failsafe-epochs). null while not finalized. */
-export function outcomeOf(x: { finalized: boolean; expired: boolean; equivocation: boolean; rulings: (number | null | undefined)[] }): Outcome | null {
+export function outcomeOf(x: { finalized: boolean; expired: boolean; equivocation: boolean; lapsed?: boolean; rulings: (number | null | undefined)[] }): Outcome | null {
   if (x.equivocation) return "equivocation";
-  if (x.expired) return "expired";
+  if (x.expired) return x.lapsed ? "lapsed" : "expired";
   if (!x.finalized) return null;
   return x.rulings.some((r) => r === 1 || r === 2) ? "court" : "all-refused";
 }
 
+/** Final audit (mirrors packages/ens record.ts, N2-M1): a Ruled/Settled epoch with no claim and no sample, other
+ *  than an equivocation, can only be expire() at VRF_TIMEOUT (Lapsed on a v1 vault, Expired on the live ones).
+ *  Nobody asked for a court: refunded in full, but not a harm datapoint (ENS leaves it out). */
+export function lapsedEpoch(e: { status: StatusName; decided: number; claimant: string | null; sampledAt: number; lapsedEvent?: boolean; equivocation?: boolean }): boolean {
+  if (e.lapsedEvent) return true;
+  return (e.status === "Ruled" || e.status === "Settled") && e.decided > 0 && !e.equivocation && !e.claimant && e.sampledAt === 0;
+}
+
 const FAILSAFE_WHY: Record<Exclude<Outcome, "court">, string> = {
+  lapsed: "nobody claimed and no audit word came, so the epoch lapsed (not a harm datapoint)",
   expired: "the vault's timeout expired the epoch",
   equivocation: "the seller was shown to have signed two different answers for one sale",
   "all-refused": "every case was refused",
 };
 /** The epoch headline for a fail-safe outcome: never "court-measured", never "ruled". */
 export function failSafeHeadline(o: Exclude<Outcome, "court">, settled: boolean): string {
+  if (o === "lapsed") return `Lapsed, not a harm datapoint: nobody claimed and no audit word came, so every buyer ${settled ? "was" : "will be"} refunded 100%.`;
   return `Fail-safe, not a court measurement: ${FAILSAFE_WHY[o]}, so every buyer ${settled ? "was" : "will be"} refunded 100%.`;
 }
 
@@ -95,6 +113,12 @@ export type TextCtx = {
   /** Refund events so far (one per sale, distribute() cursor). */
   refundedSales: number;
 };
+
+/** Final audit: one sentence for a home card or the smoke line of a fail-safe epoch (never "judged" or "ruled"). */
+export function failSafeCard(o: Exclude<Outcome, "court">): string {
+  if (o === "lapsed") return "Lapsed: nobody claimed; every buyer refunded 100%. Not a harm datapoint.";
+  return `Fail-safe (${o === "expired" ? "expired after a timeout" : o === "equivocation" ? "seller equivocation proven" : "every case refused"}): every buyer refunded 100%. Not a court measurement.`;
+}
 
 /** The epoch page's h1. */
 export function headline(p: Phase, c: TextCtx): string {
@@ -122,6 +146,10 @@ export function headline(p: Phase, c: TextCtx): string {
       return "The court found every sampled sale as promised. No refunds.";
     case "released":
       return "Settled without court: the seller was paid after the holdback.";
+    case "empty":
+      return "Closed with no sales: nothing to judge or pay.";
+    case "claims-closed":
+      return "Closed: the claim window is over; waiting for the audit lottery's random word.";
   }
 }
 
@@ -151,6 +179,10 @@ export function cardText(p: Phase, c: TextCtx): string {
       return "All sampled sales as promised: no refunds.";
     case "released":
       return "No court: the seller was paid after the holdback.";
+    case "empty":
+      return "Closed with no sales.";
+    case "claims-closed":
+      return "Claim window over: waiting for the audit lottery.";
   }
 }
 
@@ -180,6 +212,10 @@ export function badgeOf(p: Phase): { text: string; tone: "refund" | "neutral" | 
       return { text: "No court", tone: "pending" };
     case "holdback":
       return { text: "Holdback", tone: "pending" };
+    case "claims-closed":
+      return { text: "Awaiting lottery", tone: "pending" };
+    case "empty":
+      return { text: "Empty", tone: "neutral" };
     case "open":
       return { text: "Open", tone: "pending" };
     default:
@@ -189,7 +225,9 @@ export function badgeOf(p: Phase): { text: string; tone: "refund" | "neutral" | 
 
 /** Only real refunds: distribute() emits Refund(…, 0, false) for every sale when nothing is owed. */
 export const isPaidRefund = (r: { amount: bigint }) => r.amount > 0n;
-/** A paid refund whose push failed (credited to `owed`, to claim). Zero refunds are never "owed". */
+/** A paid refund whose push failed (credited to `owed`, a pull payment). Zero refunds are never "owed". The page
+ *  never says it is still unclaimed: claimOwed() emits OwedClaimed per buyer, not per refund (final audit). */
+export const OWED_TEXT = " (credited as a pull payment: claimOwed)";
 export const isOwedRefund = (r: { amount: bigint; pushed: boolean }) => r.amount > 0n && !r.pushed;
 
 /** Kleros periods: Evidence 0, Commit 1, Vote 2, Appeal 3, Execution 4. */

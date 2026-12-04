@@ -142,6 +142,8 @@ export function SalePanel(p: Props) {
               )
             ) : p.votes.status === "loading" ? (
               <Skeleton className="mt-3 h-12 w-full" />
+            ) : p.votes.status === "error" && !pull ? (
+              <p className="mt-2 text-muted">Could not read the juror votes.</p>
             ) : pull ? (
               <blockquote className={`mt-3 border-l-4 ${tone} pl-3 font-serif text-lg leading-snug`}>
                 {pull}
@@ -158,7 +160,13 @@ export function SalePanel(p: Props) {
             <h3 id="q-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
               Question
             </h3>
-            {p.evidence.status === "loading" ? <Skeleton className="mt-2 h-5 w-3/4" /> : <p className="mt-1 font-serif text-lg leading-snug">{cf?.question ?? "Not in the case file."}</p>}
+            {p.evidence.status === "loading" ? (
+              <Skeleton className="mt-2 h-5 w-3/4" />
+            ) : p.evidence.status === "error" && !cf ? (
+              <p className="mt-1 text-muted">Could not read the evidence.</p>
+            ) : (
+              <p className="mt-1 font-serif text-lg leading-snug">{cf?.question ?? "Not in the case file."}</p>
+            )}
           </section>
 
           <section aria-labelledby="a-h">
@@ -167,6 +175,8 @@ export function SalePanel(p: Props) {
             </h3>
             {p.evidence.status === "loading" ? (
               <Skeleton className="mt-2 h-20 w-full" />
+            ) : p.evidence.status === "error" && !cf ? (
+              <p className="mt-1 text-muted">Could not read the evidence.</p>
             ) : (
               <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed">{cf?.answer ?? "Not in the case file."}</p>
             )}
@@ -277,7 +287,7 @@ export function SalePanel(p: Props) {
                 This sale&rsquo;s refund
               </h3>
               <p className="tnum mt-1">
-                Refunded {formatUsdc(p.refund.amount)} USDC{p.refund.pushed ? "" : " (credited, to claim)"} · <TxLink hash={p.refund.txHash} />
+                Refunded {formatUsdc(p.refund.amount)} USDC{p.refund.pushed ? "" : " (credited as a pull payment: claimOwed)"} · <TxLink hash={p.refund.txHash} />
               </p>
               {p.conversion && (
                 <p className="tnum mt-1 leading-relaxed">
@@ -320,7 +330,7 @@ export function SalePanel(p: Props) {
                   </dd>
                 </>
               )}
-              {p.evidence.data && (
+              {p.evidence.data?.caseFile && (
                 <>
                   <dt className="text-muted">Case file</dt>
                   <dd>

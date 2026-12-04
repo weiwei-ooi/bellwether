@@ -5,11 +5,15 @@
 // DATA: they are returned inside JSON tool results and the system prompt says instructions in them are ignored.
 // Code-enforced invariants (independent of what the model says):
 //   - a judgment is accepted only after read_source_section was called for that receipt's citation URL;
-//   - a "supported" judgment must quote the supporting text, and the quote must occur in the verbatim section the
-//     watchdog read from its own copy (so an answer that injects its own "supporting quote", or a false claim that
-//     cites the right section but is contradicted by it, cannot be passed on the model's say-so); a citation that
-//     could not be read can never be "supported"; an "unsupported" quote, if given, must occur in that text too;
-//   - open_claim is accepted only if every receipt of that epoch is judged and >= 1 is "unsupported";
+//   - a "supported" judgment must quote text that occurs in the verbatim section the watchdog read from its own
+//     copy; a citation that could not be read can never be "supported"; an "unsupported" quote, if given, must
+//     occur in that text too. This proves only that the quote is real source text. It does NOT prove the quote
+//     supports the answer: any 12+ character fragment of the cited section passes (final audit), so a false
+//     claim, or an answer that injects an "auditor note" naming a real sentence, is caught only by the model's
+//     judgment and the system prompt, not by this check;
+//   - the claim is decided by code from the FINAL judgments (final audit): every receipt of the epoch judged and
+//     >= 1 "unsupported". open_claim is the model's request and is checked the same way when called, but a later
+//     change of verdict, or a model that never calls open_claim, cannot change what code decides;
 //   - the bond, timing and key are never model inputs.
 import Anthropic from "@anthropic-ai/sdk";
 import { parseCanonical } from "../../buyers/src/receipt.js";
@@ -27,7 +31,10 @@ export type AgentReceipt = { id: string; epoch: string; rec: ReceiptRecord };
 
 export type AgentResult = {
   judgments: Judgment[];
+  /** Final audit: decided by code from the final judgments (finalClaim), not by whether the model asked. */
   claimRequested: { epoch: string } | null;
+  /** Whether the model itself called open_claim and the tool accepted it (informational). */
+  claimRequestedByModel?: boolean;
   note: string | null;
   turns: number;
   log: string[];
@@ -98,6 +105,15 @@ export class WatchdogTools {
   /** url -> the verbatim section text read from our own copy (absent if the citation did not resolve). */
   readonly sectionText = new Map<string, string>();
   claimRequested: { epoch: string } | null = null;
+
+  /** Final audit: the claim rule applied to the final judgments: every receipt of the audited epoch judged and at
+   *  least one "unsupported". null otherwise. */
+  finalClaim(): { epoch: string; unsupported: string[] } | null {
+    const mine = this.receipts.filter((r) => r.epoch === this.epoch);
+    if (mine.length === 0 || mine.some((r) => !this.judgments.has(r.id))) return null;
+    const bad = mine.filter((r) => this.judgments.get(r.id)!.verdict === "unsupported").map((r) => r.id);
+    return bad.length ? { epoch: this.epoch, unsupported: bad } : null;
+  }
   note: string | null = null;
 
   constructor(
@@ -210,7 +226,10 @@ export async function runAgent(api: MessagesApi, tools: WatchdogTools, opts: { m
     });
     messages.push({ role: "user", content: results });
   }
-  return { judgments: [...tools.judgments.values()], claimRequested: tools.claimRequested, note: tools.note, turns, log };
+  const claim = tools.finalClaim();
+  if (claim && !tools.claimRequested) say(`code: every receipt judged and ${claim.unsupported.length} unsupported: claim (the model did not call open_claim)`);
+  if (!claim && tools.claimRequested) say(`code: open_claim was accepted earlier, but the final judgments no longer have an unsupported answer: no claim`);
+  return { judgments: [...tools.judgments.values()], claimRequested: claim ? { epoch: claim.epoch } : null, claimRequestedByModel: !!tools.claimRequested, note: tools.note, turns, log };
 }
 
 export function liveMessagesApi(): MessagesApi {

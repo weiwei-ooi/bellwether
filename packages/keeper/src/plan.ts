@@ -38,6 +38,11 @@ export type Facts = {
   fileForeign: boolean;
   /** The vault's audit probability in bps (undefined: unknown, treated as audited). */
   auditBps?: number;
+  /** Final audit: sales of this epoch that no seller-store record covers (a direct settleX402 by a third party).
+   *  They can never be disclosed, so if sampled they are ruled liable. */
+  foreignSales?: number;
+  /** Operator override (--allow-foreign): close an Open epoch even though it holds foreign sales. Default false. */
+  allowForeign?: boolean;
 };
 
 export type Step =
@@ -68,7 +73,11 @@ function rawNextStep(f: Facts): Step {
       return { done: "no such epoch" };
     case 1: {
       if (f.sales === 0) return { wait: "open, no sales yet" };
-      if (f.sales < f.minSales) return { wait: `open, holding until ${f.minSales} sales (${f.sales} so far)` };
+      // Final audit: only sales the seller store covers count toward --min-sales (a third party's direct sales
+      // must not make the keeper close before the class's own buyers, e.g. the watchdog's, have bought).
+      const foreignSales = f.foreignSales ?? 0;
+      const backed = f.sales - foreignSales;
+      if (backed < f.minSales) return { wait: `open, holding until ${f.minSales} sales (${backed} so far${foreignSales ? `, plus ${foreignSales} not in the seller store` : ""})` };
       // Never close an epoch whose sales the store cannot cover at all (wrong --store-dir, seller down): every
       // sampled sale would count as undisclosed. Anyone can still close it after epochDuration.
       if (!f.storeRoot) return { wait: `open, ${f.sales} sales but no seller-store records for them: not committing or closing` };
@@ -76,6 +85,10 @@ function rawNextStep(f: Facts): Step {
       const closeNow = now >= due || (f.closeEarly && f.sales >= f.k);
       if ((closeNow || now + f.commitLead >= due) && f.storeRoot && f.storeRoot !== ep.responseRoot)
         return { do: "commit", why: `root of ${f.sales} sales before close` };
+      // Final audit: a direct sale nobody served cannot be disclosed and is ruled liable if sampled. Do not close
+      // such an epoch on the operator's behalf; the root above is still committed, so a third-party close is covered.
+      if (closeNow && foreignSales > 0 && !f.allowForeign)
+        return { wait: `open, ${foreignSales} vault sale(s) not in the seller store (cannot be disclosed): not closing (--allow-foreign overrides)` };
       if (closeNow) return { do: "close", why: now >= due ? "epochDuration passed" : `closeEarly with n=${f.sales} >= k=${f.k}` };
       return { wait: `open, ${f.sales} sales, closes in ${due - now}s` };
     }

@@ -1,0 +1,74 @@
+// Final audit: pre-class-D hardening of the live deployment (docs/security/final-audit.md, docs/class-d-runbook.md
+// step 3b). Pure planning here; scripts/harden.ts reads the chain and sends.
+//
+// Why: the four live vaults (smoke, A, B, ffwd) share one VRF subscription, and requestRandomness, drawSample and
+// fileDisputes are permissionless.
+//   - VRF drain: an outsider can make many one-sale epochs on ffwd/smoke/B and request a word for each, emptying the
+//     subscription before class D's request. Removing the other consumers makes their requestRandomness revert.
+//   - Forced court on smoke/B (auditBps 10000): an outsider's direct sale + permissionless close/request/draw/file
+//     spends the operator's feePool on a case the seller cannot disclose. Without a word (consumer removed) and
+//     without a fee pool (withdrawFees) that path stops; such an epoch lapses (ENS leaves lapsed epochs out).
+//   - Stale epoch: vault A's open epoch is past epochDuration, so anyone can close it mid-swarm. Closing it while
+//     it is still empty opens a fresh epoch that only the seller can close for epochDuration.
+import type { Address } from "viem";
+
+export type HardenState = {
+  subOwner: Address;
+  deployer: Address;
+  pendingRequest: boolean;
+  consumers: readonly Address[];
+  /** Vaults by name: the class-D vault and the others sharing the subscription. */
+  vaults: { name: string; address: Address; feePool: bigint; courtPending: bigint; owner: Address }[];
+  classVault: string;
+  /** Class vault's current epoch: number, sales, openedAt, epochDuration, now. */
+  current: { epoch: bigint; sales: bigint; status: number; openedAt: bigint; epochDuration: bigint; now: bigint };
+};
+
+export type HardenAction =
+  | { do: "removeConsumer"; vault: string; address: Address }
+  | { do: "addConsumer"; vault: string; address: Address }
+  | { do: "withdrawFees"; vault: string; address: Address; amount: bigint }
+  | { do: "closeEmptyEpoch"; vault: string; address: Address; epoch: bigint };
+
+export type HardenPlan = { actions: HardenAction[]; notes: string[]; refuse?: string };
+
+const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** What to send before class D (restore = false) or after its word is fulfilled (restore = true). */
+export function planHardening(s: HardenState, opts: { restore?: boolean; closeEmptyEpoch?: boolean } = {}): HardenPlan {
+  const notes: string[] = [];
+  const actions: HardenAction[] = [];
+  if (!eq(s.subOwner, s.deployer)) return { actions, notes, refuse: `the VRF subscription is owned by ${s.subOwner}, not the deployer ${s.deployer}` };
+  const others = s.vaults.filter((v) => v.name !== s.classVault);
+  const cls = s.vaults.find((v) => v.name === s.classVault);
+  if (!cls) return { actions, notes, refuse: `no vault ${s.classVault}` };
+  const isConsumer = (a: Address) => s.consumers.some((c) => eq(c, a));
+  if (opts.restore) {
+    for (const v of others) if (!isConsumer(v.address)) actions.push({ do: "addConsumer", vault: v.name, address: v.address });
+    if (!isConsumer(cls.address)) actions.push({ do: "addConsumer", vault: cls.name, address: cls.address });
+    return { actions, notes };
+  }
+  if (!isConsumer(cls.address)) notes.push(`WARNING: ${cls.name} is not a consumer: class D's VRF request would revert`);
+  const remove = others.filter((v) => isConsumer(v.address));
+  // removeConsumer reverts PendingRequestExists while any request of the subscription is unfulfilled.
+  if (remove.length && s.pendingRequest)
+    return { actions, notes, refuse: "pendingRequestExists(sub) is true: removeConsumer would revert. Wait for the pending word (or 24 h) and re-run" };
+  for (const v of remove) actions.push({ do: "removeConsumer", vault: v.name, address: v.address });
+  for (const v of others) {
+    if (v.feePool < 1_000_000_000_000n) continue; // dust (the ffwd MockArbitrator costs 1 gwei a case)
+    if (!eq(v.owner, s.deployer)) notes.push(`${v.name}: feePool ${v.feePool} but owner is ${v.owner}, not the deployer: cannot withdraw`);
+    else if (v.courtPending !== 0n) notes.push(`${v.name}: feePool ${v.feePool} but courtPending ${v.courtPending}: withdrawFees would revert`);
+    else actions.push({ do: "withdrawFees", vault: v.name, address: v.address, amount: v.feePool });
+  }
+  const c = s.current;
+  const stale = c.now >= c.openedAt + c.epochDuration;
+  if (opts.closeEmptyEpoch) {
+    if (c.status !== 1) notes.push(`${cls.name} epoch ${c.epoch} is not Open (status ${c.status}): nothing to close`);
+    else if (c.sales !== 0n) notes.push(`${cls.name} epoch ${c.epoch} already has ${c.sales} sale(s): NOT closing it (that would split the class); see the runbook`);
+    else if (!stale) notes.push(`${cls.name} epoch ${c.epoch} opened ${c.now - c.openedAt}s ago, less than epochDuration: only the seller can close it before ${c.openedAt + c.epochDuration}; nothing to do`);
+    else actions.push({ do: "closeEmptyEpoch", vault: cls.name, address: cls.address, epoch: c.epoch });
+  } else if (c.status === 1 && stale) {
+    notes.push(`${cls.name} epoch ${c.epoch} is past epochDuration: ANYONE can close it at any moment (add --close-empty-epoch)`);
+  }
+  return { actions, notes };
+}

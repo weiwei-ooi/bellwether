@@ -207,16 +207,36 @@ export function createSellerApp(cfg: SellerConfig) {
         settleTx: null,
         servedAt: "",
       };
+      // Final audit: persist BEFORE settlement. The x402 middleware settles after this handler returns, and the
+      // facilitator is another process: if this seller dies (kill, OOM, restart) while a settle is in flight, the
+      // sale still lands on chain. Without a record it could never be committed or disclosed and would count as
+      // liable if sampled. So an unserved record (F3 shape, which the keeper accepts and ranks below a served
+      // record of the same (from, nonce)) is appended synchronously now, and the served record follows on finish.
+      const pending: StoreRecord = { ...rec, served: false, servedAt: new Date().toISOString() };
+      let pendingOk = false;
+      try {
+        cfg.store.append(pending);
+        pendingOk = true;
+      } catch (e) {
+        log(`[answer] STORE WRITE FAILED for ${rec.from} ${rec.nonce} (${rec.questionId}, hash ${rec.responseHash}, before settle): ${(e as Error).message}`);
+      }
       // The x402 middleware sends 200 only after a successful settle. Any other status here (verify already
-      // passed) may still be a settlement that lands later (facilitator timeout, settlement_pending): keep the
-      // record, marked served: false, so the keeper can still disclose that Sale if it appears on chain (F3).
-      res.on("finish", () => {
-        if (res.statusCode !== 200) {
-          log(`[answer] ${payer.from} ${payer.nonce} not served (status ${res.statusCode}); kept as an unserved record`);
+      // passed) may still be a settlement that lands later (facilitator timeout, settlement_pending): the
+      // unserved record above covers that Sale (F3). Final audit: a buyer that disconnects mid-settle gives
+      // 'close' and never 'finish', so both events lead here, once.
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (res.statusCode !== 200 || !res.writableFinished) {
+          log(`[answer] ${payer.from} ${payer.nonce} not served (status ${res.statusCode}${res.writableFinished ? "" : ", connection closed first"}); kept as an unserved record`);
           rec.served = false;
+          if (pendingOk) return;
         }
         void record(rec, res.getHeader("PAYMENT-RESPONSE"));
-      });
+      };
+      res.on("finish", finish);
+      res.on("close", finish);
       res.setHeader(H.receipt, r.receiptSig);
       res.setHeader(H.hash, r.responseHash);
       res.setHeader(H.vault, cfg.vault);

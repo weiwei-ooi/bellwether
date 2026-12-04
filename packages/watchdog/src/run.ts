@@ -101,17 +101,20 @@ export async function runWatchdog(o: WatchdogOpts): Promise<WatchdogResult> {
   const agent = await runAgent(o.api, tools, { log: (s) => say(`  [agent] ${s}`) });
   for (const j of agent.judgments) say(`  judgment ${j.receiptId}: ${j.verdict} (${j.reason.slice(0, 120)})`);
 
-  // 3. Claim (code-gated).
+  // 3. Claim (code-gated: agent.claimRequested is derived by code from the final judgments).
   let claim: WatchdogResult["claim"] = null;
   if (agent.claimRequested) {
     const reader = chainReader(o.net, vault);
     const deadline = Date.now() + (o.waitTimeoutMs ?? 6 * 3600_000);
-    let plan = await planClaim(reader, epoch, o.account.address, { maxBond: o.maxBond });
+    // Final audit: a transient RPC error while waiting for the close must not end the run without a claim (a plain
+    // re-run after the close would audit the NEXT epoch). Retry until the deadline, naming the epoch.
+    const plan1 = () => planClaimRetrying(() => planClaim(reader, epoch, o.account.address, { maxBond: o.maxBond }), deadline, o.pollMs ?? 30_000, (m) => say(`  claim (epoch ${epoch}): ${m}`));
+    let plan = await plan1();
     while (plan.state === "wait" && Date.now() < deadline) {
-      say(`  claim: ${plan.reason}; waiting`);
+      say(`  claim: ${plan.reason}; waiting (epoch ${epoch})`);
       if (o.onWaiting) await o.onWaiting(plan);
       else await new Promise((r) => setTimeout(r, o.pollMs ?? 30_000));
-      plan = await planClaim(reader, epoch, o.account.address, { maxBond: o.maxBond });
+      plan = await plan1();
     }
     if (!plan.ok) claim = { refused: plan.reason };
     else if (o.dryRun) claim = { refused: `dry run: would send openClaim with ${fmtEth(plan.bond)} (${plan.reason})` };
@@ -153,4 +156,18 @@ export async function runWatchdog(o: WatchdogOpts): Promise<WatchdogResult> {
     claim,
     note: { cid: p.cid, stub: p.stub, file },
   };
+}
+
+/** Final audit: calls `f` until it resolves, logging and sleeping `pollMs` after each failure, until `deadline`
+ *  (then the last error is thrown). */
+export async function planClaimRetrying<T>(f: () => Promise<T>, deadline: number, pollMs: number, log: (m: string) => void, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await f();
+    } catch (e) {
+      if (Date.now() >= deadline) throw e;
+      log(`read failed (attempt ${i}): ${(e as Error).message.slice(0, 200)}; retrying in ${Math.round(pollMs / 1000)}s`);
+      await sleep(pollMs);
+    }
+  }
 }

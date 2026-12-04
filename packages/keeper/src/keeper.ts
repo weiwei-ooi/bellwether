@@ -47,7 +47,7 @@ import { receiptTypedData } from "../../seller/src/receipt.js";
 import { verifyIpfs } from "../../showcase/src/ipfs.js";
 import { needsDisputeSync, redactUnruled, unrecordedDisputes } from "./disputes.js";
 import { nextStep, type Facts, type Step } from "./plan.js";
-import { caseFileSource, committedOf, indexCommitted, indexEpoch, loadPool, proofFor, SellerStore, type CommittedTree, type EpochIndex, type PoolItem, type StoreRecord } from "./store.js";
+import { caseFileSource, committedFor, committedOf, indexCommitted, recordCommit, indexEpoch, loadPool, proofFor, SellerStore, type CommittedTree, type EpochIndex, type PoolItem, type StoreRecord } from "./store.js";
 import { buildStatus, type KeeperStatus } from "./status.js";
 
 export const KEEPER_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,6 +88,8 @@ export type EpochRec = {
   night1State?: ClassState;
   /** The exact tree sent with the last commitResponses (W2-R3): disclosures use it when its root is on chain. */
   committed?: CommittedTree;
+  /** Every tree sent, one per root (final audit): a re-commit that does not land keeps the on-chain root's tree. */
+  committedTrees?: CommittedTree[];
 };
 export type KeeperState = {
   network: NetworkName;
@@ -116,6 +118,8 @@ export type KeeperOpts = {
   minDeployerBalance?: bigint;
   /** F2: also request VRF and file for Closed epochs whose sales are in no seller-store record. */
   fileForeign?: boolean;
+  /** Final audit: close an Open epoch even when some of its sales are in no seller-store record. */
+  allowForeign?: boolean;
   closeEarly: boolean;
   /** Per-class sale count an Open epoch must reach before the keeper commits-to-close or closes it. */
   minSales?: Partial<Record<ClassName, number>>;
@@ -137,6 +141,8 @@ export class Keeper {
   private log: (s: string) => void;
   private records: StoreRecord[] = [];
   private ctxCache = new Map<ClassName, Ctx>();
+  /** Set when this tick wrote an ops night-1 state file (the showcase is regenerated only then). */
+  opsStateDirty = false;
 
   constructor(readonly o: KeeperOpts) {
     this.net = o.net;
@@ -249,7 +255,10 @@ export class Keeper {
       }
       this.save();
     }
-    if (this.writesOpsState) writeShowcase(this.net);
+    // Final audit: rewrite the showcase only when this tick changed an ops night-1 state (writeShowcase also keeps
+    // the hand-written sections), so a running keeper never touches docs/showcase.md while the operator edits it.
+    if (this.writesOpsState && this.opsStateDirty) writeShowcase(this.net);
+    this.opsStateDirty = false;
     const status = await buildStatus(this, pub);
     writeJson(this.statusPath, status);
     return status;
@@ -322,7 +331,9 @@ export class Keeper {
     const sales = night1 ? [] : await vr.sales(e);
     const idx = indexEpoch(this.records, vault, e, sales);
     // W2-R3: disclose against the tree the keeper actually committed (saved in its state), not a recomputation.
-    const didx = !night1 && rec.committed && rec.committed.root.toLowerCase() === ep.responseRoot.toLowerCase() ? indexCommitted(rec.committed, this.records, vault, sales) : idx;
+    // Final audit: any tree the keeper sent whose root is on chain, not only the last one sent.
+    const saved = night1 ? undefined : committedFor(rec, ep.responseRoot);
+    const didx = saved ? indexCommitted(saved, this.records, vault, sales) : idx;
     let disclosable = 0;
     let primariesUndisclosed = 0;
     if (ep.sampledAt > 0n && ep.status === 2) {
@@ -356,6 +367,8 @@ export class Keeper {
       simulateVrf: this.o.simulateVrf && this.net.isFork,
       fileForeign: !!this.o.fileForeign,
       auditBps: c.auditBps,
+      foreignSales: night1 ? 0 : idx.missing.length,
+      allowForeign: !!this.o.allowForeign,
     };
     if (!night1 && ep.status === 1 && idx.missing.length) this.log(`  ${cfg.name} epoch ${e}: ${idx.missing.length} vault sale(s) not in the seller store (cannot be disclosed)`);
     return { facts, idx, didx };
@@ -370,7 +383,8 @@ export class Keeper {
     switch (step.do) {
       case "commit": {
         // W2-R3: persist the exact tree first; it is used for disclosure only once its root is the one on chain.
-        rec.committed = committedOf(idx) ?? undefined;
+        const t = committedOf(idx);
+        if (t) recordCommit(rec, t);
         this.save();
         const r = await send(net, seller, { ...V, functionName: "commitResponses", args: [e, idx.root!] }, "commit", `commitResponses ${cls} epoch ${e} (${idx.bySale.size} leaves)`);
         this.tx(rec, "commit", r.transactionHash);
@@ -600,7 +614,13 @@ export class Keeper {
   private night1State(cls: ClassName, rec: EpochRec): { s: ClassState; persist: (s: ClassState) => void } {
     if (this.writesOpsState) {
       const s = this.night1(cls)!;
-      return { s, persist: (x) => writeJson(statePath(this.net, cls), x) };
+      return {
+        s,
+        persist: (x) => {
+          writeJson(statePath(this.net, cls), x);
+          this.opsStateDirty = true;
+        },
+      };
     }
     rec.night1State ??= this.night1(cls)!;
     return {

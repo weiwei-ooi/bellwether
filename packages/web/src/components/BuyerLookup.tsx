@@ -181,7 +181,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
       )}
       <p className="tnum mt-2 text-sm text-muted">
         {r.purchases.length} purchase{r.purchases.length === 1 ? "" : "s"} · {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"}
-        {owed.length ? ` · ${owed.length} credited to claim (the push failed)` : ""} · <span className="break-all font-mono">{addr}</span>
+        {owed.length ? ` · ${owed.length} credited as a pull payment (the push failed; claimOwed pays it)` : ""} · <span className="break-all font-mono">{addr}</span>
       </p>
       {converted.length > 0 && (
         <p className="tnum mt-2 text-sm">
@@ -202,7 +202,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
                 · sale {x.index + 1}
               </span>
               <span>
-                {formatUsdc(x.amount)} USDC{isOwedRefund(x) ? " (credited, to claim)" : ""} · <TxLink hash={x.txHash} />
+                {formatUsdc(x.amount)} USDC{isOwedRefund(x) ? " (credited as a pull payment: claimOwed)" : ""} · <TxLink hash={x.txHash} />
               </span>
               {c && (
                 <span className="basis-full text-xs leading-5 text-muted">

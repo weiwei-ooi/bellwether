@@ -63,6 +63,24 @@ export type CommittedTree = { root: Hex; tree: ReturnType<StandardMerkleTree<Lea
 
 export const committedOf = (idx: EpochIndex): CommittedTree | null => (idx.tree && idx.root ? { root: idx.root, tree: idx.tree.dump() } : null);
 
+/** Where the keeper keeps the trees it sent (final audit: a re-commit that never lands must not lose the tree that
+ *  is on chain). `committed` is the last one sent; `committedTrees` holds every tree sent, one per root. */
+export type CommitLog = { committed?: CommittedTree; committedTrees?: CommittedTree[] };
+
+/** Records a tree before its commitResponses is sent. Earlier trees are kept (one per root), so whichever root ends
+ *  up on chain (the new one, or the old one when the re-commit reverts, times out or is never sent) has its tree. */
+export function recordCommit(rec: CommitLog, t: CommittedTree) {
+  const all = rec.committedTrees ?? (rec.committed ? [rec.committed] : []);
+  rec.committedTrees = [...all.filter((x) => x.root.toLowerCase() !== t.root.toLowerCase()), t];
+  rec.committed = t;
+}
+
+/** The saved tree whose root is the one on chain, or undefined. */
+export function committedFor(rec: CommitLog, onChainRoot: Hex): CommittedTree | undefined {
+  const all = [...(rec.committedTrees ?? []), ...(rec.committed ? [rec.committed] : [])];
+  return all.find((x) => x.root.toLowerCase() === onChainRoot.toLowerCase());
+}
+
 /**
  * The disclosure index from the SAVED committed tree rather than from the store as it is now (W2-R3): a record
  * that reached the store after the commit (or after COMMIT_GRACE) must not change the root the proofs are built

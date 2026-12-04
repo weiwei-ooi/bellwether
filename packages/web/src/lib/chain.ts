@@ -19,7 +19,8 @@ import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, ffwd
 import { mapSlots, type DisputeRuling, type RawSlot, type SampledSale } from "./sample";
 import { parseCaseFile, parseEvidence, type CaseFile } from "./caseFile";
 import { clip } from "./safe";
-import { isPaidRefund, outcomeOf, type Court, type Outcome } from "./epochText";
+import { harmRate } from "./stats";
+import { isPaidRefund, lapsedEpoch, outcomeOf, type Court, type Outcome } from "./epochText";
 
 // ---------------------------------------------------------------- client
 
@@ -283,6 +284,24 @@ export async function vaultSummary(vault: Address): Promise<VaultSummary> {
   return { ...info, epochs, deployBlock: await deployBlockOf(vault) };
 }
 
+/** The ENS record is a mirror of vault state: show whether it agrees with the vault right now. Lapsed epochs
+ *  (refunded by expire() with no claim and no sample) are not harm datapoints, as in the ENS writer. */
+export function vaultCheckFacts(r: { texts: Record<string, string | null | undefined> }, vault: { epochs: Pick<EpochState, "status" | "decided" | "liable" | "sales" | "claimant" | "sampledAt">[] }) {
+  const ruled = vault.epochs.filter((e) => isRuled(e.status) && e.decided > 0 && !lapsedEpoch(e));
+  const L = ruled.reduce((a, e) => a + e.liable, 0);
+  const D = ruled.reduce((a, e) => a + e.decided, 0);
+  // The writer has no "n/a": before any ruled epoch it writes 0.00 and 0.00-1.00 (ens/src/record.ts toTextRecords).
+  const h = harmRate(L, D);
+  const want: [string, string][] = [
+    ["eth.bellwether.harm-rate", D > 0 ? h.rateText : "0.00"],
+    ["eth.bellwether.harm-rate.ci95", h.ciText],
+    ["eth.bellwether.epochs", String(ruled.length)],
+    ["eth.bellwether.sales", String(ruled.reduce((a, e) => a + e.sales, 0))],
+  ];
+  const differs = want.filter(([k, v]) => r.texts[k] !== v).map(([k]) => k.replace("eth.bellwether.", ""));
+  return { L, D, live: D > 0 ? h.rateText : "n/a", differs };
+}
+
 /** Every Kleros vault in packages/ops/deployments (build time), with live state. Never the fast-forward demo
  *  vault (SITE.vaults does not hold it), so it never reaches the counters, the class cards or /me. */
 export async function listVaults(): Promise<VaultSummary[]> {
@@ -397,6 +416,13 @@ export function courtOf(vault: string, arbitrator: string | undefined): Court {
   return arbitrator && arbitrator.toLowerCase() === KLEROS_CORE.toLowerCase() ? "kleros" : "external";
 }
 
+/** Final audit: "kleros" for an unlisted vault only when every filed dispute id is one KlerosCore says it arbitrates
+ *  for this vault (klerosStatus drops the others); otherwise "external". Listed vaults keep their court. */
+export function verifiedCourt(court: Court, listed: boolean, ids: string[], kleros: Map<string, unknown>): Court {
+  if (court !== "kleros" || listed) return court;
+  return ids.every((id) => kleros.has(id)) ? "kleros" : "external";
+}
+
 const ofEpoch = (logs: VLog[], n: number, name: string) => logs.filter((l) => l.eventName === name && l.args.epoch !== undefined && Number(l.args.epoch) === n);
 const ref = (l: VLog, label?: string): TxRef => ({ hash: l.txHash, block: l.blockNumber, label });
 function uniqTx(ls: VLog[], label?: (l: VLog, i: number) => string): TxRef[] {
@@ -442,17 +468,26 @@ export async function loadEpoch(vault: Address, n: number): Promise<EpochData> {
   // A fast-forward vault's dispute ids are MockArbitrator's (0, 1, 2, ...): KlerosCore is never asked about them,
   // since its disputes with the same numbers are unrelated real cases.
   // An unlisted vault whose arbitrator is not KlerosCore ("external") is not asked about either (N2-L2).
-  const court = courtOf(vault, info.arbitrator);
-  const [rulings, kleros] = await Promise.all([disputeRulings(vault, ids), court === "kleros" ? klerosStatus(ids, vault) : Promise.resolve(new Map<string, KlerosStatus>())]);
+  const claimedCourt = courtOf(vault, info.arbitrator);
+  const [rulings, kleros] = await Promise.all([disputeRulings(vault, ids), claimedCourt === "kleros" ? klerosStatus(ids, vault) : Promise.resolve(new Map<string, KlerosStatus>())]);
+  // Final audit (N2-L2 follow-up): an unlisted contract that only claims arbitrator() == KlerosCore gets no Kleros
+  // wording, links, votes or Case files unless KlerosCore says it created every one of its disputes.
+  const court = verifiedCourt(claimedCourt, !!knownVault(vault) || !!ffwdVault(vault), ids, kleros);
   const sample = mapSlots(state.slots, state.court, rulings);
 
   const claim = ofEpoch(logs, n, "ClaimOpened")[0];
   const auditedLog = ofEpoch(logs, n, "Audited").find((l) => l.args.audited);
   const origin: EpochData["origin"] = state.claimant ? "claim" : state.audited ? "audit" : state.wordSet ? "none" : "pending";
-  const expiredLog = ofEpoch(logs, n, "Expired")[0];
+  const expiredLog = ofEpoch(logs, n, "Expired")[0] ?? ofEpoch(logs, n, "Lapsed")[0];
   const equivLog = ofEpoch(logs, n, "Equivocation")[0];
   const finalized = equivLog ?? expiredLog ?? ofEpoch(logs, n, "Finalized")[0];
-  const outcome = outcomeOf({ finalized: !!ofEpoch(logs, n, "Finalized")[0], expired: !!expiredLog, equivocation: !!equivLog, rulings: sample.filter((s) => s.counts).map((s) => s.ruling) });
+  const outcome = outcomeOf({
+    finalized: !!ofEpoch(logs, n, "Finalized")[0],
+    expired: !!expiredLog,
+    equivocation: !!equivLog,
+    lapsed: lapsedEpoch({ status: state.status, decided: state.decided, claimant: state.claimant, sampledAt: state.sampledAt, lapsedEvent: !!ofEpoch(logs, n, "Lapsed")[0], equivocation: !!equivLog }),
+    rulings: sample.filter((s) => s.counts).map((s) => s.ruling),
+  });
   const distributed = ofEpoch(logs, n, "Distributed");
   const refundLogs = ofEpoch(logs, n, "Refund");
 
@@ -539,12 +574,14 @@ function buildTimeline(x: {
   courtStep("filed", "Filed", filed.length > 0, filed.length ? `${filed.length} dispute${filed.length === 1 ? "" : "s"} filed ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, not Kleros)" : x.court === "external" ? "with the vault's own arbitrator (not Kleros)" : "in Kleros court 8"}` : "not filed yet", uniqTx(filed));
   const idSet = new Set(x.ids);
   const rulingLogs = logs.filter((l) => l.eventName === "Ruling" && idSet.has(String(l.args._disputeID)));
-  const fin = ev("Equivocation")[0] ?? ev("Expired")[0] ?? ev("Finalized")[0];
-  const finLabel = fin?.eventName === "Expired" ? "expire" : fin?.eventName === "Equivocation" ? "equivocation proof" : "finalize";
+  const fin = ev("Equivocation")[0] ?? ev("Expired")[0] ?? ev("Lapsed")[0] ?? ev("Finalized")[0];
+  const finLabel = fin?.eventName === "Expired" || fin?.eventName === "Lapsed" ? "expire" : fin?.eventName === "Equivocation" ? "equivocation proof" : "finalize";
   // N2-L3: a fail-safe outcome (expire, equivocation, all refused) is 1/1 by rule, not a measurement.
   const failSafe = x.outcome && x.outcome !== "court" ? x.outcome : null;
   const rulingDetail = failSafe
-    ? `fail-safe (${failSafe === "expired" ? "expired after a timeout" : failSafe === "equivocation" ? "seller equivocation proven" : "every case refused"}): every buyer refunded in full; not a court measurement`
+    ? failSafe === "lapsed"
+      ? "lapsed: nobody claimed and no word came; every buyer refunded in full; not a harm datapoint"
+      : `fail-safe (${failSafe === "expired" ? "expired after a timeout" : failSafe === "equivocation" ? "seller equivocation proven" : "every case refused"}): every buyer refunded in full; not a court measurement`
     : `${x.court === "ffwd" ? "Claude-juror-measured" : "court-measured"} harm rate ${state.liable}/${state.decided}`;
   // A fail-safe can come before any sample (VRF timeout, equivocation): the step is shown even without a court.
   (failSafe ? push : courtStep)(
@@ -557,7 +594,9 @@ function buildTimeline(x: {
   const dist = ev("Distributed")[0];
   const paid = x.refundLogs.filter((l) => (l.args.amount as bigint) > 0n);
   const wallets = new Set(paid.map((l) => String(l.args.buyer).toLowerCase())).size;
-  courtStep(
+  // Final audit: a fail-safe (e.g. an equivocation proven after an unaudited word) still distributes; and any refund
+  // or Distributed log means the step happened, court or not.
+  (failSafe || dist || x.refundLogs.length ? push : courtStep)(
     "distributed",
     "Distributed",
     !!dist,
@@ -573,6 +612,14 @@ function buildTimeline(x: {
   if (dist) steps[steps.length - 1].atBlock = dist.blockNumber;
   const rel = ev("Released")[0];
   push("released", "Released", !!rel, rel ? "the seller's remainder was released" : "after the holdback (and the court, if any)", rel ? [ref(rel)] : []);
+  // Final audit: a fail-safe without a sample (VRF timeout, equivocation before the draw) never had these steps.
+  if (failSafe && !drawn) {
+    const why = failSafe === "lapsed" ? "no sample: nobody claimed and no word came, so the epoch lapsed" : failSafe === "equivocation" ? "no sample: an equivocation proof ended the epoch first" : "no sample: the epoch was expired by timeout";
+    for (const st of steps) if (["origin", "vrf", "sample", "disclosure", "filed"].includes(st.key) && st.state === "pending") Object.assign(st, { state: "skipped", detail: why, time: null });
+  }
+  // Final audit: an epoch closed with 0 sales is Settled at once: nothing after the close happens (no Released event).
+  if (closed && state.sales === 0)
+    for (const st of steps) if (st.key !== "sales" && st.key !== "close") Object.assign(st, { state: "skipped", detail: "no sales: nothing to judge or pay", time: null, txs: [] });
   // The first pending step is "now".
   const firstPending = steps.find((s) => s.state === "pending");
   if (firstPending && state.status !== "Settled") firstPending.state = "now";
@@ -597,7 +644,7 @@ export type Justification = { disputeId: string; juror: Address; choice: number;
 export async function justifications(ids: string[], fromBlock: bigint): Promise<Map<string, Justification[]>> {
   const out = new Map<string, Justification[]>(ids.map((i) => [i, []]));
   if (!ids.length) return out;
-  const key = `vote:${[...ids].sort().join(",")}`;
+  const key = `vote:${fromBlock}:${[...ids].sort().join(",")}`;
   const list = await cached(key, { ttlMs: LOG_TTL, validate: (v) => isArr(v) && v.every(isObj) }, async () => {
     const c = arbClient();
     const to = await latestBlock();
@@ -642,6 +689,7 @@ export function pickCaseFile(list: EvidenceRow[], d: { id: string; responseCid: 
     const doc = parseEvidence(pick.evidence)!;
     return { disputeId: d.id, caseFile: parseCaseFile(doc), txHash: pick.txHash, party: pick.party, others: mine.length - 1 };
   }
+  // Evidence exists but none is the owner's Case file: caseFile null, and callers never link this tx as one.
   if (mine[0]) return { disputeId: d.id, caseFile: null, txHash: mine[0].txHash, party: mine[0].party, others: mine.length };
   return null;
 }
@@ -652,7 +700,7 @@ export async function caseFiles(disputes: { id: string; responseCid: string | nu
   if (!disputes.length) return out;
   const ids = disputes.map((d) => d.id);
   // The module is part of the key: the fast-forward module numbers its disputes 0, 1, 2 too.
-  const key = `evid:${module === EVIDENCE_MODULE ? "" : `${module.toLowerCase()}:`}${[...ids].sort().join(",")}`;
+  const key = `evid:${fromBlock}:${module === EVIDENCE_MODULE ? "" : `${module.toLowerCase()}:`}${[...ids].sort().join(",")}`;
   const list = await cached(key, { ttlMs: LOG_TTL, validate: (v) => isArr(v) && v.every(isObj) }, async () => {
     const c = arbClient();
     const to = await latestBlock();
@@ -725,6 +773,8 @@ export type Totals = {
   /** For epochs in court: how many of their disputes have votes in (KlerosCore period Appeal or later). */
   votes: Map<string, { voted: number; of: number }>;
   vaults: VaultSummary[];
+  /** Final audit: outcome of each finalized epoch, key `${vault lowercase}:${n}` (fail-safe and lapsed included). */
+  outcomes: Map<string, Outcome>;
 };
 
 export const epochKey = (vault: string, n: number) => `${vault.toLowerCase()}:${n}`;
@@ -743,6 +793,36 @@ export function courtCases(epochs: { n: number; status: StatusName; decided: num
   return n;
 }
 
+/** Final audit: the outcome of each finalized epoch of a vault from its logs (Expired / Lapsed / Equivocation /
+ *  Finalized and the court's rulings), keyed by epoch number. Same rule as loadEpoch and packages/ens record.ts,
+ *  so the home page never calls a fail-safe "judged" and never counts a lapsed epoch. Pure (tested). */
+export function epochOutcomes(epochs: (Pick<EpochState, "n" | "status" | "decided" | "claimant" | "sampledAt">)[], logs: VLog[]): Map<number, Outcome> {
+  const has = (name: string) => new Set(logs.filter((l) => l.eventName === name && l.args.epoch !== undefined).map((l) => Number(l.args.epoch)));
+  const expired = has("Expired"),
+    lapsedEv = has("Lapsed"),
+    equiv = has("Equivocation"),
+    finalized = has("Finalized");
+  const epochOfDispute = new Map(logs.filter((l) => l.eventName === "DisputeFiled").map((l) => [String(l.args.disputeId), Number(l.args.epoch)]));
+  const rulingsBy = new Map<number, number[]>();
+  for (const l of logs.filter((x) => x.eventName === "Ruling")) {
+    const e = epochOfDispute.get(String(l.args._disputeID));
+    if (e !== undefined) rulingsBy.set(e, [...(rulingsBy.get(e) ?? []), Number(l.args._ruling)]);
+  }
+  const out = new Map<number, Outcome>();
+  for (const e of epochs) {
+    if (!isRuled(e.status) || e.decided === 0) continue;
+    const o = outcomeOf({
+      finalized: finalized.has(e.n),
+      expired: expired.has(e.n) || lapsedEv.has(e.n),
+      equivocation: equiv.has(e.n),
+      lapsed: lapsedEpoch({ status: e.status, decided: e.decided, claimant: e.claimant, sampledAt: e.sampledAt, lapsedEvent: lapsedEv.has(e.n), equivocation: equiv.has(e.n) }),
+      rulings: rulingsBy.get(e.n) ?? [],
+    });
+    if (o) out.set(e.n, o);
+  }
+  return out;
+}
+
 export async function totals(): Promise<Totals> {
   const vaults = await listVaults();
   const logs = await Promise.all(vaults.map((v) => vaultLogs(v.address)));
@@ -754,9 +834,12 @@ export async function totals(): Promise<Totals> {
   const txs = new Set<string>();
   const byEpoch = new Map<string, EpochRefunds>();
   const perVault = new Map<Address, bigint>();
+  const outcomes = new Map<string, Outcome>();
   vaults.forEach((v, i) => {
+    for (const [n, o] of epochOutcomes(v.epochs, logs[i])) outcomes.set(epochKey(v.address, n), o);
     for (const e of v.epochs) {
-      if (isRuled(e.status) && e.decided > 0) salesCovered += e.sales;
+      // Final audit: a lapsed epoch (nobody claimed, no word) covers no sale with a ruling (as ENS).
+      if (isRuled(e.status) && e.decided > 0 && outcomes.get(epochKey(v.address, e.n)) !== "lapsed") salesCovered += e.sales;
       if (e.claimant) claimants.add(e.claimant.toLowerCase());
     }
     casesRuled += courtCases(v.epochs, logs[i]);
@@ -802,7 +885,7 @@ export async function totals(): Promise<Totals> {
         }),
     ),
   );
-  return { salesCovered, casesRuled, walletsRefunded: wallets.size, neverComplained, refunded, refundTxs: txs.size, topRefundVault, byEpoch, votes, vaults };
+  return { salesCovered, casesRuled, walletsRefunded: wallets.size, neverComplained, refunded, refundTxs: txs.size, topRefundVault, byEpoch, votes, vaults, outcomes };
 }
 
 /** Two buyers for the /me "Try" buttons, picked from the chain at runtime: in the epoch with the most refunded

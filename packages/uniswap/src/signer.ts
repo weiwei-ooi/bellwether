@@ -85,12 +85,30 @@ function opsDeployBlock(net: Network, vault: Address): bigint {
   return BigInt(hit?.block ?? "0");
 }
 
-export function readOrders(path: string): SignedOrder[] {
+/** Final audit (as N2-L1 for the seller store): a malformed line (a partial append after a kill or ENOSPC) is
+ *  skipped with a warning instead of failing every later sign and relay run. A lost order only means the buyer
+ *  signs again. */
+export function readOrders(path: string, warn: (m: string) => void = (m) => console.warn(m)): SignedOrder[] {
   if (!existsSync(path)) return [];
-  return readFileSync(path, "utf8")
+  const out: SignedOrder[] = [];
+  readFileSync(path, "utf8")
     .split("\n")
-    .filter((l) => l.trim())
-    .map(parseSigned);
+    .forEach((l, i) => {
+      if (!l.trim()) return;
+      try {
+        out.push(parseSigned(l));
+      } catch (e) {
+        warn(`${path}:${i + 1}: skipped a malformed order line (${(e as Error).message.slice(0, 80)})`);
+      }
+    });
+  return out;
+}
+
+/** Appends lines, starting a fresh line when the file does not end in one (a partial write costs only itself). */
+function appendLines(file: string, text: string) {
+  const prev = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const fresh = prev.length > 0 && !prev.endsWith("\n");
+  appendFileSync(file, (fresh ? "\n" : "") + text);
 }
 
 export async function signOrders(o: SignOpts): Promise<SignRow[]> {
@@ -268,7 +286,7 @@ export async function signOrders(o: SignOpts): Promise<SignRow[]> {
   }
   if (out.length) {
     mkdirSync(dirname(file), { recursive: true });
-    appendFileSync(file, out.map((x) => serializeSigned(x) + "\n").join(""));
+    appendLines(file, out.map((x) => serializeSigned(x) + "\n").join(""));
   }
   return rows;
 }

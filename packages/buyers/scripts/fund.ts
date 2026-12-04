@@ -4,11 +4,12 @@
 //   tsx scripts/fund.ts --network fork|arbitrumSepolia --index-range 3000-3059 [--watchdog <n answers>] [--only-watchdog] [--dry-run]
 import { getAddress, type Address } from "viem";
 import { clients, fmtUsdc, sendBatch, usdcAbi } from "../../ops/lib/chain.js";
-import { arg, flag, networkFromArgs, PRICE } from "../../ops/lib/config.js";
+import { arg, flag, networkFromArgs, PRICE, assertRpcMatches } from "../../ops/lib/config.js";
 import { account, buyerAccount } from "../../ops/lib/keys.js";
 import { assertFreshRange, CLASS_C_RANGE, parseRange } from "../src/target.js";
 
 const net = networkFromArgs();
+await assertRpcMatches(net); // final audit: --network fork must be anvil, a real network must not be
 const { pub } = clients(net);
 const indices = parseRange(arg("index-range") ?? CLASS_C_RANGE);
 assertFreshRange(indices, flag("allow-reuse"));
