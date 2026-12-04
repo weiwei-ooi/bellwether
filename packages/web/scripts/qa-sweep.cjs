@@ -30,6 +30,8 @@ const PAGES = [
   ["epoch-ffwd0", `/vault/${FF}/epoch/0/`],
   ["seller-sage", "/seller/sage.bellwether.eth/"],
   ["seller-atlas", "/seller/atlas.bellwether.eth/"],
+  ["seller-watchdog", "/seller/watchdog.bellwether.eth/"],
+  ["seller-watchdog-q", "/seller/?name=watchdog.bellwether.eth"],
   ["me", `/me/?address=${BUYER}`],
   ["mechanism", "/mechanism/"],
 ];

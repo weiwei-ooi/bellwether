@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { SellerView } from "@/components/SellerView";
-import { SITE } from "@/lib/config";
+import { AGENTS, SITE } from "@/lib/config";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return SITE.sellers.map((name) => ({ name }));
+  return [...SITE.sellers, ...AGENTS.map((a) => a.name)].map((name) => ({ name }));
 }
 
 type P = { params: Promise<{ name: string }> };

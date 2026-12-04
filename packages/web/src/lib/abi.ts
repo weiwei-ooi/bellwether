@@ -1118,6 +1118,16 @@ export const resolverReadAbi = [
     ],
     outputs: [{ name: "", type: "bytes" }],
   },
+  {
+    type: "function",
+    name: "data",
+    stateMutability: "view",
+    inputs: [
+      { name: "node", type: "bytes32" },
+      { name: "key", type: "string" },
+    ],
+    outputs: [{ name: "", type: "bytes" }],
+  },
 ] as const;
 
 export const registryReadAbi = [

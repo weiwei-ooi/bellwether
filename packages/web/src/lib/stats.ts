@@ -85,3 +85,23 @@ export function formatUsdc(micro: bigint): string {
   if (f.length < 2) f = f.padEnd(2, "0");
   return `${neg ? "-" : ""}${i}.${f}`;
 }
+
+/** The harm rate as the epoch page shows it next to the refund: two decimals when they hold it exactly (2/5 ->
+ *  "0.40"), else three (1/3 -> "0.333"), so it reads like the refund share (33.3%). `stored` is the record's value,
+ *  rounded up to hundredths (1/3 -> "0.34"); `exact` says whether the two agree. */
+export function shownRate(liable: number, decided: number): { text: string; stored: string; exact: boolean } {
+  const stored = harmRate(liable, decided).rateText;
+  if (decided === 0) return { text: stored, stored, exact: true };
+  const exact = (liable * 100) % decided === 0;
+  return { text: exact ? stored : (liable / decided).toFixed(3), stored, exact };
+}
+
+/** Court cost as a share of an epoch's revenue: k cases x fee (ETH) x ETH price, over sales x price. And the epoch
+ *  revenue (and sales) at which the court costs `targetPct` of it. Inputs as numbers (an illustration, not money). */
+export function breakEven(o: { k: number; feeEth: number; ethUsd: number; pricePerSale: number; targetPct: number }): { courtUsd: number; revenueUsd: number; sales: number } | null {
+  const { k, feeEth, ethUsd, pricePerSale, targetPct } = o;
+  if (![k, feeEth, ethUsd, pricePerSale, targetPct].every((x) => Number.isFinite(x) && x > 0)) return null;
+  const courtUsd = k * feeEth * ethUsd;
+  const revenueUsd = courtUsd / (targetPct / 100);
+  return { courtUsd, revenueUsd, sales: Math.ceil(revenueUsd / pricePerSale - 1e-9) };
+}

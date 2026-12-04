@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { harmRate } from "@/lib/stats";
 import { PoolCard } from "@/components/Uniswap";
+import { BreakEvenCard } from "@/components/Economics";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -113,9 +114,23 @@ export default function Page() {
 
       <H id="why-k">Why k disputes, not 150</H>
       <p className="mt-2">
-        A dispute in court 8 costs about 0.00081 ETH (three jurors), roughly 120 times the price of a $0.02 sale. Judging every sale would cost more than the sales.
+        A dispute in testnet court 8 costs 0.00081 ETH for three jurors (read live in the card below), many times the price of a $0.02 sale. Judging every sale
+        would cost more than the sales.
         Judging five, chosen at random, gives an unbiased estimate of the share the court would find bad across all of them: r̂ = liable / decided. That share is
         the <strong>court-measured harm rate</strong>, and each buyer is refunded r̂ × what they paid (multiply first, round down), pushed from the holdback.
+      </p>
+      <p className="mt-2">
+        A buyer&rsquo;s claim pays its own court fees through the claim bond, <span className="whitespace-nowrap">min(k, n) × arbitrationCost</span>; that bond is
+        not returned in v0. Epochs picked by the audit lottery are paid from ETH the operator tops up into the vault&rsquo;s fee pool: there is no audit levy in v0.
+      </p>
+      <BreakEvenCard />
+
+      <H id="mainnet">Path to mainnet (v1 proposals, not built)</H>
+      <p className="mt-2">
+        None of this is in the deployed contracts. Each is a change we would make before real money: <strong>loser pays</strong>, so when the court finds r̂ &gt; 0
+        the claimant&rsquo;s bond is reimbursed from the epoch&rsquo;s holdback before refunds, and a claim that finds nothing costs the claimant; a{" "}
+        <strong>per-sale levy</strong>, a small share of each sale set aside to fund audits, converted to ETH for court fees through Uniswap v4 as refunds are, with fees accounted per epoch so one epoch&rsquo;s audit is paid by its own sales; and <strong>k scaled to value</strong>, more cases
+        for an epoch with more money at stake, so the interval narrows where it matters and the court stays a small share of revenue.
       </p>
 
       <H id="interval">The interval</H>
@@ -219,8 +234,40 @@ export default function Page() {
           <strong>Testnet.</strong> Everything here runs on Arbitrum Sepolia, the Kleros v2 testnet court and Sepolia ENS, with test USDC.
         </li>
         <li>
-          <strong>One testnet juror.</strong> Every vote in cases 226 to 239 was cast by a single AI juror account on the Kleros v2 testnet, holding all three
-          seats. On mainnet, court 8 draws human or AI jurors who stake PNK.
+          <strong>One testnet juror.</strong> Every vote in cases 226 to 239 was cast by a single AI juror account on the Kleros v2 testnet (
+          <a className="link font-mono" href="https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" target="_blank" rel="noopener noreferrer">
+            0x2453…d8C6<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          ), holding all three seats. It is a generic bot that rules on every court-8 testnet case and never saw the planted labels, so &ldquo;agreed with the
+          planted label 14/14&rdquo; shows the pipeline ran end to end, not how accurate a court is. A mainnet Kleros court for agent commerce would draw its
+          jurors from those who stake PNK in it; nothing here ran on mainnet.
+        </li>
+      </ul>
+
+      <h3 className="mt-6 font-serif text-xl">Kleros: known limits</h3>
+      <ul className="mt-2 list-disc space-y-2 pl-5">
+        <li>
+          <strong>The court timeout can override a late ruling.</strong> If an epoch&rsquo;s sample is not finalized 30 days after it was drawn (
+          <code className="font-mono text-sm">COURT_TIMEOUT</code>, a fixed constant), anyone can call <code className="font-mono text-sm">expire()</code>, which
+          rules the epoch fully liable and refunds every buyer in full. A ruling that arrives later, for example after funded appeals, changes nothing. This fails
+          safe for buyers, but it can override a Kleros ruling that is still moving. v1: derive the timeout from the court&rsquo;s periods, and never expire an
+          epoch while one of its disputes is still in appeal.
+        </li>
+        <li>
+          <strong>Ruling 0 has more than one cause.</strong> Kleros returns 0 (&ldquo;refused to arbitrate&rdquo;) when jurors refuse, but also for a tie and
+          when no vote is revealed. The vault treats every 0 the same way: the case is replaced by a spare sale; with no spare left it is dropped from the
+          estimate; only if every case ends at 0 is the epoch ruled fully liable.
+        </li>
+        <li>
+          <strong>The Case file is written by the operator.</strong> Each case&rsquo;s facts reach the jurors in one Case file that the Bellwether operator
+          submits, built from the seller-signed response. The EvidenceModule is permissionless, so anyone can post a look-alike; the policy tells jurors to use
+          the item whose response hash matches the case page, and this site shows only the operator&rsquo;s. v1: render the case from the disclosed response
+          file through a Kleros SDK data mapping, so no operator text sits between the seller&rsquo;s answer and the jurors.
+        </li>
+        <li>
+          <strong>Appeals.</strong> Either side, or anyone, can fund an appeal during a case&rsquo;s appeal period (45 minutes in testnet court 8). The vault
+          acts only on the final ruling that KlerosCore executes through <code className="font-mono text-sm">rule()</code>, so an appealed case simply
+          finishes later, within the 30-day timeout above. No case in this demo was appealed.
         </li>
       </ul>
       <p className="mt-4 text-sm text-muted">

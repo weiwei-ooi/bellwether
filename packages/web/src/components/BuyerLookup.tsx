@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import { buyerReport, demoBuyers, type BuyerReport } from "@/lib/chain";
-import { epochHref } from "@/lib/config";
+import { AGENTS, epochHref, sellerHref, vaultLabel } from "@/lib/config";
+import { readSeller } from "@/lib/ens";
 import { isOwedRefund } from "@/lib/epochText";
 import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, convKey, formatEth } from "@/lib/uniswap";
@@ -124,7 +125,19 @@ function Result({ addr }: { addr: Address }) {
   return <Report addr={addr} r={r.data} />;
 }
 
+/** The ENS name of an address, for the agent names this site knows (the watchdog), only if the name's live address
+ *  record (coin type 2147905262) points back at it. */
+async function knownName(addr: Address): Promise<string | null> {
+  const cands = AGENTS.filter((a) => a.address?.toLowerCase() === addr.toLowerCase());
+  for (const a of cands) {
+    const r = await readSeller(a.name);
+    if (r.trusted && r.payee?.toLowerCase() === addr.toLowerCase()) return r.name;
+  }
+  return null;
+}
+
 function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
+  const ens = useAsync(() => knownName(addr).catch(() => null), [addr], "ens:");
   const total = r.refunds.reduce((a, x) => a + x.amount, 0n);
   const classes = new Set(r.refunds.map((x) => `${x.vault}:${x.epoch}`));
   const claimed = new Set(r.claims.map((c) => `${c.vault}:${c.epoch}`));
@@ -157,6 +170,15 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
       ) : (
         <p className="font-serif text-2xl">This address has not bought from a Bellwether vault.</p>
       )}
+      {ens.data && (
+        <p className="mt-2 text-sm">
+          ENS name:{" "}
+          <Link href={sellerHref(ens.data)} className="link font-medium">
+            {ens.data}
+          </Link>{" "}
+          <span className="text-muted">(its address record on Sepolia ENS points back at this wallet)</span>
+        </p>
+      )}
       <p className="tnum mt-2 text-sm text-muted">
         {r.purchases.length} purchase{r.purchases.length === 1 ? "" : "s"} · {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"}
         {owed.length ? ` · ${owed.length} credited to claim (the push failed)` : ""} · <span className="break-all font-mono">{addr}</span>
@@ -173,7 +195,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
             return (
             <li key={`${x.txHash}-${x.index}`} className="tnum flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
               <span>
-                {x.sellerName} <span className="text-muted">({x.vaultKey === "smoke" ? "smoke test" : `vault ${x.vaultKey ?? "?"}`})</span> ·{" "}
+                {x.sellerName} <span className="text-muted">({vaultLabel(x.vaultKey)})</span> ·{" "}
                 <Link href={epochHref(x.vault, x.epoch)} className="link">
                   epoch {x.epoch}
                 </Link>{" "}

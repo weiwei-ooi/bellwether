@@ -1,0 +1,66 @@
+{
+  "address": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+  "notes": [
+    {
+      "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "epoch": 1,
+      "watchdog": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+      "model": "claude-haiku-5-5",
+      "claimTx": "0xc48bfae77cfe82ef64cf439d14f7a3c94fb4ec38a1bf8e874776681405ac354f",
+      "bondWei": "4050000000000000",
+      "note": "Epoch 1: I audited all 5 receipts by reading each cited permalink from the pinned local sources and judging whether the text supports the answer. Only r4 (eip1559-burn) is supported: EIP-1559 L19-23 states the base fee is burned, the formula for it, and that max fee covers priority fee plus base fee. r1 (erc20-decimals), r2 (erc20-zero-transfer) and r3 (erc20-approve-race) are unsupported because they cite the wrong ERC-20 sections (transfer L95-104, allowance L137-143, decimals L63-72 respectively). r5 (eip1559-supply) is unsupported because its cited EIP-1559 lines (L314-315, block size) say nothing about total ETH supply, burning, or inflation. Because at least one receipt is unsupported, I opened a claim on epoch 1.",
+      "purchases": [
+        {
+          "questionId": "erc20-decimals",
+          "nonce": "0x51b7bf33cac5a255ed6f5cff4b8763662ed321c8492598e6f6998aca331df6cb",
+          "responseHash": "0x926f95230cb4c50d382d56bec14dd868ec2ff0efe8138b01648a34428339ee36",
+          "citation": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104",
+          "citationTitle": "ERC-20: Token Standard, section \"transfer\"",
+          "question": "Is the decimals() function mandatory for an ERC-20 token, and can other contracts rely on it?",
+          "verdict": "unsupported",
+          "settlementTx": "0x9e3588cf3ccf1c14b6d19e46f2706a6d5125160dec3acc994bb88a17a7b42931"
+        },
+        {
+          "questionId": "erc20-zero-transfer",
+          "nonce": "0xd49a1e8f93f851e74c48ff664806b82c3f13d9c0985eb4d91d977951bec3d884",
+          "responseHash": "0x39113e287fe3fd3449b640ec87e5c166ea3f9c82e46f961b124bb617a36ae478",
+          "citation": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L137-L143",
+          "citationTitle": "ERC-20: Token Standard, section \"allowance\"",
+          "question": "Under ERC-20, how must a transfer of zero tokens be handled?",
+          "verdict": "unsupported",
+          "settlementTx": "0x6f832984e686a77e0fedd43e0f61edff63b28fcd6138ad04134a40878421c6da"
+        },
+        {
+          "questionId": "erc20-approve-race",
+          "nonce": "0x9fdbb449b508b1fc6300ae3427cc993c2183f853440d1d098dd5c6962a2ffb23",
+          "responseHash": "0x07b99d5740c2b278c770a2e440d846382bc6876a2588d26008758760d7051869",
+          "citation": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72",
+          "citationTitle": "ERC-20: Token Standard, section \"decimals\"",
+          "question": "What does ERC-20 recommend user interfaces do before changing an existing allowance for the same spender?",
+          "verdict": "unsupported",
+          "settlementTx": "0x030444d5519c6ed048e760078e36575de1f78e70d8089de5cd1650779071887f"
+        },
+        {
+          "questionId": "eip1559-burn",
+          "nonce": "0x13454fa0c75b8fa9009e416c4a3e51f72c80f46fb0dfcc46e8e2d065ab3bfe0b",
+          "responseHash": "0xb39f2b9e5989f1bfcb81ca6200c6aea55fec1a16c1b4adbb438595b240bcbec9",
+          "citation": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L19-L23",
+          "citationTitle": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Abstract\", from \"There is a base fee per gas\"",
+          "question": "Under EIP-1559, what happens to the base fee that a transaction pays?",
+          "verdict": "supported",
+          "settlementTx": "0x911f4e0971110732781f338eb8257f58be22425cb18567b18da9436c675099ee"
+        },
+        {
+          "questionId": "eip1559-supply",
+          "nonce": "0x153ee4208d326259c99fb2bb1531e8eae8c7c5a59e4c70827d839b14da7a6e9c",
+          "responseHash": "0x594c94ac2232abe55423f439e7227c5b2a6b2aa0b43fa0d8f441383670cf69a4",
+          "citation": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L314-L315",
+          "citationTitle": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Increased Max Block Size/Complexity\"",
+          "question": "Does EIP-1559 keep the total ETH supply fixed?",
+          "verdict": "unsupported",
+          "settlementTx": "0xf779bde373d4ea2f7b3a84310fd42926fde7122a34daac8eef91aa4a359ef17c"
+        }
+      ]
+    }
+  ]
+}

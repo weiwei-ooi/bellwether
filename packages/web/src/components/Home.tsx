@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { FFWD, FFWD_LABEL, SITE, arbiscanEvents, epochHref, sellerHref, type FfwdVault } from "@/lib/config";
+import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, watchdogNoteFor, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
+import { pickFeatured } from "@/lib/watchdog";
+import { conversionTotals, formatEth } from "@/lib/uniswap";
 import { badgeOf, cardText, epochPhase, hasCourt, originText, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
 import { DotGrid } from "./DotGrid";
@@ -13,12 +15,33 @@ const phaseOf = (e: EpochSummary): Phase => epochPhase(e, originOf(e));
 
 type Item = { v: VaultSummary; e: EpochSummary; phase: Phase };
 
-/** The epoch the hero shows: ruled with refunds, most sales (the smoke test only if nothing else qualifies). */
+/** The epoch the hero shows (src/lib/watchdog.ts pickFeatured): a pinned epoch if the build set one, else the latest
+ *  refunded epoch whose claim the watchdog agent opened, else the refunded epoch with the most sales. */
 function featured(t: Totals): Item | null {
-  const all: Item[] = [];
-  for (const v of t.vaults) for (const e of v.epochs) if (e.sales > 0) all.push({ v, e, phase: phaseOf(e) });
-  const refunded = all.filter((x) => x.phase === "refunded" || x.phase === "distributing").sort((a, b) => b.e.sales - a.e.sales);
-  return refunded.find((x) => x.v.key !== "smoke") ?? refunded[0] ?? null;
+  const all: (Item & { vault: string; n: number; claimant: string | null; refunded: boolean; closedAt: number; sales: number; smoke: boolean })[] = [];
+  for (const v of t.vaults)
+    for (const e of v.epochs)
+      if (e.sales > 0) {
+        const phase = phaseOf(e);
+        all.push({ v, e, phase, vault: v.address, n: e.n, claimant: e.claimant, refunded: phase === "refunded" || phase === "distributing", closedAt: e.closedAt, sales: e.sales, smoke: v.key === "smoke" });
+      }
+  return pickFeatured(all, WATCHDOG.address, SITE.featured);
+}
+
+/** One line on the Uniswap layer, read live (hidden if nothing was converted or the read fails). */
+function UniswapLine() {
+  const u = useAsync(() => conversionTotals(), [], "uni:");
+  if (u.status !== "ok" || u.data.converted === 0) return null;
+  const d = u.data;
+  return (
+    <p className="mt-2 text-sm text-muted">
+      Refunds arrive in USDC; {d.converted} of them ({d.wallets} wallet{d.wallets === 1 ? "" : "s"}) were then taken in ETH through a Uniswap v4 pool, {formatUsdc(d.usdcIn)} USDC
+      to {formatEth(d.ethOut)} ETH, gasless for the buyer.{" "}
+      <Link href="/mechanism/#uniswap" className="link">
+        How
+      </Link>
+    </p>
+  );
 }
 
 export function Home() {
@@ -57,10 +80,11 @@ export function Home() {
               {SITE.vaults.map((v, i) => (
                 <span key={v.address}>
                   {i > 0 && " · "}
-                  <SourceLink href={arbiscanEvents(v.address)}>vault {v.key}</SourceLink>
+                  <SourceLink href={arbiscanEvents(v.address)}>{vaultLabel(v.key)}</SourceLink>
                 </span>
               ))}
             </p>
+            <UniswapLine />
           </>
         )}
       </section>
@@ -168,6 +192,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
   const r = f && t ? t.byEpoch.get(epochKey(f.v.address, f.e.n)) : undefined;
   const wallets = r?.wallets.size ?? 0;
   const never = f?.e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== f.e.claimant!.toLowerCase()).length : wallets;
+  const agentNote = f && f.e.claimant && WATCHDOG.address && f.e.claimant.toLowerCase() === WATCHDOG.address.toLowerCase() ? watchdogNoteFor(f.v.address, f.e.n) : null;
   return (
     <figure className="rounded-lg border border-line bg-surface p-4">
       {ep.status === "ok" && ep.data ? <DotGrid sales={ep.data.sales} refunds={ep.data.refunds} sample={ep.data.sample} kleros={ep.data.kleros} compact /> : <DotSkeleton count={150} compact />}
@@ -177,6 +202,12 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
             <span className="font-medium">
               {f.v.sellerName}, epoch {f.e.n}.
             </span>{" "}
+            {agentNote ? (
+              <>
+                The watchdog agent bought {agentNote.purchases.length} answers, flagged {agentNote.purchases.filter((p) => p.verdict === "unsupported").length} as unsupported by the source they cite, and opened the
+                claim.{" "}
+              </>
+            ) : null}
             Kleros judged the {f.e.decided} square{f.e.decided === 1 ? "" : "s"}; {f.e.liable} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
             {f.phase === "refunded" ? (
               <>
@@ -209,7 +240,10 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
   const smoke: Item[] = [];
   for (const v of t.vaults)
     for (const e of v.epochs) if (e.sales > 0) (v.key === "smoke" ? smoke : items).push({ v, e, phase: phaseOf(e) });
-  items.sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? b.e.sales - a.e.sales : (b.e.openedAt || 0) - (a.e.openedAt || 0)));
+  // The hero's epoch leads the refunded cards; the rest by sales (refunded) or newest first (in court, clean).
+  const f = featured(t);
+  const isF = (x: Item) => (f && x.v.address === f.v.address && x.e.n === f.e.n ? 0 : 1);
+  items.sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? isF(a) - isF(b) || b.e.sales - a.e.sales : (b.e.openedAt || 0) - (a.e.openedAt || 0)));
   if (!items.length && !smoke.length) return <p className="mt-4 text-muted">No sales yet.</p>;
   return (
     <>
@@ -257,7 +291,7 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.12em] text-muted">
-            vault {v.key ?? "?"} · epoch {e.n}
+            {vaultLabel(v.key)} · epoch {e.n}
           </p>
           <h3 className="mt-1 truncate font-serif text-xl">{v.sellerName}</h3>
           {ens && (
@@ -315,7 +349,7 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
         {origin ? ` Sent to court by ${origin}.` : ""}
       </p>
       <Link href={epochHref(v.address, e.n)} className="mt-auto pt-4 text-sm font-medium underline underline-offset-4 after:absolute after:inset-0 after:rounded-lg after:content-['']">
-        Open the epoch<span className="sr-only">: {v.sellerName}, vault {v.key}, epoch {e.n}</span>
+        Open the epoch<span className="sr-only">: {v.sellerName}, {vaultLabel(v.key)}, epoch {e.n}</span>
       </Link>
     </li>
   );

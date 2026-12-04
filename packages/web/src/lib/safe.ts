@@ -91,12 +91,18 @@ export function arbiscanTxLabel(url: string): string | null {
 /** Plain host + path of a URL, for a link that is not one of the recognised shapes. */
 export const hostPath = (url: string) => url.replace(/^https?:\/\//, "");
 
-/** Loopback hosts (a seller's local demo endpoint). */
+/** Loopback, private or link-local hosts (a seller's local demo endpoint): not reachable by a buyer elsewhere. */
 export function isLocalUrl(raw: string | null | undefined): boolean {
   if (!raw) return false;
   try {
-    const h = new URL(raw).hostname;
-    return h === "127.0.0.1" || h === "localhost" || h === "[::1]" || h === "0.0.0.0";
+    const h = new URL(raw).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h === "0.0.0.0" || h === "::1" || h === "::") return true;
+    const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(h);
+    if (m) {
+      const [a, b] = [Number(m[1]), Number(m[2])];
+      return a === 127 || a === 10 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+    }
+    return /^(fc|fd|fe8|fe9|fea|feb)[0-9a-f]*:/.test(h);
   } catch {
     return false;
   }

@@ -3,6 +3,7 @@
 // bellwether.eth registers for the label (otherwise the records are not Bellwether's and the guard refuses).
 import {
   bytesToHex,
+  hexToBytes,
   createPublicClient,
   decodeFunctionResult,
   encodeFunctionData,
@@ -20,7 +21,7 @@ import { normalize } from "viem/ens";
 import { sepolia } from "viem/chains";
 import { registryReadAbi, resolverReadAbi, universalResolverAbi } from "./abi";
 import { cached, isObj } from "./cache";
-import { ARB_SEPOLIA_COIN_TYPE, ENS_ETH_REGISTRY, ENS_PARENT, ENS_UNIVERSAL_RESOLVER, SEPOLIA_RPCS } from "./config";
+import { ARB_CHAIN_ID, ARB_SEPOLIA_COIN_TYPE, ENS_ETH_REGISTRY, ENS_PARENT, ENS_UNIVERSAL_RESOLVER, SEPOLIA_RPCS, USDC, WETH9, knownKlerosVault } from "./config";
 import { clip } from "./safe";
 
 let _sep: PublicClient | null = null;
@@ -84,7 +85,7 @@ function isNoRecord(e: unknown): boolean {
   return false;
 }
 
-type Fn = "text" | "addr";
+type Fn = "text" | "addr" | "data";
 async function urResolve(name: string, fn: Fn, rest: unknown[]): Promise<{ value: any; resolver: Address } | null> {
   const c = sepoliaClient();
   const calldata = encodeFunctionData({ abi: resolverReadAbi, functionName: fn, args: [namehash(name), ...rest] as any });
@@ -108,8 +109,67 @@ export type EnsRecord = {
   /** Resolver bellwether.eth registers for the label (the Bellwether-managed one). */
   registeredResolver: Address | null;
   trusted: boolean;
+  /** ENSIP-31 `payment-preference` (ERC-7930 addresses, most preferred first), raw; null if not set. */
+  preference: Hex | null;
   readAt: number;
 };
+
+/** One ERC-7930 v1 address (as packages/ens/src/resolve.ts decodeInteropAddresses). */
+export type InteropAddress = { chainType: number; chainId: bigint; address: Address };
+
+/** Decode a concatenated list of ERC-7930 v1 addresses (ENSIP-31 payment-preference). Throws on malformed data. */
+export function decodeInteropAddresses(data: Hex): InteropAddress[] {
+  const b = hexToBytes(data);
+  const out: InteropAddress[] = [];
+  let i = 0;
+  while (i < b.length) {
+    if (i + 6 > b.length) throw new Error("ERC-7930: truncated header");
+    const version = (b[i] << 8) | b[i + 1];
+    if (version !== 1) throw new Error(`ERC-7930: unsupported version ${version}`);
+    const chainType = (b[i + 2] << 8) | b[i + 3];
+    const refLen = b[i + 4];
+    i += 5;
+    if (i + refLen + 1 > b.length) throw new Error("ERC-7930: truncated chain reference");
+    const chainId = refLen === 0 ? 0n : BigInt(bytesToHex(b.slice(i, i + refLen)));
+    i += refLen;
+    const addrLen = b[i];
+    i += 1;
+    if (i + addrLen > b.length) throw new Error("ERC-7930: truncated address");
+    if (addrLen !== 20) throw new Error(`ERC-7930: expected a 20-byte address, got ${addrLen}`);
+    out.push({ chainType, chainId, address: getAddress(bytesToHex(b.slice(i, i + addrLen))) });
+    i += addrLen;
+  }
+  return out;
+}
+
+const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+
+/** ENSIP-31 preference in words, most preferred first: "native ETH on Arbitrum Sepolia", "USDC on Arbitrum
+ *  Sepolia", or the raw chain and address for anything else. null if the data does not decode. */
+export function describePreference(data: Hex | null): { text: string; address: Address; chainId: bigint }[] | null {
+  if (!data) return [];
+  let list: InteropAddress[];
+  try {
+    list = decodeInteropAddresses(data);
+  } catch {
+    return null;
+  }
+  const chain = (id: bigint) => (id === BigInt(ARB_CHAIN_ID) ? "Arbitrum Sepolia" : `chain ${id}`);
+  return list.map((e) => {
+    const a = e.address;
+    const what =
+      e.chainType !== 0
+        ? `${a} (chain type ${e.chainType})`
+        : a === NATIVE_SENTINEL || a === zeroAddress
+          ? "native ETH"
+          : e.chainId === BigInt(ARB_CHAIN_ID) && a === getAddress(USDC)
+            ? "USDC"
+            : e.chainId === BigInt(ARB_CHAIN_ID) && a === getAddress(WETH9)
+              ? "WETH"
+              : a;
+    return { text: `${what} on ${chain(e.chainId)}`, address: a, chainId: e.chainId };
+  });
+}
 
 export async function readSeller(name: string): Promise<EnsRecord> {
   const label = sellerLabel(name);
@@ -125,6 +185,7 @@ export async function readSeller(name: string): Promise<EnsRecord> {
         Object.values(v.texts).every((t) => t === null || typeof t === "string") &&
         (v.payee === null || (typeof v.payee === "string" && /^0x[0-9a-fA-F]{40}$/.test(v.payee))) &&
         typeof v.trusted === "boolean" &&
+        (v.preference === null || (typeof v.preference === "string" && /^0x[0-9a-fA-F]*$/.test(v.preference))) &&
         typeof v.readAt === "number",
     },
     async () => {
@@ -141,6 +202,8 @@ export async function readSeller(name: string): Promise<EnsRecord> {
     );
     const a = await urResolve(n, "addr", [ARB_SEPOLIA_COIN_TYPE]);
     if (a) resolvers.add(a.resolver.toLowerCase());
+    const pref = await urResolve(n, "data", ["payment-preference"]);
+    if (pref && pref.value !== "0x") resolvers.add(pref.resolver.toLowerCase());
     const raw = a?.value as Hex | undefined;
     const payee = raw && raw.length === 42 && !/^0x0*$/.test(raw) ? getAddress(raw) : null;
 
@@ -157,10 +220,18 @@ export async function readSeller(name: string): Promise<EnsRecord> {
       resolver: used,
       registeredResolver,
       trusted: resolvers.size === 1 && !!registeredResolver && used!.toLowerCase() === registeredResolver.toLowerCase(),
+      preference: pref && typeof pref.value === "string" && pref.value !== "0x" ? (pref.value.length <= 4002 ? (pref.value as Hex) : null) : null,
       readAt: Date.now(),
     };
   },
   );
+}
+
+/** A name with no eth.bellwether.* record whose address is not a Bellwether vault: an agent (a buyer), not a seller. */
+export function isAgentRecord(r: Pick<EnsRecord, "texts" | "payee" | "preference">): boolean {
+  if (BELLWETHER_KEYS.some((k) => r.texts[k] !== null && r.texts[k] !== undefined)) return false;
+  if (r.payee && knownKlerosVault(r.payee)) return false;
+  return !!r.payee || !!r.preference || !!r.texts["description"];
 }
 
 /** vault address (lowercase) -> ENS seller name, for every known seller name whose address record points at it. */

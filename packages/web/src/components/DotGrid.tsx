@@ -277,10 +277,10 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
   return (
     <div>
       {(header || animated) && (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="min-w-0 flex-1">{header}</div>
+        <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-x-4">
+          <div className="min-w-0 sm:flex-1">{header}</div>
           {animated && (
-            <button type="button" onClick={replay} className="shrink-0 rounded border border-line px-2.5 py-1 text-xs font-medium hover:bg-sunken">
+            <button type="button" onClick={replay} className="shrink-0 whitespace-nowrap rounded border border-line px-2.5 py-1 text-xs font-medium hover:bg-sunken">
               Replay: court, then refund
             </button>
           )}

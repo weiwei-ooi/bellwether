@@ -123,7 +123,7 @@ export function SalePanel(p: Props) {
               {p.label && (
                 <Badge tone="neutral">
                   planted label: {p.label}
-                  {agree === null ? "" : `${ff ? " · Claude juror" : " · court"} ${agree ? "agreed" : "disagreed"}`}
+                  {agree === null ? "" : `${ff ? " · Claude juror" : " · testnet AI juror"} ${agree ? "agreed" : "disagreed"}`}
                 </Badge>
               )}
             </div>

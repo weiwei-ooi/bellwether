@@ -19,19 +19,21 @@ pnpm --filter @bellwether/web typecheck
 - `scripts/sync-data.ts` writes `src/generated/site.json`: the vault list from `packages/ops/deployments/arbitrumSepolia.json`, the seller ENS names from `packages/ens/data/ens-status.json`, each vault's epoch ids (`currentEpoch` read on chain), and the Uniswap refund converter's address, deploy block, pool id and pool txs from `packages/uniswap/state/arbitrumSepolia.json`. This is **routing data only**: it decides which static pages exist. If the chain cannot be read it keeps the epochs from the previous run.
 - `scripts/ground-truth.ts` writes `public/ground-truth.json` (see below).
 
+`sync-data.ts` also writes `src/generated/watchdog.json`: the watchdog's published notes for Arbitrum Sepolia (`packages/watchdog/data/notes`), each purchase joined by nonce to its saved receipt (`packages/watchdog/data/receipts`) for the question and the cited section, and the agent names (`watchdog.bellwether.eth`, once `packages/uniswap/state/ens-watchdog-sepolia.json` records it). The notes hold a verdict per purchase and one paragraph of reasons; there is no separate reason per purchase, so the epoch page quotes the paragraph.
+
 Behind the agent proxy in this repo's dev container, Node needs `NODE_USE_ENV_PROXY=1` for those scripts.
 
 ## Routes
 
 | route | what |
 |---|---|
-| `/` | one-line pitch, live counters (sales covered by a ruling, cases ruled, wallets refunded, USDC refunded), the three steps, a card per epoch |
-| `/vault/<address>/epoch/<n>/` | the epoch view: dot grid (one dot per sale), sample and Kleros cases, harm rate with Wilson 95% interval, refund wave, claim or audit origin, timeline with tx links, side panel per sampled sale (question, answer, cited excerpt, juror justification) |
+| `/` | one-line pitch, a hero epoch (a pinned `FEATURED_EPOCH=<vault key>:<n>` at build time, else the latest refunded epoch whose claim the watchdog agent opened, else the one with most sales), live counters (sales covered by a ruling, cases ruled, wallets refunded, USDC refunded), one line on refunds taken in ETH via Uniswap v4, the three steps, a card per epoch |
+| `/vault/<address>/epoch/<n>/` | the epoch view: dot grid (one dot per sale), sample and Kleros cases, harm rate with Wilson 95% interval, refund wave, claim or audit origin, "Why the watchdog complained" (its verdict on each of its purchases next to the live sample and rulings, when the watchdog opened the epoch's claim), timeline with tx links (including a "Converted (Uniswap v4)" step), side panel per sampled sale (question, answer, cited excerpt, juror justification) |
 | `/epoch/?vault=0x…&n=N` | the same view for any epoch, including ones opened after the build |
-| `/seller/<ens-name>/` | live ENS record, epochs of the vault it pays, "what a buyer agent sees" at a chosen max harm rate |
+| `/seller/<ens-name>/` | live ENS record (including the ENSIP-31 payment-preference), epochs of the vault it pays, "what a buyer agent sees" at a chosen max harm rate. A name whose address is not a vault and that has no `eth.bellwether.*` record (`watchdog.bellwether.eth`) gets an agent profile instead: role, description, preference, and its purchases, claims, refunds and Uniswap conversions read live |
 | `/seller/?name=<ens-name>` | the same for any `*.bellwether.eth` name |
-| `/me/` | buyer lookup: paste an address, sums its Refund events across vaults (`/me/?address=0x…` works too), and shows which refunds it later took in ETH via Uniswap v4 |
-| `/mechanism/` | economics, refunds in your asset (Uniswap v4, with the pool's live price and liquidity), honest limits, credits |
+| `/me/` | buyer lookup: paste an address, sums its Refund events across vaults (`/me/?address=0x…` works too), shows which refunds it later took in ETH via Uniswap v4, and its ENS name when it is a known agent name whose address record points back at it |
+| `/mechanism/` | economics with a break-even card (court fee read live from KlerosCore for court 8 with 3 jurors, ETH price from Chainlink; every input editable), path to mainnet (v1 proposals, not built), refunds in your asset (Uniswap v4, with the pool's live price and liquidity), honest limits including Kleros known limits, credits |
 
 Static pages are generated for every vault in the deployments file and every epoch that existed at build time, and for the seller names in `ens-status.json`. The pages themselves render nothing from build-time data except routing; they fetch everything client-side.
 

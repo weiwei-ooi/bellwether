@@ -9,16 +9,34 @@ import { namesByVault } from "@/lib/ens";
 import { labelsFor } from "@/lib/groundTruth";
 import { ffwdLabels, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
-import { harmRate, formatUsdc, percentText, refundFor } from "@/lib/stats";
+import { harmRate, formatUsdc, percentText, refundFor, shownRate } from "@/lib/stats";
 import { badgeOf, epochPhase, failSafeHeadline, headline as headlineOf, isFailSafe, isFinal } from "@/lib/epochText";
-import { FFWD_LABEL, SITE, arbiscanAddress, arbiscanEvents, epochHref, ffwdVault, knownVault, sellerHref, type FfwdVault } from "@/lib/config";
+import {
+  AGENTS,
+  FFWD_LABEL,
+  LABELS_PUBLIC_BEFORE_RULING,
+  NIGHT2_REVIEW_URL,
+  SITE,
+  TESTNET_JUROR,
+  WATCHDOG,
+  arbiscanAddress,
+  arbiscanEvents,
+  epochHref,
+  ffwdVault,
+  knownVault,
+  sellerHref,
+  vaultLabel,
+  watchdogNoteFor,
+  type FfwdVault,
+} from "@/lib/config";
+import { WatchdogStrip } from "./WatchdogStrip";
 import { DotGrid } from "./DotGrid";
 import { HarmGauge } from "./Gauge";
 import { SalePanel } from "./SalePanel";
 import { RulingBadge } from "./RulingBadge";
 import { Timeline } from "./Timeline";
 import { EpochConversions } from "./Uniswap";
-import { conversionsForEpoch, type Conversion } from "@/lib/uniswap";
+import { conversionsForEpoch, withConversionStep, type Conversion } from "@/lib/uniswap";
 import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, FfwdNote, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
@@ -100,6 +118,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const phase = epochPhase(state, d.origin);
   const final = isFinal(phase) && state.decided > 0 && !failSafe;
   const h = final ? harmRate(state.liable, state.decided) : null;
+  const shown = final ? shownRate(state.liable, state.decided) : null;
   const counting = sample.filter((s) => s.counts);
   const ruledSoFar = counting.filter((s) => s.state === "liable" || s.state === "as-promised").length;
   // Public KlerosCore state for cases still in court: votes in (Appeal or later) and the appeal window.
@@ -121,6 +140,12 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const pct = percentText(state.liable, state.decided);
   const badge = badgeOf(phase);
   const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
+  const byWatchdog = !!(state.claimant && WATCHDOG.address && state.claimant.toLowerCase() === WATCHDOG.address.toLowerCase());
+  const wdNote = byWatchdog ? watchdogNoteFor(vault, state.n) : null;
+  const wdName = AGENTS.find((a) => a.role === "watchdog" && a.address?.toLowerCase() === state.claimant?.toLowerCase())?.name ?? null;
+  // Night-1 labels were in the public repo for about 78 minutes before those rulings (N2-M5); later ones were not.
+  const labelsEarly = !ff && agreeable.some((s) => LABELS_PUBLIC_BEFORE_RULING.has(s.disputeId!));
+  const timeline = useMemo(() => withConversionStep(d.timeline, [...conversions.values()]), [d.timeline, conversions]);
 
   const headline = failSafe
     ? failSafeHeadline(failSafe, state.status === "Settled")
@@ -165,7 +190,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
 
       <header className="mt-3 max-w-3xl">
         <Eyebrow>
-          {ff ? `${info.sellerName} · ${FFWD_LABEL}` : known ? `${info.sellerName} · vault ${info.key}` : "Unlisted contract"} · epoch {state.n}
+          {ff ? `${info.sellerName} · ${FFWD_LABEL}` : known ? `${info.sellerName} · ${vaultLabel(info.key)}` : "Unlisted contract"} · epoch {state.n}
         </Eyebrow>
         <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
         {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
@@ -198,8 +223,10 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               {d.origin === "claim" ? (
                 d.claimTx ? (
                   <TxLink hash={d.claimTx.hash} className="!font-sans">
-                    buyer claim
+                    {byWatchdog ? "the watchdog agent's claim" : "buyer claim"}
                   </TxLink>
+                ) : byWatchdog ? (
+                  "the watchdog agent's claim"
                 ) : (
                   "buyer claim"
                 )
@@ -280,9 +307,14 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
             ) : h ? (
               <>
                 <p className="tnum mt-1 font-serif text-6xl leading-none">
-                  {d.finalizeTx ? <TxLink hash={d.finalizeTx.hash} className="!font-serif">{h.rateText}</TxLink> : h.rateText}
+                  {d.finalizeTx ? <TxLink hash={d.finalizeTx.hash} className="!font-serif">{shown!.text}</TxLink> : shown!.text}
                 </p>
                 <p className="mt-2 text-sm">{state.liable > 0 ? `= ${pct} back to every buyer` : "= nothing back: every judged sale as promised"}</p>
+                {!shown!.exact && (
+                  <p className="mt-1 text-xs text-muted">
+                    Exactly {state.liable}/{state.decided}. {ff ? "A record would round it up to" : "The ENS record rounds it up to"} {shown!.stored}; the refund uses the exact share.
+                  </p>
+                )}
                 <p className="tnum mt-1 text-sm text-muted">
                   {h.liable} of {h.decided} ruled not as promised · 95% interval {h.ciText.replace("-", "–")} (Wilson)
                 </p>
@@ -402,18 +434,46 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         </aside>
       </div>
 
+      {wdNote && (
+        <WatchdogStrip note={wdNote} name={wdName} claimant={state.claimant} sales={d.sales} sample={sample} kleros={d.kleros} ruled={final} />
+      )}
+
       <section aria-labelledby="smp-h" className="mt-10">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="smp-h" className="font-serif text-2xl">
             The sample
           </h2>
           {agreeable.length > 0 && (
-            <p className="text-sm">
-              {ff ? "The Claude juror agreed" : "Court agreed"} with the planted label{" "}
+            <p className="max-w-xl text-sm">
+              {ff ? (
+                "The Claude juror agreed"
+              ) : (
+                <>
+                  The <SourceLink href={arbiscanAddress(TESTNET_JUROR)}>testnet AI juror</SourceLink> agreed
+                </>
+              )}{" "}
+              with the planted label{" "}
               <span className="tnum font-semibold">
                 {agreed}/{agreeable.length}
               </span>
-              <span className="text-muted"> (labels published only after the ruling)</span>
+              <span className="text-muted">
+                {ff
+                  ? " (labels published only after the ruling)"
+                  : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case and never saw the labels). This shows the pipeline ran end to end, not how accurate a court is."}
+                {!ff &&
+                  (labelsEarly ? (
+                    <>
+                      {" "}
+                      These labels were in the public repo for about 78 minutes before the rulings (
+                      <a className="link" href={NIGHT2_REVIEW_URL} target="_blank" rel="noopener noreferrer">
+                        N2-M5<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                      ).
+                    </>
+                  ) : (
+                    " Labels were published only after the rulings."
+                  ))}
+              </span>
             </p>
           )}
         </div>
@@ -501,7 +561,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <h2 id="tl-h" className="font-serif text-2xl">
           Timeline
         </h2>
-        <Timeline steps={d.timeline} refunds={phase === "refunded"} />
+        <Timeline steps={timeline} refunds={phase === "refunded"} />
       </section>
 
       <p className="mt-10 text-sm text-muted">

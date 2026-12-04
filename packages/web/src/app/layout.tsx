@@ -40,8 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <footer className="border-t border-line">
           <div className="mx-auto max-w-page px-4 py-6 text-xs text-muted">
-            Read-only. Every number on this site is read live from Arbitrum Sepolia (vaults, KlerosCore, DisputeKitClassic, EvidenceModule) or
-            Sepolia ENS when the page loads. Built for ETHGlobal Agentic Markets.
+            Read-only. Every number on this site is read live when the page loads, from Arbitrum Sepolia (the vaults, KlerosCore, DisputeKitClassic,
+            EvidenceModule, the BellwetherRefundConverter, the Uniswap v4 StateView and Chainlink ETH/USD) or from Sepolia ENS. Copied from the repo at build
+            time: the planted labels of ruled cases, the fast-forward juror&rsquo;s reasoning and the watchdog&rsquo;s notes. Built for ETHGlobal Agentic
+            Markets.
           </div>
         </footer>
       </body>

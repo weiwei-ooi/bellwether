@@ -4,10 +4,11 @@
 // vault, epoch, sale index and buyer, and usdcIn equal to that refund): the converter accepts any vault address, so
 // an event about anything else is never displayed. Read-only, like the rest of the site.
 import { formatEther, getAddress, parseAbi, parseEventLogs, toFunctionSelector, type Address, type Hex, type Log } from "viem";
-import { arbClient, blockTimes, getLogsChunked, latestBlock, vaultLogs } from "./chain";
+import { arbClient, blockTimes, getLogsChunked, latestBlock, vaultLogs, type TimelineStep } from "./chain";
 import { cached, isArr, isNum, isObj } from "./cache";
 import { CHAINLINK_ETH_USD, SITE, UNISWAP, V4_STATE_VIEW, WETH9, knownVault } from "./config";
 import { isPaidRefund } from "./epochText";
+import { formatUsdc } from "./stats";
 
 export const converterEventsAbi = parseAbi([
   "event RefundConverted(address indexed vault, uint256 indexed epoch, address indexed buyer, uint256 saleIndex, uint256 usdcIn, address assetOut, uint256 amountOut)",
@@ -140,6 +141,30 @@ export function withPrice(l: ConverterLog, chainlink: number | null, time: numbe
   };
 }
 
+/** The epoch timeline's "Converted (Uniswap v4)" step, inserted after "Distributed", when any refund of the epoch
+ *  was later taken in ETH (or tried and fell back). Its time is the first conversion's block time. */
+export function withConversionStep(steps: TimelineStep[], conv: Conversion[]): TimelineStep[] {
+  if (!conv.length) return steps;
+  const rows = [...conv].sort((a, b) => (a.block === b.block ? a.logIndex - b.logIndex : a.block < b.block ? -1 : 1));
+  const done = rows.filter((r) => r.kind === "converted");
+  const fell = rows.length - done.length;
+  const wallets = new Set(done.map((r) => r.buyer.toLowerCase())).size;
+  const usdcIn = done.reduce((a, r) => a + r.usdc, 0n);
+  const ethOut = done.reduce((a, r) => a + r.amountOut, 0n);
+  const times = rows.map((r) => r.time).filter((t): t is number => t !== null);
+  const detail =
+    (done.length
+      ? `${done.length} refund${done.length === 1 ? "" : "s"} (${wallets} wallet${wallets === 1 ? "" : "s"}) taken in ETH after the USDC refund: ${formatUsdc(usdcIn)} USDC to ${formatEth(ethOut)} ETH through the v4 pool; a relayer paid the gas`
+      : "no refund was converted") + (fell ? `; ${fell} order${fell === 1 ? "" : "s"} fell back and kept USDC` : "");
+  const seen = new Set<string>();
+  const txs = rows.flatMap((r) => (seen.has(r.txHash) ? [] : (seen.add(r.txHash), [{ hash: r.txHash, block: r.block, label: r.kind === "converted" ? `sale ${r.index + 1}` : `sale ${r.index + 1} fell back` }])));
+  const step: TimelineStep = { key: "converted", label: "Converted (Uniswap v4)", state: "done", detail, time: times.length ? Math.min(...times) : null, txs };
+  const at = steps.findIndex((s) => s.key === "distributed");
+  const out = [...steps];
+  out.splice(at === -1 ? out.length : at + 1, 0, step);
+  return out;
+}
+
 // ---------------------------------------------------------------- chain reads
 
 const isLogs = (v: unknown) => isArr(v) && v.every((l) => isObj(l) && (l.kind === "converted" || l.kind === "fell-back") && typeof l.block === "bigint" && typeof l.usdc === "bigint");
@@ -246,30 +271,44 @@ export type PoolState = {
   usdcIn: bigint;
 };
 
+export type ConversionTotals = { converted: number; fellBack: number; wallets: number; ethOut: bigint; usdcIn: bigint };
+
+/** Every shown conversion of the Kleros vaults' paid refunds, summed (no StateView read: the home page's line). */
+export async function conversionTotals(): Promise<ConversionTotals> {
+  if (!UNISWAP) return { converted: 0, fellBack: 0, wallets: 0, ethOut: 0n, usdcIn: 0n };
+  const [logs, refunds] = await Promise.all([converterLogs(), allPaidRefunds()]);
+  const joined = [...joinConversions(logs, refunds, known).values()];
+  const conv = joined.filter((l) => l.kind === "converted");
+  return {
+    converted: conv.length,
+    fellBack: joined.length - conv.length,
+    wallets: new Set(conv.map((l) => l.buyer.toLowerCase())).size,
+    ethOut: conv.reduce((a, l) => a + l.amountOut, 0n),
+    usdcIn: conv.reduce((a, l) => a + l.usdc, 0n),
+  };
+}
+
 /** Our pool's live price and active liquidity (StateView), Chainlink now, and the converter's totals. The totals
  *  count only conversions that match a paid refund of a known vault (as the epoch pages do). */
 export async function poolState(): Promise<PoolState> {
   const u = UNISWAP;
   if (!u) throw new Error("The Uniswap layer is not deployed on this build");
   const c = arbClient();
-  const [slot0, liquidity, chainlink, logs, refunds] = await Promise.all([
+  const [slot0, liquidity, chainlink, t] = await Promise.all([
     c.readContract({ address: V4_STATE_VIEW, abi: stateViewAbi, functionName: "getSlot0", args: [u.poolId] }),
     c.readContract({ address: V4_STATE_VIEW, abi: stateViewAbi, functionName: "getLiquidity", args: [u.poolId] }),
     chainlinkAt("latest"),
-    converterLogs(),
-    allPaidRefunds(),
+    conversionTotals(),
   ]);
-  const joined = [...joinConversions(logs, refunds, known).values()];
-  const conv = joined.filter((l) => l.kind === "converted");
   return {
     sqrtPriceX96: slot0[0],
     tick: Number(slot0[1]),
     liquidity,
     price: poolPrice(slot0[0]),
     chainlink,
-    converted: conv.length,
-    fellBack: joined.length - conv.length,
-    ethOut: conv.reduce((a, l) => a + l.amountOut, 0n),
-    usdcIn: conv.reduce((a, l) => a + l.usdc, 0n),
+    converted: t.converted,
+    fellBack: t.fellBack,
+    ethOut: t.ethOut,
+    usdcIn: t.usdcIn,
   };
 }

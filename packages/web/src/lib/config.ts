@@ -2,6 +2,7 @@
 // (src/generated/site.json, written by scripts/sync-data.ts). Kleros addresses match packages/ops/lib/config.ts.
 import site from "@/generated/site.json";
 import ffwdData from "@/generated/ffwd.json";
+import watchdogData from "@/generated/watchdog.json";
 
 export const ARB_CHAIN_ID = 421614;
 export const SEPOLIA_CHAIN_ID = 11155111;
@@ -75,9 +76,33 @@ export type SiteUniswap = {
   tickUpper: number | null;
 };
 
-export type SiteData = { generatedAt: string; chainId: number; vaults: SiteVault[]; sellers: string[]; uniswap?: SiteUniswap | null };
+/** An ENS name of an agent that is not a seller (no vault behind it), e.g. the watchdog. */
+export type SiteAgent = { name: string; role: "watchdog" | string; address: `0x${string}` | null };
+
+export type SiteData = {
+  generatedAt: string;
+  chainId: number;
+  vaults: SiteVault[];
+  sellers: string[];
+  agents?: SiteAgent[];
+  /** Set at build time with FEATURED_EPOCH=<vault key>:<n>; otherwise the home hero is chosen by rule. */
+  featured?: { vault: `0x${string}`; epoch: number } | null;
+  uniswap?: SiteUniswap | null;
+};
 
 export const SITE = site as SiteData;
+export const AGENTS: SiteAgent[] = SITE.agents ?? [];
+
+/** "vault A", or "Smoke test vault" for the one-sale rehearsal vault (its internal key is "smoke"). */
+export const vaultLabel = (key: string | null | undefined) => (key === "smoke" ? "Smoke test vault" : `vault ${key ?? "?"}`);
+
+/** The one testnet juror account that cast every vote in cases 226-239 (all three seats in each case). */
+export const TESTNET_JUROR = "0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" as const;
+
+/** Disputes whose planted labels were in the public repo before their rulings (about 78 minutes, night 1; finding
+ *  N2-M5 in docs/security/night2-review.md). Labels of later cases were published only after their rulings. */
+export const LABELS_PUBLIC_BEFORE_RULING = new Set(["226", "227", "228", "229", "230", "231", "232", "233", "234"]);
+export const NIGHT2_REVIEW_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/docs/security/night2-review.md";
 export const UNISWAP: SiteUniswap | null = SITE.uniswap ?? null;
 
 /** Uniswap v4 on Arbitrum Sepolia (as packages/uniswap/src/config.ts) and Chainlink ETH/USD (8 decimals). */
@@ -133,5 +158,36 @@ export function epochHref(vault: string, n: number): string {
 }
 
 export function sellerHref(name: string): string {
-  return SITE.sellers.includes(name) ? `/seller/${name}/` : `/seller/?name=${encodeURIComponent(name)}`;
+  return SITE.sellers.includes(name) || AGENTS.some((a) => a.name === name) ? `/seller/${name}/` : `/seller/?name=${encodeURIComponent(name)}`;
+}
+
+/** The watchdog agent's published notes (packages/watchdog/data/notes, copied at build time by sync-data.ts): its
+ *  verdict on each of its own purchases and the claim it opened. Published text, not chain data. */
+export type WatchdogPurchase = {
+  questionId: string;
+  nonce: string;
+  responseHash: string | null;
+  citation: string | null;
+  citationTitle: string | null;
+  question: string | null;
+  verdict: "supported" | "unsupported";
+  settlementTx: string | null;
+};
+export type WatchdogNote = {
+  vault: string;
+  epoch: number;
+  watchdog: string;
+  model: string;
+  claimTx: string | null;
+  bondWei: string | null;
+  note: string;
+  purchases: WatchdogPurchase[];
+};
+export type WatchdogData = { address: string | null; notes: WatchdogNote[] };
+export const WATCHDOG = watchdogData as WatchdogData;
+export const WATCHDOG_NOTES_URL = "https://github.com/weiwei-ooi/bellwether/tree/main/packages/watchdog/data/notes";
+
+export function watchdogNoteFor(vault: string, epoch: number, data: WatchdogData = WATCHDOG): WatchdogNote | null {
+  const v = vault.toLowerCase();
+  return data.notes.find((n) => n.vault.toLowerCase() === v && n.epoch === epoch) ?? null;
 }

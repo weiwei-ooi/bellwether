@@ -2,7 +2,7 @@
 // (packages/ens/data/ens-status.json) and, read on chain, how many epochs each vault has. Nothing here is shown
 // to users as data: pages read everything live in the browser. If the chain cannot be read, the epoch lists
 // from the previous run (or the night-1 defaults) are kept so the build still produces every known route.
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPublicClient, fallback, http, getAddress } from "viem";
@@ -23,6 +23,13 @@ const FFWD_SALES = join(REPO, "packages", "ffwd", "data", "ffwd-sales.json");
 // Uniswap layer (packages/uniswap): the converter beside the vaults and our v4 pool. Addresses and tx hashes only;
 // the pages read every conversion, price and balance live from the chain.
 const UNISWAP_STATE = join(REPO, "packages", "uniswap", "state", "arbitrumSepolia.json");
+// The watchdog agent (packages/watchdog): its published notes (one per epoch it audited: its verdict on each of its
+// purchases and the claim it opened) joined to its saved receipts (the question and the section each answer cited).
+// Copied into src/generated/watchdog.json; the epoch page shows a verdict only next to live chain data.
+const WATCHDOG_NOTES = join(REPO, "packages", "watchdog", "data", "notes");
+const WATCHDOG_RECEIPTS = join(REPO, "packages", "watchdog", "data", "receipts");
+const WATCHDOG_OUT = join(WEB, "src", "generated", "watchdog.json");
+const ENS_WATCHDOG = join(REPO, "packages", "uniswap", "state", "ens-watchdog-sepolia.json");
 
 /** Night-1 epochs plus class C (A epoch 1), used only when neither the chain nor a previous run is available. */
 const DEFAULT_EPOCHS: Record<string, number[]> = { smoke: [0, 1], A: [0, 1, 2], B: [0, 1] };
@@ -75,10 +82,15 @@ async function main() {
   const ffwd = await ffwdData(client);
 
   const uniswap = uniswapData();
-  const site = { generatedAt: new Date().toISOString(), chainId: dep.chainId, vaults, sellers, uniswap };
+  const watchdog = watchdogData(dep.chainId);
+  const agents = agentNames(watchdog.address);
+  const featured = featuredFromEnv(vaults);
+  const site = { generatedAt: new Date().toISOString(), chainId: dep.chainId, vaults, sellers, agents, featured, uniswap };
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(site, null, 2) + "\n");
   writeFileSync(FFWD_OUT, JSON.stringify(ffwd, null, 2) + "\n");
+  writeFileSync(WATCHDOG_OUT, JSON.stringify(watchdog, null, 2) + "\n");
+  console.log(`sync-data: watchdog ${watchdog.address ?? "none"}, ${watchdog.notes.length} note(s); agents ${agents.map((a) => a.name).join(", ") || "none"}; featured ${featured ? `${featured.vault} epoch ${featured.epoch}` : "by rule"}`);
   console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}; uniswap converter ${uniswap ? uniswap.converter : "none"}; fast-forward (not Kleros): ${ffwd.vaults.length ? `${ffwd.vaults[0].address} epochs ${ffwd.vaults[0].epochs.join(",")}, ${ffwd.rulings.length} Claude juror rulings` : "none"}`);
 }
 
@@ -178,6 +190,111 @@ function uniswapData() {
     tickLower: p.mint?.tickLower ?? null,
     tickUpper: p.mint?.tickUpper ?? null,
   };
+}
+
+const ADDR = /^0x[0-9a-fA-F]{40}$/;
+
+/** FEATURED_EPOCH=<vault key>:<n> pins the home hero to one epoch; otherwise the page picks it by rule. */
+function featuredFromEnv(vaults: { key: string; address: string; epochs: number[] }[]) {
+  const raw = process.env.FEATURED_EPOCH;
+  if (!raw) return null;
+  const m = /^([A-Za-z0-9_-]+):(\d+)$/.exec(raw.trim());
+  const v = m ? vaults.find((x) => x.key === m[1]) : undefined;
+  if (!m || !v) throw new Error(`FEATURED_EPOCH must be <vault key>:<epoch>, one of ${vaults.map((x) => x.key).join(", ")}`);
+  return { vault: v.address, epoch: Number(m[2]) };
+}
+
+type NoteRec = {
+  schema?: string;
+  network?: string;
+  chainId?: number;
+  vault?: string;
+  epoch?: string;
+  watchdog?: string;
+  model?: string;
+  checked?: { question?: string; nonce?: string; responseHash?: string; citation?: string; verdict?: string }[];
+  claim?: { tx?: string; bondWei?: string } | null;
+  note?: string;
+};
+type ReceiptRec = { network?: string; vault?: string; buyer?: string; nonce?: string; questionId?: string; responseHash?: string; body?: string; settlementTx?: string };
+
+/** The live network's watchdog notes, each purchase joined to its receipt by nonce and response hash. Text is
+ *  clipped; addresses, hashes and verdicts are validated. A note that does not parse is skipped. */
+function watchdogData(chainId: number) {
+  const empty = { address: null as string | null, notes: [] as unknown[] };
+  if (!existsSync(WATCHDOG_NOTES)) return empty;
+  const receipts = new Map<string, ReceiptRec>();
+  if (existsSync(WATCHDOG_RECEIPTS))
+    for (const f of readdirSync(WATCHDOG_RECEIPTS).filter((x) => x.endsWith(".json"))) {
+      try {
+        const j = JSON.parse(readFileSync(join(WATCHDOG_RECEIPTS, f), "utf8")) as { receipts?: ReceiptRec[] };
+        for (const r of j.receipts ?? []) if (r.nonce && r.network === "arbitrumSepolia") receipts.set(r.nonce.toLowerCase(), r);
+      } catch {
+        /* skip */
+      }
+    }
+  const notes = [];
+  let address: string | null = null;
+  for (const f of readdirSync(WATCHDOG_NOTES).filter((x) => x.startsWith("arbitrumSepolia-") && x.endsWith(".json")).sort()) {
+    let n: NoteRec;
+    try {
+      n = JSON.parse(readFileSync(join(WATCHDOG_NOTES, f), "utf8")) as NoteRec;
+    } catch {
+      continue;
+    }
+    if (n.schema !== "bellwether.watchdog-note.v1" || n.chainId !== chainId || !n.vault || !ADDR.test(n.vault) || !n.watchdog || !ADDR.test(n.watchdog) || !Array.isArray(n.checked)) continue;
+    address = getAddress(n.watchdog);
+    const purchases = n.checked
+      .filter((c) => c.nonce && TX.test(c.nonce) && (c.verdict === "supported" || c.verdict === "unsupported"))
+      .map((c) => {
+        const r = receipts.get(c.nonce!.toLowerCase());
+        const okReceipt = r && r.vault?.toLowerCase() === n.vault!.toLowerCase() && r.buyer?.toLowerCase() === n.watchdog!.toLowerCase() && r.responseHash?.toLowerCase() === c.responseHash?.toLowerCase();
+        let question: string | null = null;
+        let citationTitle: string | null = null;
+        if (okReceipt && r!.body) {
+          try {
+            const b = JSON.parse(r!.body) as { question?: string; citation?: { title?: string } };
+            question = typeof b.question === "string" ? b.question.slice(0, 300) : null;
+            citationTitle = typeof b.citation?.title === "string" ? b.citation.title.slice(0, 200) : null;
+          } catch {
+            /* keep nulls */
+          }
+        }
+        return {
+          questionId: String(c.question ?? "").slice(0, 60),
+          nonce: c.nonce!.toLowerCase(),
+          responseHash: TX.test(c.responseHash ?? "") ? c.responseHash!.toLowerCase() : null,
+          citation: typeof c.citation === "string" && /^https:\/\/github\.com\//.test(c.citation) ? c.citation.slice(0, 300) : null,
+          citationTitle,
+          question,
+          verdict: c.verdict as "supported" | "unsupported",
+          settlementTx: okReceipt && TX.test(r!.settlementTx ?? "") ? r!.settlementTx! : null,
+        };
+      });
+    notes.push({
+      vault: getAddress(n.vault),
+      epoch: Number(n.epoch),
+      watchdog: address,
+      model: String(n.model ?? "").slice(0, 60),
+      claimTx: n.claim?.tx && TX.test(n.claim.tx) ? n.claim.tx : null,
+      bondWei: n.claim?.bondWei && /^\d+$/.test(n.claim.bondWei) ? n.claim.bondWei : null,
+      note: String(n.note ?? "").slice(0, 3000),
+      purchases,
+    });
+  }
+  return { address, notes };
+}
+
+/** Agent names that are not sellers (no vault behind them): the watchdog's ENS name, if it was registered on Sepolia. */
+function agentNames(watchdog: string | null) {
+  if (!existsSync(ENS_WATCHDOG)) return [];
+  try {
+    const s = JSON.parse(readFileSync(ENS_WATCHDOG, "utf8")) as { network?: string; steps?: Record<string, { done?: boolean }> };
+    const done = s.network === "sepolia" && s.steps?.["subname:watchdog"]?.done && s.steps?.["records:watchdog"]?.done;
+    return done ? [{ name: "watchdog.bellwether.eth", role: "watchdog", address: watchdog }] : [];
+  } catch {
+    return [];
+  }
 }
 
 main().catch((e) => {

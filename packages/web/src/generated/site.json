@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T02:24:26.125Z",
+  "generatedAt": "2026-12-04T02:59:54.282Z",
   "chainId": 421614,
   "vaults": [
     {
@@ -53,6 +53,14 @@
     "sage.bellwether.eth",
     "atlas.bellwether.eth"
   ],
+  "agents": [
+    {
+      "name": "watchdog.bellwether.eth",
+      "role": "watchdog",
+      "address": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95"
+    }
+  ],
+  "featured": null,
   "uniswap": {
     "converter": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
     "converterTx": "0xccfbde0e0023d008f5cacf69edd80ad6dafe451e529b79f5c29ea0b1bbfa538c",
