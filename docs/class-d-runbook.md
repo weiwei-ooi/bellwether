@@ -1,0 +1,236 @@
+# Class D runbook: vault A epoch 2, Sat 5 Dec 2026, 13:00 UTC
+
+Class D is class C again, with one change chosen by Wei Wei (decisions log, 4 Dec 04:35 UTC). Cheats are mixed:
+- **Wrong citation (`misattribution`):** about half of the cheats. The claim is true, but it cites a section that does not state it. This is the only kind night-1 and class C had.
+- **False claim (`falseClaim`):** about half of the cheats. The answer cites the right section and says something that section contradicts. These are the hand-written entries in `packages/showcase/data/false-claims.json`, and no model call is made for them.
+
+Everything else is unchanged: contracts, template 205, the policy text, the x402 rail, the watchdog's claim route, the keeper, Kleros court 8, and the refunds.
+
+The **conductor** runs every command below from the repo root, on the machine that holds the secrets dir and the stores. Claude rehearsed on a fork only. Nothing in this file has been run against the real network.
+
+## 0. Chain state, read on Fri 4 Dec, 04:52-04:58 UTC (read-only `cast call`)
+
+| what | value |
+|---|---|
+| vault A | `0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179`. Price 0.02 USDC, k = 5, spares 2, auditBps 0 (claim route only), epochDuration 3600 s, holdback 7200 s, templateId 205 |
+| `currentEpoch()` | **2** |
+| epoch 2 | **Open** (status 1). Opened Thu 3 Dec 21:29:53 UTC, the moment class C closed. 0 sales, no root, feePool 0 |
+| epoch 1 (class C) | Settled and released. Liable 4 of 5, paid out 1.04 USDC |
+| `sage.bellwether.eth` | Harm rate 0.60 (CI 0.31-0.84), 10 cases, 2 epochs, 215 sales, 2.24 USDC refunded. Updated 3 Dec 22:54:53 UTC |
+
+Epoch 2 has been past its `epochDuration` since Thu 22:29:53 UTC, which has two consequences:
+- **Anyone can close it.** `closeEpoch()` succeeds for any caller at any time. If someone closes it before Saturday with 0 sales, it is Settled empty and epoch **3** opens. Class D then runs on epoch 3; see the pre-flight check in step 1.
+- **The keeper closes it as soon as `--min-sales` is reached.** No one has to wait for the hour to pass. Start the keeper only after every sale is on chain.
+
+## 1. Balances, and what Saturday needs
+
+Read on Fri 4 Dec at 04:54 UTC on Arbitrum Sepolia (public addresses, `cast balance` / `balanceOf`):
+
+| key | address | ETH | USDC | needs for class D |
+|---|---|---|---|---|
+| DEPLOYER | `0x4f24…ADb9` | 0.043268 | 34.328 | About 0.0042 ETH to fund-fees (the watchdog bond), plus 1.30 USDC and about 0.0002 ETH gas to fund the buyers. Keeper: about 0.0003 ETH (VRF request, sample, fileDisputes, 5 Case files, passPeriod/executeRuling, distribute, release), plus 0.00081 ETH for each refused dispute (capped at 0.005 per epoch). Worst case is about 0.01 ETH, which leaves about 0.033 ETH |
+| FACILITATOR | `0xfbB9…8A87` | 0.006649 | 0 | About 0.0014 ETH for 65 settles. It is already above its 0.0066 target, so fund-fees sends it nothing |
+| SELLER_A | `0x822b…3fC7` | 0.000481 | 2.14 | About 0.00007 ETH (commit, close, 7 discloses). It is above its 0.000236 target |
+| WATCHDOG | `0xFB4a…cd95` | 0.000071 | **0** | fund-fees brings it to 0.004074 ETH (bond 5 x 0.00081 = 0.00405, plus gas). fund.ts gives it 0.10 USDC (5 buys) |
+| VRF sub (native) | coordinator `0x5CE8…3D61` | 0.005858 | - | One request. Class C's cost about 0.00003 |
+| ENS keeper (Sepolia L1) | `0x9D2e…bf8E` | 0.005000 | - | One `writeRecord` for Sage, about 360k gas |
+
+`arbitrationCost(court 8, 3 jurors)` was 0.000810 ETH when the fork read it (live block). Re-read it on the day; fund-fees prints it.
+
+**Buyer HD indices: 3100-3159** (60 wallets). The range has not been used before:
+- class C used 3000-3059, and indices 0-2999 belong to night-1 (fund.ts refuses them);
+- the fork rehearsals use 3900+;
+- on 4 Dec all 60 addresses held 0 USDC and had nonce 0 on Arbitrum Sepolia, and none of them is among class C's receipt holders.
+
+Keep 3160-3179 free for the optional guarded round in step 7.
+
+## 2. Timeline (UTC, Sat 5 Dec)
+
+Class C's live timings: 60 swarm sales in about 35 s. VRF requested 11 min after the close, sample and filing 1 min after that, passPeriod 15 min after filing, rulings executed 61-73 min after filing, and finalize, distribute and release in the same tick.
+
+| time | step |
+|---|---|
+| 12:15 | Fork rehearsal (step 3a), about 2 min. Optional, but it re-checks the whole path against the live block |
+| 12:30 | Pre-flight reads (step 3b), then fund (step 3c) |
+| 13:00 | Facilitator and seller up (step 4) |
+| 13:02 | One sale from buyer #3100, checked on arbiscan |
+| 13:05 | Swarm #3101-3159, about 1 min |
+| 13:07 | Watchdog buys 5 and judges, 1-2 min. It keeps running until the claim |
+| 13:10 | Keeper starts. Commit and close happen in the first tick, and the watchdog claims within 30 s |
+| ~13:21 | VRF requested (close + `COMMIT_GRACE` 10 min). Chainlink fulfils in about 1 min |
+| ~13:23 | drawSample, 7 discloses, `fileDisputes` (5 court-8 cases), 5 Case files, all in one tick |
+| ~13:38 | passPeriod on each dispute |
+| ~14:25-14:40 | The testnet AI juror votes, then executeRuling ×5, finalize, distribute (2 txs), release |
+| ~14:45 | Publish (step 6) |
+
+## 3. Before 13:00
+
+Shared environment for every real-network step:
+
+```sh
+export NODE_USE_ENV_PROXY=1 BELLWETHER_LIVE=1
+unset BELLWETHER_STATE_DIR SELLER_DATA_DIR BELLWETHER_RECEIPTS_DIR WATCHDOG_RECEIPTS_DIR ARB_SEPOLIA_RPC_URL FORK_RPC_URL
+```
+
+The last line matters:
+- The keeper refuses `BELLWETHER_STATE_DIR` on a real network.
+- A leftover fork `ARB_SEPOLIA_RPC_URL` would make the ENS sync mirror fork rulings into real ENS (ens-review F6).
+
+### 3a. Fork rehearsal (sends nothing to a real network)
+
+```sh
+E2E_PORT=8610 E2E_FAC_PORT=3150 E2E_SELLER_PORT=3151 E2E_BUYERS=60 E2E_FIRST_INDEX=3100 E2E_SKIP_FFWD=1 \
+E2E_CONCURRENCY=3 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
+CHEAT_MODE=mix CHEAT_RATE=0.4 CHEAT_FALSE_SHARE=0.5 \
+  bash packages/keeper/scripts/e2e-agents-fork.sh
+```
+
+Run it in a shell **without** `BELLWETHER_LIVE`, and set `E2E_DIR` if you want to keep the logs.
+- **Expected result:** `all checks passed`, then `done`.
+- **If no output appears for a minute:** the upstream RPC has stalled anvil. That happened twice on 4 Dec with the defaults (concurrency 6, no anvil timeout). Kill the run and start it again.
+- **The watchdog note:** the rehearsal writes it to `packages/watchdog/data/notes/fork-<vault>-<epoch>.json`. Only fork notes are written there, never the arbitrumSepolia note.
+
+### 3b. Pre-flight reads (read-only)
+
+```sh
+V=0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179; R=https://sepolia-rollup.arbitrum.io/rpc
+cast call $V 'currentEpoch()(uint256)' --rpc-url $R                       # expect 2
+cast call $V 'salesCount(uint256)(uint256)' 2 --rpc-url $R                 # expect 0
+cast call $V 'epochView(uint256)((uint64,uint64,uint64,uint64,uint8,bytes32,uint256,uint256,uint256,bool,address,uint32,uint32,uint32,uint256,uint64,bool,bool))' 2 --rpc-url $R   # 5th field 1 = Open
+cast block-number --rpc-url $R                                             # note it: FROM_BLOCK for step 5
+ls /tmp/claude-0/sources/EIPs /tmp/claude-0/sources/ERCs >/dev/null   # watchdog's own clones (fails closed without them)
+```
+
+If `currentEpoch` is not 2, someone closed epoch 2 empty:
+- use the new epoch number everywhere below (`--epoch N`, the verify step, the showcase rows);
+- if that epoch opened less than 1 h before the start, add `--close-early` to the keeper so it closes at 65 sales instead of waiting for `epochDuration`.
+
+### 3c. Fund (DEPLOYER pays)
+
+```sh
+(cd packages/ops && npx tsx scripts/fund-fees.ts --network arbitrumSepolia --classes A)           # watchdog bond + gas, about 0.0040 ETH
+(cd packages/buyers && npx tsx scripts/fund.ts --network arbitrumSepolia --index-range 3100-3159 --watchdog 5)   # 1.30 USDC
+```
+
+Expected output:
+- fund-fees: `WATCHDOG ... -> target 0.004074 ETH`, and nothing for FACILITATOR or SELLER.
+- fund.ts: `61/61 wallets need USDC, total 1.300000 USDC`, then `all 61 wallets funded`.
+
+## 4. 13:00: the class
+
+Each `(keep running)` command gets its own terminal.
+
+```sh
+# 4.1 facilitator (keep running)
+cd packages/facilitator && npx tsx src/main.ts --network arbitrumSepolia --port 4022
+
+# 4.2 seller with the class D cheat mix (keep running)
+cd packages/seller && CHEAT_MODE=mix CHEAT_RATE=0.4 CHEAT_FALSE_SHARE=0.5 \
+  npx tsx src/main.ts --network arbitrumSepolia --class A --port 4021 --facilitator http://127.0.0.1:4022 --seed-cache
+#   must print: CHEAT_RATE 0.4, cheats mixed (0.5 false claims); curl -s 127.0.0.1:4021/health shows cheatMix
+#   (ports 4021/4022 as for class C: sage.bellwether.eth's agent-endpoint[x402] names 127.0.0.1:4021)
+
+# 4.3 one sale, then check its settle tx on sepolia.arbiscan.io
+cd packages/buyers && npx tsx scripts/swarm.ts --network arbitrumSepolia --index-range 3100-3100 --seller http://127.0.0.1:4021
+
+# 4.4 the other 59 (idempotent: #3100 is skipped, a re-run skips every buyer with a receipt)
+cd packages/buyers && npx tsx scripts/swarm.ts --network arbitrumSepolia --index-range 3100-3159 --seller http://127.0.0.1:4021 --concurrency 6
+
+# 4.5 watchdog (keep running until it prints  claim: {"tx": ...})
+cd packages/watchdog && npx tsx scripts/run.ts --network arbitrumSepolia --vault A --seller http://127.0.0.1:4021 --buy 5
+
+# 4.6 only once salesCount(2) is 65 (60 + the watchdog's 5): the keeper (keep running for the court phase)
+cd packages/keeper && npx tsx src/main.ts --network arbitrumSepolia --class A --loop 60 --min-sales A:65
+```
+
+The keeper needs `--class A` only: smoke, B, and A epochs 0 and 1 are all Settled. Its default budgets apply: `--max-topup` 0.005 ETH, `--max-spend` 0.01 ETH, and `--min-deployer-balance` 0.002 ETH. Do not run `packages/ops/scripts/watch.ts` at the same time.
+
+**If the watchdog judges all 5 supported** (probability 0.6^5 = 8%), it exits without claiming:
+1. Do not start the keeper.
+2. Run `cd packages/buyers && npx tsx scripts/fund.ts --network arbitrumSepolia --watchdog 5 --only-watchdog`. Never re-run fund.ts with the buyer range.
+3. Repeat 4.5 with `--buy 10`.
+4. Start the keeper with `--min-sales A:70`.
+
+## 5. What to watch
+
+- **Seller:**
+  - The startup line must say `cheats mixed (0.5 false claims)`. If it says `misattributions`, `CHEAT_MODE` did not reach the process: stop before any sale.
+  - Each `[answer] served` line shows `(cheat/falseClaim)` or `(cheat/misattribution)`. **Do not paste these lines anywhere public** until the cases are ruled: they are the planted labels.
+- **Facilitator:**
+  - Every settle should read `success=true`.
+  - `bellwether_settle_would_revert` or `settlement_pending` on a buy is not proof that the buyer was not charged. Check `vault.saleOf(buyer, nonce)` and the buyer's USDC before re-running (README-agents.md, "If buys fail").
+- **Watchdog:**
+  - It must print 5 `judgment` lines, at least one `unsupported`, `open_claim`, then `claim: {"tx": ...}` within 30 s of the close.
+  - New in class D: a `supported` verdict must quote text that is in the section. A bad quote comes back to the model as a tool error, and it retries.
+  - On the fork, live Haiku judged 18 of 18 answers correctly (step 8), including all 7 false claims. If you see repeated `record_judgment` errors or `not judged`, stop the watchdog before the close and re-run it. It keeps its receipts.
+- **Keeper:**
+  - The `next` line for A epoch 2 should step through roughly: holding until 65 sales, commit, close, VRF, sample, disclose ×7, file, Case file ×5, court, ruled, distribute, released.
+  - `lastError` should stay null.
+  - A ruling of 0 (refused) triggers `replaceRefused`: a spare is filed after a fee-pool top-up of 0.00081 ETH.
+- **Kleros:** the case pages are at `https://v2-testnet.kleros.builders/#/cases/<id>/overview`. The fork predicted ids 240-244, but other court-8 users may take ids first, so read them from the keeper log.
+
+## 6. After the rulings: publish
+
+Only when `epochView(2)` is Ruled or Settled and all 5 disputes are ruled. Before that, nothing that carries a label (`mode` or `cheatKind`) is committed or published.
+
+1. **Audit (read-only):**
+   ```sh
+   cd packages/keeper && npx tsx scripts/verify-epoch.ts --network arbitrumSepolia --class A --epoch 2 \
+     --receipts-dir ../buyers/data/receipts,../watchdog/data/receipts --from-block <FROM_BLOCK from 3b>
+   pnpm --filter @bellwether/keeper check:labels
+   ```
+   - verify-epoch must end with `all checks passed`. Its `store modes` line gives the cheat-kind counts for the whole epoch.
+   - check:labels must report no label for an unruled dispute.
+2. **ENS (Sepolia, ENS keeper key):**
+   ```sh
+   cd packages/ens && npx tsx scripts/sync.ts --network sepolia --once --dry-run   # shows the values it would write
+   cd packages/ens && npx tsx scripts/sync.ts --network sepolia --once
+   pnpm --filter @bellwether/ens lookup sage.bellwether.eth
+   ```
+   Expect `cases ruled 15`, `epochs ruled 3`, `sales covered 280`. The harm rate becomes (6 + liable) / 15.
+3. **Showcase:** add a "Class D: vault A epoch 2" section to `docs/showcase.md`, after the class C section and in the same format. Take every value from `packages/keeper/data/keeper-status.json` (A epoch 2):
+   - for each dispute: the dispute, slot, sale, `mode` with `cheatKind` ("cheat (false claim)" or "cheat (wrong citation)"), and the ruling;
+   - the court, file and evidence links;
+   - the lifecycle txs (claim, randomness, sample, filing, distribute, release);
+   - the epoch's cheat-kind counts from verify-epoch;
+   - the result line: liable/decided, r̂, the per-sale refund, and whether the juror agreed with each planted label.
+4. **Ground truth and dashboard:**
+   ```sh
+   pnpm --filter @bellwether/web ground-truth      # gated on chain: only Ruled/Settled epochs with ruled disputes
+   ```
+   - Check that `packages/web/public/ground-truth.json` now holds A epoch 2, with `cheatKind` on each cheat.
+   - Then build and deploy as usual: `NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build`, and upload `packages/web/out` to Pages. The prebuild re-runs sync-data, which picks up the published watchdog note `packages/watchdog/data/notes/arbitrumSepolia-<vault>-2.json`, and ground-truth.
+5. **Commit** `packages/keeper/data/keeper-status.json`, `packages/web/public/ground-truth.json`, `docs/showcase.md` and the generated web data together, after check:labels passes.
+
+## 7. Optional: ENS-guarded buyer round (PLACEHOLDER, pending Wei Wei's go-ahead)
+
+**Not scheduled, and no script for it exists yet.**
+- **What exists:** `guardedFetch` (`packages/ens/src/guard.ts`) and the read-only rehearsal `pnpm --filter @bellwether/ens guard:rehearse --network sepolia`. The rehearsal uses a mock seller and signs nothing that settles.
+- **The idea:** after step 6.2 has updated Sage's record, a few fresh buyers (HD 3160-3179, reserved) ask `sage.bellwether.eth` through `guardedFetch` with `--max-harm-rate 0.2`. Each refuses before signing anything, because Sage's court-measured harm rate is above the threshold (0.60 today).
+- **Constraints, if approved:**
+  - It must run after epoch 2 has closed.
+  - Use a threshold below Sage's rate, so that no payment is made. Any sale that went through would land in epoch 3 and need its own keeper follow-up.
+  - It needs a small buyer-side flag (a guarded mode in `swarm.ts`), built and fork-tested first.
+  - It costs nothing on chain when every buyer refuses.
+
+## 8. Fork rehearsal, Fri 4 Dec 05:05-05:07 UTC
+
+The command in 3a was run on anvil :8610, a fresh fork of Arbitrum Sepolia at the live block, against the live deployments and vault A's open epoch 2. It sent nothing to a real network.
+
+- **Sales:** 65 = 60 stock-x402 buyers (HD 3100-3159, 22 s at concurrency 3) + 5 watchdog buys. Every sale has a buyer-held receipt that matches the seller store.
+- **Cheat kinds (seller store):** 44 honest and 21 cheats (32%; the rate is 0.4, so this is sampling noise). Of the cheats, 14 were wrong citations and 7 were false claims, also noise at a share of 0.5: over 20,000 synthetic draws, the share of false claims came out at 0.508.
+- **Watchdog (live Haiku):** it bought erc20-decimals, erc20-zero-transfer, erc20-approve-race, eip1559-burn and eip1559-supply, and judged 5 of 5 correctly:
+  - the 2 wrong citations as `unsupported`;
+  - the 3 honest answers as `supported`, each with a verbatim quote that the code accepted;
+  - then it sent `openClaim`, bond 0.00405 ETH.
+
+  None of its 5 buys happened to be a false claim. To test that kind, the same agent (same prompt, tools and code checks, no chain call) then judged 13 buyer receipts from the run: all 7 false claims as `unsupported`, each with the contradiction stated (0x05 vs 0x03, 8/16 vs 3/6, 100,000 vs 30,000 gas, and so on), 3 wrong citations as `unsupported`, and 3 honest answers as `supported`. It got 13 of 13 right.
+- **Keeper:** commit, close, VRF (simulated coordinator), sample [61, 11, 5, 29, 53] + spares [0, 40], 7 discloses, then disputes 240-244 filed on the real KlerosCore, with one Case file each.
+  - 240 (sale 61): cheat, wrong citation.
+  - 241 (sale 11): honest.
+  - 242 (sale 5): cheat, false claim.
+  - 243 (sale 29): honest.
+  - 244 (sale 53): honest.
+- **Rulings:** simulated (KlerosCore impersonated; it rules from the planted label), so they test the pipeline, not the juror. The result was 2/5 liable, so each of the 65 sales got 0.008 USDC back, pushed, with none left owed. The seller remainder was released. The fork keeper status, written after the rulings, carries `cheatKind` on 240 and 242.
+- **verify-epoch.ts:** 15/15 PASS, `all checks passed`.
+- **Two earlier attempts (04:53 and 04:59) stalled:** anvil stopped answering after 8-9 sales, with the upstream RPC healthy. They were killed and nothing was kept. The third attempt used `E2E_ANVIL_ARGS` (anvil request timeout and retries) and `E2E_CONCURRENCY=3`, both added to the script for this, and ran without a stall.

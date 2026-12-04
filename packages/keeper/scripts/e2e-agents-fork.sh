@@ -12,7 +12,9 @@
 # Env: E2E_PORT (anvil, default 8560), E2E_FAC_PORT (default E2E_PORT-4000), E2E_SELLER_PORT (default +1),
 #      E2E_BUYERS (default 12), E2E_FIRST_INDEX (HD index of buyer 0, default 3900: clear of class C's 3000-3059),
 #      E2E_WATCHDOG_BUY (default 5), E2E_DIR (work dir, default a new temp dir), E2E_REFUSE (dispute ids the
-#      simulated court refuses first, to exercise replaceRefused), E2E_SKIP_FFWD=1.
+#      simulated court refuses first, to exercise replaceRefused), E2E_SKIP_FFWD=1, E2E_CONCURRENCY (swarm, default 6),
+#      E2E_ANVIL_ARGS (extra anvil flags, e.g. "--timeout 20000 --retries 15" when the upstream RPC stalls the fork).
+#      The seller reads CHEAT_RATE / CHEAT_MODE / CHEAT_FALSE_SHARE from the environment (class D: CHEAT_MODE=mix).
 # Needs: anvil on PATH (/tmp/claude-0/foundry-bin), the secrets dir, ANTHROPIC key (watchdog + ffwd juror).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -49,7 +51,7 @@ spawn() { local dir="$1" log="$2"; shift 2; setsid bash -c 'cd "$0" && exec "$@"
 say "work dir $WORK; fresh anvil fork on :$PORT"
 if curl -s --noproxy '*' -o /dev/null "http://127.0.0.1:$PORT"; then echo "port $PORT is in use" >&2; exit 1; fi
 spawn "$WORK" "$WORK/logs/anvil.log" anvil --port "$PORT" --fork-url "${ARB_SEPOLIA_RPC_URL:-https://sepolia-rollup.arbitrum.io/rpc}" \
-  --chain-id 421614 --base-fee 20000000 --gas-price 20000000 --no-priority-fee --silent
+  --chain-id 421614 --base-fee 20000000 --gas-price 20000000 --no-priority-fee --silent ${E2E_ANVIL_ARGS:-}
 for _ in $(seq 1 60); do cast block-number --rpc-url "$FORK_RPC_URL" >/dev/null 2>&1 && break; sleep 1; done
 FORK_BLOCK=$(cast block-number --rpc-url "$FORK_RPC_URL")
 VAULT=$(node -e "console.log(require('$ROOT/packages/ops/deployments/arbitrumSepolia.json').vaults.A.address)")
@@ -77,7 +79,7 @@ say "3. $BUYERS buyers through the stock x402 client"
 # A buyer whose purchase failed was not charged (or, if a settle landed late, holds 0 USDC and cannot pay twice),
 # so one idempotent re-run is safe: buyers with a stored receipt are skipped.
 swarm() { (cd "$ROOT/packages/buyers" && npx tsx scripts/swarm.ts "${D[@]}" --index-range "$FIRST-$((FIRST + BUYERS - 1))" \
-  --seller "http://127.0.0.1:$SELLER_PORT" --concurrency 6); }
+  --seller "http://127.0.0.1:$SELLER_PORT" --concurrency "${E2E_CONCURRENCY:-6}"); }
 swarm || { sleep 5; swarm; }
 
 say "4. watchdog: buys $WD_BUY, judges against its own pinned sources, waits for the close to claim"
