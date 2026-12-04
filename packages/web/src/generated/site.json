@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T00:34:33.206Z",
+  "generatedAt": "2026-12-04T02:24:26.125Z",
   "chainId": 421614,
   "vaults": [
     {
@@ -52,5 +52,25 @@
   "sellers": [
     "sage.bellwether.eth",
     "atlas.bellwether.eth"
-  ]
+  ],
+  "uniswap": {
+    "converter": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
+    "converterTx": "0xccfbde0e0023d008f5cacf69edd80ad6dafe451e529b79f5c29ea0b1bbfa538c",
+    "converterBlock": "334842302",
+    "poolId": "0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754",
+    "poolKey": {
+      "currency0": "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
+      "currency1": "0x980B62Da83eFf3D4576C647993b0c1D7faf17c73",
+      "fee": 100,
+      "tickSpacing": 1,
+      "hooks": "0x0000000000000000000000000000000000000000"
+    },
+    "initializeTx": "0x80887081f7429584f9e384a26e4d6834790c2b6ebc15d3013b35bc9978ed3b5a",
+    "seedChainlink": 1597.90237358,
+    "mintTx": "0x64f1fa20c898171194690c99d94f073173ff0aacf736c0d53b511e9b86f4fb90",
+    "lpTokenId": "855",
+    "lpOwner": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tickLower": 202055,
+    "tickUpper": 202555
+  }
 }

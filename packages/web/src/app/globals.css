@@ -169,6 +169,32 @@ a.link:hover {
 .dot-wrap:hover .dot {
   transform: scale(1.15);
 }
+/* Refund then taken in ETH via Uniswap v4: a small ink diamond on the dot's corner (shape, not colour, carries it,
+   and it sits on squares and dots alike). Hollow: the buyer asked for ETH, the swap failed and it kept USDC. Shown
+   once the dot is filled, since a conversion comes after the refund. */
+.dot-wrap[data-converted] {
+  position: relative;
+}
+.dot-wrap[data-converted]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: clamp(6px, 34%, 9px);
+  aspect-ratio: 1;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgb(var(--ink));
+  box-shadow: 0 0 0 1.5px rgb(var(--surface));
+  transition: opacity 300ms ease;
+}
+.dot-wrap[data-converted="fellback"]::after {
+  background: rgb(var(--surface));
+  border: 1.5px solid rgb(var(--ink));
+}
+.dot-wrap[data-converted][data-refunded="false"]::after {
+  opacity: 0;
+}
 @keyframes mark-in {
   from {
     transform: scale(0);

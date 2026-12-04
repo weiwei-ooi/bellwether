@@ -57,9 +57,35 @@ export type SiteVault = {
   epochs: number[];
 };
 
-export type SiteData = { generatedAt: string; chainId: number; vaults: SiteVault[]; sellers: string[] };
+/** The Uniswap layer (packages/uniswap/state/arbitrumSepolia.json): the refund converter beside the vaults and our
+ *  hookless v4 USDC/WETH9 pool. Addresses and tx hashes only; conversions and prices are read live. */
+export type SiteUniswap = {
+  converter: `0x${string}`;
+  converterTx: `0x${string}` | null;
+  converterBlock: string;
+  poolId: `0x${string}`;
+  poolKey: { currency0: `0x${string}`; currency1: `0x${string}`; fee: number; tickSpacing: number; hooks: `0x${string}` };
+  initializeTx: `0x${string}` | null;
+  /** Chainlink ETH/USD the pool was initialized at. */
+  seedChainlink: number | null;
+  mintTx: `0x${string}` | null;
+  lpTokenId: string | null;
+  lpOwner: `0x${string}` | null;
+  tickLower: number | null;
+  tickUpper: number | null;
+};
+
+export type SiteData = { generatedAt: string; chainId: number; vaults: SiteVault[]; sellers: string[]; uniswap?: SiteUniswap | null };
 
 export const SITE = site as SiteData;
+export const UNISWAP: SiteUniswap | null = SITE.uniswap ?? null;
+
+/** Uniswap v4 on Arbitrum Sepolia (as packages/uniswap/src/config.ts) and Chainlink ETH/USD (8 decimals). */
+export const V4_STATE_VIEW = "0x9D467FA9062b6e9B1a46E26007aD82db116c67cB" as const;
+export const V4_POSITION_MANAGER = "0xAc631556d3d4019C95769033B5E719dD77124BAc" as const;
+export const V4_POOL_MANAGER = "0xFB3e0C6F74eB1a21CC1Da29aeC80D2Dfe6C9a317" as const;
+export const CHAINLINK_ETH_USD = "0xd30e2101a97dcbAeBCBC04F14C3f624E67A35165" as const;
+export const WETH9 = "0x980B62Da83eFf3D4576C647993b0c1D7faf17c73" as const;
 
 /** The FAST-FORWARD demo vault(s) (packages/ffwd): arbitrator MockArbitrator, ruled by a Claude juror bot, NOT
  *  Kleros. Kept apart from SITE.vaults so they never enter the home counters, the class cards, /me or any ENS

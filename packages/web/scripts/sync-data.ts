@@ -20,6 +20,9 @@ const FFWD_OUT = join(WEB, "src", "generated", "ffwd.json");
 const FFWD_DEPLOYMENTS = join(REPO, "packages", "ffwd", "deployments", "arbitrumSepolia.json");
 const FFWD_RULINGS = join(REPO, "packages", "ffwd", "data", "ffwd-rulings.json");
 const FFWD_SALES = join(REPO, "packages", "ffwd", "data", "ffwd-sales.json");
+// Uniswap layer (packages/uniswap): the converter beside the vaults and our v4 pool. Addresses and tx hashes only;
+// the pages read every conversion, price and balance live from the chain.
+const UNISWAP_STATE = join(REPO, "packages", "uniswap", "state", "arbitrumSepolia.json");
 
 /** Night-1 epochs plus class C (A epoch 1), used only when neither the chain nor a previous run is available. */
 const DEFAULT_EPOCHS: Record<string, number[]> = { smoke: [0, 1], A: [0, 1, 2], B: [0, 1] };
@@ -71,11 +74,12 @@ async function main() {
   }
   const ffwd = await ffwdData(client);
 
-  const site = { generatedAt: new Date().toISOString(), chainId: dep.chainId, vaults, sellers };
+  const uniswap = uniswapData();
+  const site = { generatedAt: new Date().toISOString(), chainId: dep.chainId, vaults, sellers, uniswap };
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(site, null, 2) + "\n");
   writeFileSync(FFWD_OUT, JSON.stringify(ffwd, null, 2) + "\n");
-  console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}; fast-forward (not Kleros): ${ffwd.vaults.length ? `${ffwd.vaults[0].address} epochs ${ffwd.vaults[0].epochs.join(",")}, ${ffwd.rulings.length} Claude juror rulings` : "none"}`);
+  console.log(`sync-data: ${vaults.map((v) => `${v.key} epochs ${v.epochs.join(",")}`).join("; ")}; sellers ${sellers.join(", ")}; uniswap converter ${uniswap ? uniswap.converter : "none"}; fast-forward (not Kleros): ${ffwd.vaults.length ? `${ffwd.vaults[0].address} epochs ${ffwd.vaults[0].epochs.join(",")}, ${ffwd.rulings.length} Claude juror rulings` : "none"}`);
 }
 
 type FfwdDep = {
@@ -138,6 +142,42 @@ async function ffwdData(client: ReturnType<typeof createPublicClient>) {
   const sales = existsSync(FFWD_SALES) ? (JSON.parse(readFileSync(FFWD_SALES, "utf8")) as { sales: { responseHash: string; cheat: boolean }[] }).sales : [];
   const labels = sales.map((s) => ({ responseHash: s.responseHash.toLowerCase(), label: s.cheat ? "cheat" : "honest" }));
   return { vaults: [vault], rulings, labels };
+}
+
+type UniState = {
+  chainId: number;
+  converter?: { address: string; tx: string; block: string; poolId: string };
+  pool?: {
+    poolId: string;
+    key: { currency0: string; currency1: string; fee: number; tickSpacing: number; hooks: string };
+    initialize?: { tx: string; tick: number; chainlink?: { answer: string; block: string } };
+    mint?: { tx: string; tokenId: string; owner: string; tickLower: number; tickUpper: number };
+  };
+};
+
+/** The converter and pool from packages/uniswap/state/arbitrumSepolia.json, or null if the layer is not deployed. */
+function uniswapData() {
+  if (!existsSync(UNISWAP_STATE)) return null;
+  const s = JSON.parse(readFileSync(UNISWAP_STATE, "utf8")) as UniState;
+  const c = s.converter;
+  const p = s.pool;
+  const B32 = /^0x[0-9a-fA-F]{64}$/;
+  if (s.chainId !== 421614 || !c?.address || !p?.key || !B32.test(c.poolId) || c.poolId.toLowerCase() !== p.poolId?.toLowerCase()) return null;
+  const tx = (h: string | undefined) => (h && TX.test(h) ? h : null);
+  return {
+    converter: getAddress(c.address),
+    converterTx: tx(c.tx),
+    converterBlock: String(BigInt(c.block)),
+    poolId: c.poolId.toLowerCase(),
+    poolKey: { currency0: getAddress(p.key.currency0), currency1: getAddress(p.key.currency1), fee: Number(p.key.fee), tickSpacing: Number(p.key.tickSpacing), hooks: getAddress(p.key.hooks) },
+    initializeTx: tx(p.initialize?.tx),
+    seedChainlink: p.initialize?.chainlink ? Number(BigInt(p.initialize.chainlink.answer)) / 1e8 : null,
+    mintTx: tx(p.mint?.tx),
+    lpTokenId: p.mint?.tokenId ?? null,
+    lpOwner: p.mint?.owner ? getAddress(p.mint.owner) : null,
+    tickLower: p.mint?.tickLower ?? null,
+    tickUpper: p.mint?.tickUpper ?? null,
+  };
 }
 
 main().catch((e) => {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { harmRate } from "@/lib/stats";
+import { PoolCard } from "@/components/Uniswap";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -177,6 +178,21 @@ export default function Page() {
         harm rate before paying, and a seller can redeploy its vault but not its name.
       </p>
 
+      <H id="uniswap">Refund in your asset (Uniswap v4)</H>
+      <p className="mt-2">
+        A refund always lands in the buyer&rsquo;s wallet as USDC first: the vault never calls Uniswap, so no pool problem can lose, block or delay it. A buyer
+        that wants ETH instead (the asset its gas and its next claim bond are paid in) signs one gasless message. A relayer submits it, and a small contract
+        with no owner, <code className="font-mono text-sm">BellwetherRefundConverter</code>, pulls exactly that sale&rsquo;s refund (recomputed from the
+        vault&rsquo;s own state), swaps it through our hookless Uniswap v4 USDC/WETH9 pool by driving the PoolManager directly, and pays the buyer ETH. The
+        signed order fixes the sale, the asset and a minimum output, so the relayer cannot change any of it. If the swap fails for any reason, the USDC goes
+        back to the buyer in the same transaction.
+      </p>
+      <p className="mt-2">
+        Nobody arbitrages a testnet pool, so we created it at the Chainlink ETH/USD price and seeded it with WETH only; every conversion is shown against
+        Chainlink at its own block. Converted refunds carry a small diamond on the epoch pages.
+      </p>
+      <PoolCard />
+
       <H id="limits">Honest limits</H>
       <ul className="mt-2 list-disc space-y-2 pl-5">
         <li>
@@ -193,6 +209,11 @@ export default function Page() {
         <li>
           <strong>Scaled down.</strong> The demo classes cost more in court fees than they refund. At these fees an epoch needs thousands of sales to pay for its
           own audit.
+        </li>
+        <li>
+          <strong>Converted after, not paid in.</strong> Taking a refund in ETH is a second, opt-in step after the vault paid it in USDC;{" "}
+          <code className="font-mono text-sm">distribute</code> itself never swaps. At demo scale a conversion costs the relayer about as much gas as the ETH it
+          delivers, and the demo buyers that converted are operator-held wallets whose orders were signed by a script.
         </li>
         <li>
           <strong>Testnet.</strong> Everything here runs on Arbitrum Sepolia, the Kleros v2 testnet court and Sepolia ENS, with test USDC.
@@ -217,6 +238,7 @@ export default function Page() {
         <li>Chainlink VRF v2.5 (client library from @chainlink/contracts 1.5.0, MIT files).</li>
         <li>Circle USDC (EIP-3009) and the x402 payment protocol.</li>
         <li>ENSv2 on Sepolia via @ensdomains/ensjs; records follow ENSIP-5, ENSIP-11, ENSIP-26 and ENSIP-31.</li>
+        <li>Uniswap v4 (v4-core 1.0.2 types; PoolManager, PositionManager, Permit2, Quoter and StateView on Arbitrum Sepolia); Chainlink ETH/USD data feed.</li>
         <li>OpenZeppelin Contracts 5.4 and merkle-tree; viem; Next.js; Tailwind CSS.</li>
         <li>
           Question pool: verbatim excerpts of <Ext href="https://github.com/ethereum/ERCs">ethereum/ERCs</Ext> and{" "}

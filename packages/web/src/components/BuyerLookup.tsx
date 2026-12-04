@@ -7,7 +7,9 @@ import { buyerReport, demoBuyers, type BuyerReport } from "@/lib/chain";
 import { epochHref } from "@/lib/config";
 import { isOwedRefund } from "@/lib/epochText";
 import { formatUsdc } from "@/lib/stats";
+import { conversionsForBuyer, convKey, formatEth } from "@/lib/uniswap";
 import { ErrorBox, LoadingBlock, TxLink, useAsync } from "./ui";
+import { ConversionLine } from "./Uniswap";
 
 export function BuyerLookup() {
   const id = useId();
@@ -128,6 +130,15 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
   const claimed = new Set(r.claims.map((c) => `${c.vault}:${c.epoch}`));
   const complainedInRefunded = [...classes].filter((c) => claimed.has(c)).length;
   const owed = r.refunds.filter(isOwedRefund);
+  // Refunds this buyer later took in ETH via Uniswap v4 (a failed read only hides the lines).
+  const cv = useAsync(
+    () => conversionsForBuyer(addr, r.refunds.map((x) => ({ vault: x.vault, epoch: x.epoch, index: x.index, buyer: addr, amount: x.amount }))),
+    [addr, r.refunds.length],
+    "uni:",
+  );
+  const conv = cv.data ?? new Map();
+  const converted = [...conv.values()].filter((c) => c.kind === "converted");
+  const ethOut = converted.reduce((a, c) => a + c.amountOut, 0n);
   return (
     <section>
       {total > 0n ? (
@@ -150,9 +161,16 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
         {r.purchases.length} purchase{r.purchases.length === 1 ? "" : "s"} · {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"}
         {owed.length ? ` · ${owed.length} credited to claim (the push failed)` : ""} · <span className="break-all font-mono">{addr}</span>
       </p>
+      {converted.length > 0 && (
+        <p className="tnum mt-2 text-sm">
+          {converted.length} of {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"} then taken in ETH via Uniswap v4: <span className="font-semibold">{formatEth(ethOut)} ETH</span> received, no gas paid.
+        </p>
+      )}
       {r.refunds.length > 0 && (
         <ul className="mt-6 divide-y divide-line rounded-lg border border-line bg-surface">
-          {r.refunds.map((x) => (
+          {r.refunds.map((x) => {
+            const c = conv.get(convKey(x.vault, x.epoch, x.index));
+            return (
             <li key={`${x.txHash}-${x.index}`} className="tnum flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
               <span>
                 {x.sellerName} <span className="text-muted">({x.vaultKey === "smoke" ? "smoke test" : `vault ${x.vaultKey ?? "?"}`})</span> ·{" "}
@@ -164,8 +182,14 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
               <span>
                 {formatUsdc(x.amount)} USDC{isOwedRefund(x) ? " (credited, to claim)" : ""} · <TxLink hash={x.txHash} />
               </span>
+              {c && (
+                <span className="basis-full text-xs leading-5 text-muted">
+                  <ConversionLine c={c} />
+                </span>
+              )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

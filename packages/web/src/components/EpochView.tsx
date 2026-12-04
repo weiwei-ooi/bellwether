@@ -17,6 +17,8 @@ import { HarmGauge } from "./Gauge";
 import { SalePanel } from "./SalePanel";
 import { RulingBadge } from "./RulingBadge";
 import { Timeline } from "./Timeline";
+import { EpochConversions } from "./Uniswap";
+import { conversionsForEpoch, type Conversion } from "@/lib/uniswap";
 import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, FfwdNote, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
@@ -91,6 +93,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   );
   const gt = useAsync(() => (ff ? Promise.resolve(ffwdLabels(isRuled(state.status), sample)) : labelsFor(vault, state.n, state.status, sample)), [vault, state.n, state.status, ids.join(",")]);
   const labels = gt.data ?? new Map();
+  // Refunds a buyer later took in ETH through the Uniswap converter (read live; a failed read just shows none).
+  const conv = useAsync(() => conversionsForEpoch(vault, state.n, d.refunds), [vault, state.n, d.refunds.size, d.readAt], "uni:");
+  const conversions: Map<number, Conversion> = conv.data ?? new Map();
 
   const phase = epochPhase(state, d.origin);
   const final = isFinal(phase) && state.decided > 0 && !failSafe;
@@ -231,6 +236,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               sample={sample}
               kleros={d.kleros}
               court={d.court}
+              conversions={conversions}
               onSelect={setSel}
               selectedSlot={sel}
               header={
@@ -392,6 +398,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               </p>
             )}
           </section>
+          {conversions.size > 0 && <EpochConversions conv={conversions} refunds={d.refunds} />}
         </aside>
       </div>
 
@@ -526,6 +533,8 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           label={selSlot.disputeId ? labels.get(selSlot.disputeId) : undefined}
           ffwd={ff ? { mockArbitrator: ff.mockArbitrator, ruling: ffwdRulingFor(vault, state.n, selSlot) } : null}
           external={external}
+          refund={d.refunds.get(selSlot.saleIndex)}
+          conversion={conversions.get(selSlot.saleIndex)}
           onClose={() => setSel(null)}
           onRetry={() => {
             votes.retry();

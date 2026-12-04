@@ -4,7 +4,8 @@
 // fast-forward demo vault (NOT Kleros) the dispute is MockArbitrator's and the reasoning is the Claude juror bot's,
 // published in the repo and shown only when it matches the on-chain ruling.
 import { useEffect, useRef, useState } from "react";
-import type { CaseEvidence, Justification, KlerosStatus, SaleRow } from "@/lib/chain";
+import type { CaseEvidence, Justification, KlerosStatus, RefundRow, SaleRow } from "@/lib/chain";
+import type { Conversion } from "@/lib/uniswap";
 import { RULING_TEXT, type SampledSale } from "@/lib/sample";
 import { MiniMarkdown, firstParagraph } from "@/lib/miniMarkdown";
 import type { Label } from "@/lib/groundTruth";
@@ -15,6 +16,7 @@ import { ipfsGatewayUrl, safeCitationUrl } from "@/lib/safe";
 import { formatUsdc } from "@/lib/stats";
 import { AddrLink, Badge, CaseLink, Skeleton, SourceLink, TxLink } from "./ui";
 import { RulingBadge } from "./RulingBadge";
+import { ConversionLine } from "./Uniswap";
 
 type Props = {
   slot: SampledSale;
@@ -30,6 +32,9 @@ type Props = {
   ffwd?: { mockArbitrator: string; ruling: FfwdRuling | null } | null;
   /** An unlisted vault whose arbitrator is not KlerosCore: no Kleros case link (N2-L2). */
   external?: boolean;
+  /** This sale's paid refund (if any), and what the buyer did with it on Uniswap v4 (if anything). */
+  refund?: RefundRow;
+  conversion?: Conversion;
   onClose: () => void;
   onRetry: () => void;
 };
@@ -263,6 +268,22 @@ export function SalePanel(p: Props) {
               <p className="mt-1 text-muted">{s.state === "in-court" ? "Votes are not revealed yet." : "No votes recorded."}</p>
             )}
           </section>
+
+          {p.refund && (
+            <section aria-labelledby="rf-p-h">
+              <h3 id="rf-p-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                This sale&rsquo;s refund
+              </h3>
+              <p className="tnum mt-1">
+                Refunded {formatUsdc(p.refund.amount)} USDC{p.refund.pushed ? "" : " (credited, to claim)"} · <TxLink hash={p.refund.txHash} />
+              </p>
+              {p.conversion && (
+                <p className="tnum mt-1 leading-relaxed">
+                  <ConversionLine c={p.conversion} />
+                </p>
+              )}
+            </section>
+          )}
 
           <section aria-labelledby="r-h">
             <h3 id="r-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">

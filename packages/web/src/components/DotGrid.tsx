@@ -12,6 +12,7 @@ import { votedRuling } from "@/lib/epochText";
 import { arbiscanTx } from "@/lib/config";
 import { formatUsdc } from "@/lib/stats";
 import { shortAddr } from "@/lib/safe";
+import { formatEth, type Conversion } from "@/lib/uniswap";
 import { RulingBadge } from "./RulingBadge";
 
 type Props = {
@@ -28,6 +29,8 @@ type Props = {
   header?: ReactNode;
   /** "ffwd": the fast-forward demo vault, whose disputes are MockArbitrator's (not Kleros cases). */
   court?: "kleros" | "ffwd" | "external";
+  /** Refunds the buyer later took in ETH via Uniswap v4 (or tried to: a fallback), by sale index. */
+  conversions?: Map<number, Conversion>;
 };
 
 const rulingAttr = (s: SampledSale) =>
@@ -46,7 +49,13 @@ const REVEAL_GAP = 250;
 const WAVE_MAX = 2500;
 const FILL_MS = 600;
 
-export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header, court = "kleros" }: Props) {
+const NO_CONV = new Map<number, Conversion>();
+
+/** " · refund taken as 0.00001 ETH via Uniswap v4" (or the fallback), for the hover line and the dot's label. */
+const convText = (c: Conversion | undefined) =>
+  !c ? "" : c.kind === "converted" ? `, then taken as ${formatEth(c.amountOut)} ${c.asset} via Uniswap v4` : ", ETH asked for but the swap failed: kept in USDC";
+
+export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header, court = "kleros", conversions = NO_CONV }: Props) {
   const caseNoun = court === "ffwd" ? "mock dispute" : court === "external" ? "dispute (external arbitrator)" : "Kleros case";
   const bySale = useMemo(() => {
     const m = new Map<number, SampledSale>();
@@ -177,6 +186,8 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
   const h = hover !== null ? sales[hover] : null;
   const hs = hover !== null ? bySale.get(hover) : undefined;
   const hr = hover !== null ? refunds.get(hover) : undefined;
+  const hc = hover !== null ? conversions.get(hover) : undefined;
+  const convKinds = useMemo(() => new Set([...conversions.values()].map((c) => c.kind)), [conversions]);
 
   // Counter data: refunds in the order the wave reaches them.
   const waveEvents = useMemo(() => {
@@ -199,6 +210,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
         const smp = bySale.get(s.index);
         const rf = refunds.get(s.index);
         const rank = revealRank.get(s.index);
+        const cv = rf ? conversions.get(s.index) : undefined;
         const isRevealed = !smp || rank === undefined || stage === "wave" || stage === "done" || rank < revealed;
         const voted = smp && smp.state === "in-court" && smp.disputeId ? votedRuling(kleros?.get(smp.disputeId)) : null;
         const common = {
@@ -210,6 +222,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
           "data-refunded": filled && !!rf ? "true" : "false",
           "data-wave": animated && !filled ? "armed" : undefined,
           "data-highlight": highlight === s.index ? "true" : undefined,
+          "data-converted": cv ? (cv.kind === "converted" ? "eth" : "fellback") : undefined,
           "data-instant": instant ? "" : undefined,
           style: { ["--d" as string]: `${delays?.[s.index] ?? 0}ms` },
           onMouseEnter: compact ? undefined : () => setHover(s.index),
@@ -223,7 +236,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
               </span>
             </li>
           );
-        const label = `Sale ${s.index + 1}${smp ? `, sampled${smp.disputeId ? `, ${caseNoun} ${smp.disputeId}` : ""}, ${stateText(smp, voted)}` : ""}${rf ? `, refunded ${formatUsdc(rf.amount)} USDC` : ""}`;
+        const label = `Sale ${s.index + 1}${smp ? `, sampled${smp.disputeId ? `, ${caseNoun} ${smp.disputeId}` : ""}, ${stateText(smp, voted)}` : ""}${rf ? `, refunded ${formatUsdc(rf.amount)} USDC${convText(cv)}` : ""}`;
         return (
           <li key={s.index}>
             {smp && onSelect ? (
@@ -301,7 +314,7 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
         {h ? (
           <>
             Sale {h.index + 1} of {n} · buyer <span className="font-mono">{shortAddr(h.buyer)}</span> · paid {formatUsdc(h.amount)} USDC
-            {hr ? ` · refunded ${formatUsdc(hr.amount)} USDC${hr.pushed ? "" : " (credited, to claim)"}` : ""}
+            {hr ? ` · refunded ${formatUsdc(hr.amount)} USDC${hr.pushed ? "" : " (credited, to claim)"}${convText(hc)}` : ""}
             {hs ? ` · sampled: ${stateText(hs, hs.disputeId ? votedRuling(kleros?.get(hs.disputeId)) : null)}` : ""}
           </>
         ) : (
@@ -328,6 +341,16 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
           </Legend>
         )}
         {present.has("refused") && <Legend ruling="refused">refused (replaced by a spare)</Legend>}
+        {convKinds.has("converted") && (
+          <Legend refunded converted="eth">
+            refund then taken in ETH via Uniswap v4
+          </Legend>
+        )}
+        {convKinds.has("fell-back") && (
+          <Legend refunded converted="fellback">
+            ETH asked for, swap failed: kept in USDC
+          </Legend>
+        )}
       </div>
     </div>
   );
@@ -390,7 +413,7 @@ function stateText(s: SampledSale, voted: 0 | 1 | 2 | null) {
   }
 }
 
-function Legend({ ruling, refunded, voted, children }: { ruling?: string; refunded?: boolean; voted?: boolean; children: React.ReactNode }) {
+function Legend({ ruling, refunded, voted, converted, children }: { ruling?: string; refunded?: boolean; voted?: boolean; converted?: "eth" | "fellback"; children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span
@@ -400,6 +423,7 @@ function Legend({ ruling, refunded, voted, children }: { ruling?: string; refund
         data-revealed="true"
         data-voted={voted ? "liable" : undefined}
         data-refunded={refunded ? "true" : "false"}
+        data-converted={converted}
         aria-hidden
       >
         <span className="dot" />

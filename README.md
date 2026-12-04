@@ -35,6 +35,7 @@ The dashboard shows this as a dot grid: one dot per sale. The court only sees th
 | Dispute template | id 205, [registration tx](https://sepolia.arbiscan.io/tx/0x2418b01a2712115a99a094970ef90984177617a84500d3ed1e09d5b53bc22bba); source in [packages/template](packages/template) |
 | ENS names (Sepolia ENSv2) | [sage.bellwether.eth](https://sepolia.app.ens.domains/sage.bellwether.eth) (0.60, 95% interval 0.31-0.84, 10 cases, 2.24 USDC refunded), [atlas.bellwether.eth](https://sepolia.app.ens.domains/atlas.bellwether.eth) (0.00, 0.00-0.57, 3 cases) |
 | ENS writer (Sepolia) | [BellwetherENSWriter 0xf551…8b1f](https://sepolia.etherscan.io/address/0xf5517492143cb64bf3f43c04ea4b055306838b1f); latest Sage write [0x2aeb…e651](https://sepolia.etherscan.io/tx/0x2aeb2b2bbc2b8f090316258c12bc117b972276e4b1824fabe84b0c993f3fe651) |
+| Uniswap v4 refund converter | [BellwetherRefundConverter 0x79FF…bEf3](https://sepolia.arbiscan.io/address/0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3) beside the vaults; our hookless v4 USDC/WETH9 pool `0xad77…7754` ([initialize](https://sepolia.arbiscan.io/tx/0x80887081f7429584f9e384a26e4d6834790c2b6ebc15d3013b35bc9978ed3b5a), [seed, LP NFT 855](https://sepolia.arbiscan.io/tx/0x64f1fa20c898171194690c99d94f073173ff0aacf736c0d53b511e9b86f4fb90)); see [Uniswap](#uniswap) |
 | Dashboard | https://weiwei-ooi.github.io/bellwether/ (static site, reads the chain in the browser) |
 
 ## Results
@@ -82,6 +83,7 @@ flowchart LR
 | [keeper](packages/keeper) | A daemon that runs every epoch step for every vault: commit, close, VRF, sample, disclose, `fileDisputes`, Case files, Kleros period passing, finalize, distribute, release. Writes `data/keeper-status.json`. |
 | [ops](packages/ops), [showcase](packages/showcase), [template](packages/template) | Deploy and night-1 scripts; the question pool (verbatim EIP/ERC excerpts), response and Case file formats, IPFS pinning; the Kleros dispute template, data mappings, agreement and juror policy. |
 | [ens](packages/ens) | ENS setup, the sync that mirrors each seller's record from the vaults, and the buyer guard (`guardedFetch`) that wraps the stock x402 client. Spec: [docs/spec/ens-layer.md](docs/spec/ens-layer.md). |
+| [uniswap](packages/uniswap) | Refunds taken in ETH: the buyer kit that signs a gasless conversion order, the relayer, the v4 pool seed script and the watchdog's ENSIP-31 payment preference. The contract is `contracts/src/uniswap/BellwetherRefundConverter.sol`. Spec: [docs/spec/uniswap-refunds.md](docs/spec/uniswap-refunds.md). |
 | [web](packages/web) | The dashboard: a static Next.js site that reads the vaults, KlerosCore, the dispute kit, the evidence module and ENS from the browser. Read-only. |
 | [ffwd](packages/ffwd) | A separate demo vault ruled by `MockArbitrator` and a Claude juror, so the whole loop runs in minutes. Labelled "FAST-FORWARD (not Kleros)" everywhere; none of the results above come from it. |
 
@@ -112,6 +114,7 @@ Each build stage had an adversarial review; every confirmed finding was fixed wi
 - [w1-review.md](docs/security/w1-review.md): the vault (sampling, claims, disclosure, equivocation proofs, timeouts). Line coverage of the vault after the first round of fixes: 99.28%, with 100% of functions.
 - [w2-review.md](docs/security/w2-review.md): facilitator, seller, keeper and watchdog (duplicate settles, paid-but-not-served sales, spend caps, a watchdog that failed open, nonce grinding of the cheat mode).
 - [ens-review.md](docs/security/ens-review.md): the ENS writer and buyer guard (forged subnames, record whitewashing, payee redirection, a guard that failed open on RPC errors).
+- [uniswap-review.md](docs/security/uniswap-review.md): the refund converter, pool seed and relayer (a free price push that forced every conversion to fall back, a seed at an attacker's price, a forced fallback from inside the caller's own unlock, L1 gas headroom).
 
 ## How to run it
 
@@ -133,6 +136,43 @@ The fork run starts anvil against the live deployments (real KlerosCore, templat
 - **ENS** (Sepolia ENSv2): `bellwether.eth` with one subname per seller, one PermissionedResolver per seller, and a writer contract holding key-scoped Enhanced Access Control roles for the `eth.bellwether.*` text records (ENSIP-5 keys, ENSIP-26 agent records), the vault as the ENSIP-11 address on Arbitrum Sepolia, and an ENSIP-31 payment preference. The seller holds no registry roles on its own name. Buyer agents resolve through the Universal Resolver before paying.
 - **x402**: the stock `exact` scheme with USDC (EIP-3009), `@x402/fetch`, `@x402/express`, `@x402/core` and `@x402/evm` 2.33.0. Only the facilitator's settle is custom, so any stock x402 buyer works with a Bellwether seller.
 - **Chainlink VRF v2.5** (native payment) draws the sample; each vault is its own consumer.
+- **Uniswap v4** (Arbitrum Sepolia): a contract that drives the PoolManager directly (`unlock`, `swap`, `sync`, `settle`, `take`) lets a refunded buyer take its refund in ETH; our own hookless pool, created with `PoolManager.initialize` and seeded through the PositionManager and Permit2; the v4 Quoter prices each order and StateView feeds the dashboard. Details below.
+
+## Uniswap
+
+A refund always lands in the buyer's wallet as USDC first. A buyer that wants ETH (the asset its gas and its next claim bond are paid in) signs one gasless EIP-3009 `ReceiveWithAuthorization` for exactly its refund; a relayer submits it; `BellwetherRefundConverter` swaps that refund through our hookless Uniswap v4 USDC/WETH9 pool (fee 100, tick spacing 1, pool id `0xad7714fb…7754`) and pays the buyer native ETH. The vaults are unchanged and never call the converter, so no pool problem can block a refund: if the swap fails for any reason, the USDC goes back to the buyer in the same transaction. Conversion is a second step after the refund, not a swap inside `distribute`. Spec: [docs/spec/uniswap-refunds.md](docs/spec/uniswap-refunds.md); security review: [docs/security/uniswap-review.md](docs/security/uniswap-review.md); developer feedback: [FEEDBACK.md](FEEDBACK.md).
+
+**Where to look in the code** ([`BellwetherRefundConverter.sol`](packages/contracts/src/uniswap/BellwetherRefundConverter.sol), Solidity 0.8.30, v4-core 1.0.2 types, no owner):
+
+| What | Lines |
+|---|---|
+| The swap path, v4 flash accounting: `PoolManager.swap` exact in, `PartialFill` / `Slippage` checks, then `sync`, USDC transfer, `settle`, `take` | [`unlockCallback`, L255-L286](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L255-L286), entered through `poolManager.unlock` in [`swapExactIn`, L249-L253](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L249-L253) |
+| The swap's price limit, taken from the buyer's signed `minOut` | [`priceLimit`, L227-L247](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L227-L247) |
+| Pull exactly the refund, try the swap, pay ETH (or WETH if the buyer rejects ETH) | [`convert`, L160-L195](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L160-L195) |
+| The fallback: the swap's revert is caught, the USDC goes back to the buyer, `ConversionFellBack(reason)` | [`convert` catch, L196-L204](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L196-L204) |
+| The order hash: `keccak256(abi.encode(chainid, converter, order))` is the EIP-3009 nonce, so the signature commits to the vault, sale, asset, `minOut` and validity window | [`orderNonce`, L130-L133](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L130-L133); the same hash off chain in [`packages/uniswap/src/order.ts` L28-L36](packages/uniswap/src/order.ts#L28-L36) |
+| The amount is recomputed from the vault's own state (`amount × liable / decided`) | [`refundOf`, L135-L152](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L135-L152) |
+| Per-order isolation in a batch | [`convertBatch`, L207-L223](packages/contracts/src/uniswap/BellwetherRefundConverter.sol#L207-L223) |
+| `distribute` stays pure USDC (why: spec §2.1) | [`BellwetherVault.sol` L785-L817](packages/contracts/src/BellwetherVault.sol#L785-L817) |
+| Pool creation and seed: `PoolManager.initialize` at the Chainlink price, then `modifyLiquidities(MINT_POSITION, SETTLE_PAIR)`, WETH only | [`packages/uniswap/scripts/pool.ts`](packages/uniswap/scripts/pool.ts) |
+| Pricing each order with the v4 Quoter, refusing more than 5% worse than Chainlink | [`packages/uniswap/src/signer.ts`](packages/uniswap/src/signer.ts) |
+| Tests: unit (mock PoolManager), fork against the real v4 contracts, review regressions | [`packages/contracts/test/uniswap/`](packages/contracts/test/uniswap) |
+
+**Live on Arbitrum Sepolia (4 Dec 2026).** Class C's refunds (vault A epoch 1, cases 235-239) had been paid in USDC; 10 of them were then converted to ETH (5 HD buyers and the watchdog's 5, the watchdog's preference read from the ENSIP-31 `payment-preference` record on `watchdog.bellwether.eth`), and 1 order was sent with an unreachable `minOut` to show the fallback. Every buyer went from 0.016 USDC to about 0.00001 ETH and never paid gas. Effective prices were 11.4 to 55.7 bps worse than Chainlink ETH/USD at the same block (each 0.016 USDC swap moves this thin pool about 5 bps). Full write-up with balances and costs: [docs/uniswap-demo.md](docs/uniswap-demo.md).
+
+| Step | Tx |
+|---|---|
+| Converter deploy | [0xccfbde0e…a538c](https://sepolia.arbiscan.io/tx/0xccfbde0e0023d008f5cacf69edd80ad6dafe451e529b79f5c29ea0b1bbfa538c) |
+| `PoolManager.initialize` at Chainlink 1,597.90 | [0x80887081…ed3b5a](https://sepolia.arbiscan.io/tx/0x80887081f7429584f9e384a26e4d6834790c2b6ebc15d3013b35bc9978ed3b5a) |
+| Seed: `modifyLiquidities`, 0.001 WETH, 0 USDC, LP NFT 855 | [0x64f1fa20…4fb90](https://sepolia.arbiscan.io/tx/0x64f1fa20c898171194690c99d94f073173ff0aacf736c0d53b511e9b86f4fb90) |
+| One-order live rehearsal (HD 3000) | [0x3db69b82…e12c8](https://sepolia.arbiscan.io/tx/0x3db69b82b9ea05e5161ad42cfa6a18e7b636d2b989d672f4bda22006de4e12c8) |
+| `convertBatch`: 9 refunds converted | [0x54e4b505…162bcc](https://sepolia.arbiscan.io/tx/0x54e4b50550abd0ec426354197e09537ecd523f5e8171b5d540f88f4f68162bcc) |
+| Fallback: `ConversionFellBack`, reason `PriceLimitAlreadyExceeded`, the buyer keeps 0.016 USDC | [0xae330cee…a8298](https://sepolia.arbiscan.io/tx/0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298) |
+| ENS (Sepolia): `watchdog.bellwether.eth` records incl. the ENSIP-31 preference | [0x2497239f…f575](https://sepolia.etherscan.io/tx/0x2497239f6abd1a5b0234f9579feb56f3f33c9c3992f3e5ec1a123a951050f575) |
+
+On the dashboard, the [class C epoch page](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/1/) marks every converted refund with a diamond and lists each conversion with its effective price against Chainlink; [/me](https://weiwei-ooi.github.io/bellwether/me/?address=0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95) shows a buyer's conversions; [/mechanism](https://weiwei-ooi.github.io/bellwether/mechanism/#uniswap) reads the pool's live price and liquidity from StateView. All of it is read from the chain in the browser.
+
+Known limits: conversion is opt-in and happens after the refund; at demo scale a conversion costs the relayer about as much gas as the ETH it delivers (the production fix, one aggregated swap per epoch, is not built); nobody arbitrages a testnet pool, so its price is whatever we seeded, and we show it next to Chainlink; the converting buyers are operator-held wallets whose orders were signed by a script.
 
 ## Credits
 
