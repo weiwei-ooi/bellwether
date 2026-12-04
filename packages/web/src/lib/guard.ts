@@ -51,7 +51,7 @@ export function guardDecision(g: GuardInput, policy: GuardPolicy): GuardDecision
     return {
       action: "refuse",
       reason: "harm-rate",
-      message: `court-measured harm rate ${rate.toFixed(2)} (${n} cases${fs ? `, ${fs} fail-safe epochs; ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? 5} liable cases` : ""}) is above the max ${policy.maxHarmRate.toFixed(2)}`,
+      message: `court-measured harm rate ${rate.toFixed(2)} (${n} cases${fs ? `, ${fs} fail-safe epochs; ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? 5} not-as-promised cases` : ""}) is above the max ${policy.maxHarmRate.toFixed(2)}`,
     };
   if (!g.payee) return { action: "refuse", reason: "no-payee", message: "no address record for Arbitrum Sepolia (coin type 2147905262)" };
   if (rate === null) return { action: "pay", reason: "no-history", message: "no ruled cases yet; pays, then checks payTo against the ENS payee" };

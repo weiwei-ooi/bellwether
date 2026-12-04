@@ -21,7 +21,7 @@ import { ARB_RPCS, DISPUTE_KIT_CLASSIC, EVIDENCE_MODULE, KLEROS_CORE, SITE, ffwd
 import { mapSlots, type DisputeRuling, type RawSlot, type SampledSale } from "./sample";
 import { parseCaseFile, parseEvidence, type CaseFile } from "./caseFile";
 import { clip } from "./safe";
-import { harmRate } from "./stats";
+import { formatUsdc, harmRate } from "./stats";
 import { isPaidRefund, lapsedEpoch, outcomeOf, type Court, type Outcome } from "./epochText";
 
 // ---------------------------------------------------------------- client
@@ -294,6 +294,27 @@ export function openEpochDetail(openedAt: number, epochDuration: number, now: nu
   return at * 1000 <= now ? `epoch still open; anyone could close it since ${when}, nobody has yet` : `epoch still open; anyone can close it from ${when}`;
 }
 
+/** The Sales step's detail. Night 1 (smoke, A and B epoch 0; README "Night 1") and every fast-forward epoch
+ *  (packages/ffwd demo.ts) were paid by a Bellwether script: the buyers signed real x402/EIP-3009 USDC payments, but
+ *  the script sent them to vault.settleX402 directly, without x402's HTTP request. Later epochs (class C on) went
+ *  over HTTP with the stock @x402/fetch client. Pure (tested). */
+export function salesDetail(sales: number, court: string, key: string | null, n: number): string {
+  const scripted = court === "ffwd" || (n === 0 && ["smoke", "A", "B"].includes(key ?? ""));
+  const how = scripted
+    ? "by a Bellwether test script: the buyers signed real USDC payments, and the script sent them straight to the vault instead of through x402's web checkout"
+    : "(x402)";
+  return `${sales} sale${sales === 1 ? "" : "s"} paid into the vault ${how}`;
+}
+
+/** The Released step's detail. The Released event carries what the seller actually got (revenue minus refunds): it
+ *  can be 0 after a full refund. A court epoch is released once its refunds are paid, which can be before its holdback
+ *  ends; an epoch without a court is released after the holdback. Pure (tested). */
+export function releasedDetail(released: boolean, amount: bigint | null | undefined): string {
+  if (!released) return "after the refunds, or after the holdback if there is no court";
+  const a = amount ?? 0n;
+  return a > 0n ? `the seller was paid what was left after refunds: ${formatUsdc(a)} USDC` : "nothing was left for the seller: all of the money went back to buyers as refunds";
+}
+
 // ---------------------------------------------------------------- vault list (home, seller)
 
 export type EpochSummary = EpochState & { vault: Address };
@@ -562,9 +583,25 @@ function buildTimeline(x: {
     steps.push({ key, label, state: done ? "done" : "pending", detail, time, txs });
 
   const sales = ev("Sale");
-  push("sales", "Sales", sales.length > 0, `${state.sales} sale${state.sales === 1 ? "" : "s"} paid into the vault (x402)`, sales.length ? [ref(sales[0], "first sale"), ...(sales.length > 1 ? [ref(sales[sales.length - 1], "last sale")] : [])] : [], state.openedAt || null);
+  // Once there are sales, the step's time is the first sale's block time (resolved from txs[0] in loadEpoch), not when
+  // the epoch opened. With no sales yet, the open time stays: the Timeline shows it as "open since".
+  push(
+    "sales",
+    "Sales",
+    sales.length > 0,
+    salesDetail(state.sales, x.court, x.info.key, n),
+    sales.length ? [ref(sales[0], "first sale"), ...(sales.length > 1 ? [ref(sales[sales.length - 1], "last sale")] : [])] : [],
+    sales.length ? null : state.openedAt || null,
+  );
   const closed = ev("EpochClosed")[0];
-  push("close", "Close", !!closed, closed ? "epoch closed; holdback starts" : openEpochDetail(state.openedAt, x.info.epochDuration, Date.now()), closed ? [ref(closed)] : [], state.closedAt || null);
+  push(
+    "close",
+    "Close",
+    !!closed,
+    closed ? "epoch closed; holdback starts" : state.sales === 0 ? "epoch still open; no buyer has paid into it yet, so nothing is waiting on it" : openEpochDetail(state.openedAt, x.info.epochDuration, Date.now()),
+    closed ? [ref(closed)] : [],
+    state.closedAt || null,
+  );
   const req = ev("RandomnessRequested");
   const ful = ev("RandomnessFulfilled");
   // The VRF step's time is when the word arrived (the fulfilment), not when it was requested.
@@ -583,7 +620,7 @@ function buildTimeline(x: {
     vrf();
     steps.push({ key: "origin", label: "No claim, no audit", state: "skipped", detail: "nobody claimed and the audit lottery passed: no court", time: null, txs: [] });
   } else {
-    push("origin", "Claim or audit", false, "open until the holdback ends", []);
+    push("origin", x.court === "ffwd" ? "Audit" : x.info.auditBps > 0 ? "Claim or audit" : "Claim", false, closed ? "open until the holdback ends" : "possible once the epoch closes, until its holdback ends", []);
     vrf();
   }
   const drawn = ev("SampleDrawn")[0];
@@ -627,7 +664,7 @@ function buildTimeline(x: {
     dist
       ? state.liable > 0
         ? `${paid.length} sale${paid.length === 1 ? "" : "s"} refunded, to ${wallets} wallet${wallets === 1 ? "" : "s"}`
-        : "nothing to refund (0 liable)"
+        : "nothing to refund: every judged sale was as promised"
       : x.refundLogs.length
         ? `refunds being paid: ${x.refundLogs.length} of ${state.sales} sales so far`
         : "after the ruling",
@@ -635,7 +672,7 @@ function buildTimeline(x: {
   );
   if (dist) steps[steps.length - 1].atBlock = dist.blockNumber;
   const rel = ev("Released")[0];
-  push("released", "Released", !!rel, rel ? "the seller's remainder was released" : "after the holdback (and the court, if any)", rel ? [ref(rel)] : []);
+  push("released", "Released", !!rel, releasedDetail(!!rel, rel ? ((rel.args.amount as bigint | undefined) ?? 0n) : null), rel ? [ref(rel)] : []);
   // Final audit: a fail-safe without a sample (VRF timeout, equivocation before the draw) never had these steps.
   if (failSafe && !drawn) {
     const why = failSafe === "lapsed" ? "no sample: nobody claimed and no word came, so the epoch lapsed" : failSafe === "equivocation" ? "no sample: an equivocation proof ended the epoch first" : "no sample: the epoch was expired by timeout";

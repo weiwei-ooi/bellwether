@@ -97,7 +97,7 @@ export type SiteData = {
 export const SITE = site as SiteData;
 export const AGENTS: SiteAgent[] = SITE.agents ?? [];
 
-/** "vault A", or "Smoke test vault" for the one-sale rehearsal vault (its internal key is "smoke"). */
+/** "vault A", or "Smoke test vault" for the small first rehearsal vault (3 sales, 1 case) (its internal key is "smoke"). */
 export const vaultLabel = (key: string | null | undefined) => (key === "smoke" ? "Smoke test vault" : `vault ${key ?? "?"}`);
 
 /** The one testnet juror account that cast every vote in cases 226-239 (all three seats in each case). */
@@ -119,9 +119,26 @@ export function otherEpochs(currentEpoch: number, n: number, known: boolean): nu
   return out;
 }
 
-/** Disputes whose planted labels were in the public repo before their rulings (about 78 minutes, night 1; finding
+/** Disputes whose planted labels were in the public repo before their rulings were final (night 1; finding
  *  N2-M5 in docs/security/night2-review.md). Labels of later cases were published only after their rulings. */
 export const LABELS_PUBLIC_BEFORE_RULING = new Set(["226", "227", "228", "229", "230", "231", "232", "233", "234"]);
+/** When the juror voted on each night-1 case relative to the push of the labels (commit 75f03b0, 20:04 UTC on 3 Dec),
+ *  from DisputeKitClassic VoteCast times on Arbitrum Sepolia. N2-M5. */
+const N1_SMOKE =
+  "Our planted label for this case reached our public code repository by mistake at 20:04 UTC on 3 Dec, 4 minutes after the juror had voted (20:00 UTC) and before the ruling was final";
+const N1_A = "By mistake, these planted labels were in our public code repository from 20:04 UTC on 3 Dec, 20 to 31 minutes before the juror voted on these cases (20:24 to 20:35 UTC)";
+const N1_B = "By mistake, these planted labels were in our public code repository from 20:04 UTC on 3 Dec, 31 to 32 minutes before the juror voted on these cases (20:35 to 20:36 UTC)";
+export const LABEL_EXPOSURE: Record<string, string> = {
+  "226": N1_SMOKE,
+  "227": N1_A,
+  "228": N1_A,
+  "229": N1_A,
+  "230": N1_A,
+  "231": N1_A,
+  "232": N1_B,
+  "233": N1_B,
+  "234": N1_B,
+};
 export const NIGHT2_REVIEW_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/docs/security/night2-review.md";
 export const UNISWAP: SiteUniswap | null = SITE.uniswap ?? null;
 
@@ -241,7 +258,7 @@ export type WatchdogNote = {
 };
 export type WatchdogData = { address: string | null; notes: WatchdogNote[] };
 export const WATCHDOG = watchdogData as WatchdogData;
-export const WATCHDOG_NOTES_URL = "https://github.com/weiwei-ooi/bellwether/tree/main/packages/watchdog/data/notes";
+export const WATCHDOG_NOTES_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/packages/web/src/generated/watchdog.json";
 
 export function watchdogNoteFor(vault: string, epoch: number, data: WatchdogData = WATCHDOG): WatchdogNote | null {
   const v = vault.toLowerCase();

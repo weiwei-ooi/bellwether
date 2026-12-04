@@ -3,6 +3,7 @@ import Link from "next/link";
 import { harmRate } from "@/lib/stats";
 import { PoolCard } from "@/components/Uniswap";
 import { BreakEvenCard } from "@/components/Economics";
+import { epochHref } from "@/lib/config";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -65,7 +66,7 @@ function Strip() {
           </p>
         </li>
         <li className={panel}>
-          <p className="tnum flex h-[calc(100%-2.25rem)] min-h-16 items-center justify-center font-serif text-3xl">
+          <p className="tnum flex aspect-[142/72] items-center justify-center font-serif text-3xl">
             r̂ = <span className="mx-1 text-liable-ink">2</span>/5
           </p>
           <p className="mt-2 text-sm">
@@ -89,6 +90,64 @@ function Strip() {
   );
 }
 
+/** One real, settled epoch followed step by step: who paid whom, how much, when. These are recorded numbers for an
+ *  epoch that is already released, so they cannot change; the link reads it live. */
+const VAULT_A = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179";
+function FollowTheMoney() {
+  return (
+    <section id="money" aria-labelledby="money-h" className="mt-8 rounded-lg border border-line bg-surface p-4">
+      <h2 id="money-h" className="font-serif text-xl">
+        Follow the money: one real epoch
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        Sage Research API, epoch 1 (vault A), 3 Dec 2026. Test USDC on Arbitrum Sepolia; the buyers and the watchdog are our own test agents.{" "}
+        <Link href={epochHref(VAULT_A, 1)} className="link">
+          Read it live
+        </Link>
+        .
+      </p>
+      <ol className="tnum mt-3 list-decimal space-y-2 pl-5 text-sm">
+        <li>
+          <strong>Buyers pay the vault, not the seller.</strong> 65 answers at 0.02 USDC each, bought by 60 buyer wallets and our watchdog agent: 1.30 USDC,
+          held in the seller&rsquo;s vault.
+        </li>
+        <li>
+          <strong>The epoch closes; the money stays held.</strong> The seller cannot take it during the holdback, or while a court case is open.
+        </li>
+        <li>
+          <strong>One buyer complains and pays the court.</strong> The watchdog opened a claim with a 0.00405 ETH bond (five court fees of 0.00081 ETH). The
+          bond pays the court; it is not returned in this version.
+        </li>
+        <li>
+          <strong>The court judges 5 random sales.</strong> Chainlink VRF picked 5 of the 65 at random and each became a Kleros case. 4 of 5 were judged not as
+          promised: a harm rate of 80%.
+        </li>
+        <li>
+          <strong>Every buyer gets 80% back.</strong> Each of the 65 sales was refunded 0.016 USDC of its 0.02, 1.04 USDC in all, from the held money, to all
+          61 wallets, including the 60 that never complained.
+        </li>
+        <li>
+          <strong>The seller gets the rest.</strong> The remaining 0.26 USDC was released to the seller once the refunds were paid.
+        </li>
+        <li>
+          <strong>Optional: take the refund in ETH.</strong> A buyer can have its USDC refund swapped to ETH through Uniswap (
+          <a href="#uniswap" className="link">
+            below
+          </a>
+          ); 10 of these refunds were, on 4 Dec, with orders signed by our script.
+        </li>
+      </ol>
+      <p className="mt-3 text-xs text-muted">
+        At this test scale the court fees (about 6.5 USD) cost more than the refunds; see{" "}
+        <a href="#limits" className="link">
+          Honest limits
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
 export default function Page() {
   const rows = [0, 1, 2, 3, 4, 5].map((x) => harmRate(x, 5));
   return (
@@ -100,6 +159,7 @@ export default function Page() {
         court case worth having: it judges a random handful of sales and applies the result to all of them.
       </p>
       <Strip />
+      <FollowTheMoney />
 
       <H id="sampling">Sampling</H>
       <p className="mt-2">
@@ -108,8 +168,13 @@ export default function Page() {
         choose which sales are judged. The seller must disclose the signed response for each drawn sale; an undisclosed sale goes to court with no Case file, and the policy tells jurors to rule it not as promised.
       </p>
       <p className="mt-2">
-        Each drawn sale becomes a real Kleros case in court 8: &ldquo;did this answer keep the seller&rsquo;s promise?&rdquo; Jurors (here, one AI juror account on the Kleros testnet) read the question, the
-        answer, and a pinned excerpt of the source the answer cites. A refused case is replaced by a spare, and if every case is refused the epoch is ruled fully liable. In v0 that replacement is also a gap: a juror who refuses an undisclosed case lets a spare take its place, so a withheld cheat can drop out of the estimate (v1: count an undisclosed slot ruled 0 as liable).
+        Each drawn sale becomes a real Kleros case in court 8: &ldquo;did this answer keep the seller&rsquo;s promise?&rdquo; The promise, as the policy the
+        jurors read puts it: the passage the answer cites must itself state or directly imply the answer&rsquo;s claim. A claim that is true but not in that
+        passage is ruled not as promised, and so is an answer the seller does not disclose. Jurors (here, one AI juror account on the Kleros testnet) read the
+        question, the answer, and a pinned excerpt of the source the answer cites. A refused case is replaced by a spare, and if every case is refused, the
+        whole epoch counts as not as promised and every buyer is refunded in full. In v0 that replacement is also a gap: a juror who refuses an undisclosed
+        case lets a spare take its place, so a withheld cheat can drop out of the estimate (v1: count an undisclosed sale that gets ruling 0 as not as
+        promised).
       </p>
 
       <H id="why-k">Why k disputes, not every sale</H>
@@ -117,7 +182,7 @@ export default function Page() {
         A dispute in testnet court 8 costs 0.00081 ETH for three juror seats (read live in the card below; in this demo one testnet AI juror held all three, see{" "}
         <a href="#limits" className="link">Honest limits</a>), many times the price of a $0.02 sale. Judging every sale
         would cost more than the sales.
-        Judging five, chosen at random, gives an unbiased estimate of the share the court would find bad across all of them: r̂ = liable / decided. That share is
+        Judging five, chosen at random, gives an unbiased estimate of the share the court would find bad across all of them: r̂ = cases judged not as promised ÷ cases ruled. That share is
         the <strong>court-measured harm rate</strong>, and each buyer is refunded r̂ × what they paid (multiply first, round down), pushed from the holdback.
       </p>
       <p className="mt-2">
@@ -144,7 +209,7 @@ export default function Page() {
           <caption className="sr-only">Harm rate and Wilson 95% interval for k = 5</caption>
           <thead className="border-b border-line text-xs uppercase tracking-[0.08em] text-muted">
             <tr>
-              <th scope="col" className="py-2 pr-4 font-medium">Liable of 5</th>
+              <th scope="col" className="py-2 pr-4 font-medium">Not as promised, of 5</th>
               <th scope="col" className="py-2 pr-4 font-medium">r̂</th>
               <th scope="col" className="py-2 font-medium">Wilson 95%</th>
             </tr>
@@ -167,9 +232,12 @@ export default function Page() {
 
       <H id="holdback">Holdback</H>
       <p className="mt-2">
-        The vault holds each epoch&rsquo;s revenue until the holdback ends and, if the epoch went to court, until the court has ruled and the refunds are paid. Only
-        then is the remainder released to the seller. The seller cannot touch the money a refund would come from. Anyone can trigger each step; none needs the
-        operator.
+        The vault holds each epoch&rsquo;s revenue. If nobody claims and the audit lottery does not pick the epoch, the money is held until the holdback ends
+        (the window in which a buyer can still claim). If the epoch goes to court, it is held until the court has ruled and the refunds are paid out, which can
+        be before the holdback would have ended. Only then is the remainder released to the seller. The seller cannot touch the money a refund would come
+        from. Closing an epoch on schedule, drawing the sample, filing the cases, paying the refunds and releasing the rest are steps anyone can trigger, so
+        none of them waits on the operator. The seller&rsquo;s own steps (publishing a fingerprint of its answers, handing over each judged answer, closing an
+        epoch early) need the seller&rsquo;s key, and in this demo the operator&rsquo;s keeper (the program that runs each step automatically) holds that key.
       </p>
 
       <H id="deterrence">Deterrence</H>
@@ -192,6 +260,24 @@ export default function Page() {
       <p className="mt-4">
         A buyer claim makes <em>q</em> = 1 for that epoch; the audit lottery sets a floor for the rest. The record on ENS adds a second cost: a guarded buyer agent reads
         the harm rate before paying, and a seller can redeploy its vault but not its name.
+      </p>
+
+      <H id="ens">ENS: the record that follows the seller</H>
+      <p className="mt-2">
+        Each seller has an ENS name on Sepolia (sage.bellwether.eth, atlas.bellwether.eth). ENS is a public name system for wallets and contracts: anyone can
+        read the records saved under a name. Bellwether copies the seller&rsquo;s court results there: the court-measured harm rate, its Wilson 95% interval,
+        how many cases it rests on, and the USDC already refunded. The records are written by a Bellwether writer contract; the seller&rsquo;s own key has no
+        rights over them, and moving to a new vault does not reset them. The operator runs that writer and is trusted to copy the vaults faithfully: each
+        write names the Arbitrum transaction it copies, and the seller page checks the record against the vaults live. The fast-forward demo is never written
+        here.
+      </p>
+      <p className="mt-2">
+        A buyer agent that uses our guard (<code className="font-mono text-sm">guardedFetch</code>) reads the name before it pays and refuses a seller whose
+        harm rate is above the maximum it was given. The demo&rsquo;s scripted buyers did not run it; the seller page runs it on the live record.{" "}
+        <Link href="/seller/sage.bellwether.eth/" className="link">
+          See the live record for sage.bellwether.eth
+        </Link>
+        .
       </p>
 
       <H id="uniswap">Refund in your asset (Uniswap v4)</H>
@@ -244,7 +330,10 @@ export default function Page() {
           <a className="link font-mono" href="https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" target="_blank" rel="noopener noreferrer">
             0x2453…d8C6<span className="sr-only"> (opens in a new tab)</span>
           </a>
-          ), holding all three seats. It is a generic bot that rules on every court-8 testnet case and never saw the planted labels, so &ldquo;agreed with the
+          ), holding all three seats. It is a generic bot that rules on every court-8 testnet case, run by a Kleros contributor, not by the Bellwether team; we
+          coordinated with its operator only on testnet funds and on keeping it online during our runs. Our planted labels (our answer key: which answers the
+          demo seller was set to get wrong on purpose) were never in the case files it ruled on, though for cases 227 to 234 they were in our public repo by
+          mistake 20 to 32 minutes before it voted (security review item N2-M5). So &ldquo;agreed with the
           planted label 14/14&rdquo; shows the pipeline ran end to end, not how accurate a court is. A mainnet Kleros court for agent commerce would draw its
           jurors from those who stake PNK in it; nothing here ran on mainnet.
         </li>
@@ -255,14 +344,14 @@ export default function Page() {
         <li>
           <strong>The court timeout can override a late ruling.</strong> If an epoch&rsquo;s sample is not finalized 30 days after it was drawn (
           <code className="font-mono text-sm">COURT_TIMEOUT</code>, a fixed constant), anyone can call <code className="font-mono text-sm">expire()</code>, which
-          rules the epoch fully liable and refunds every buyer in full. A ruling that arrives later, for example after funded appeals, changes nothing. This fails
+          counts the whole epoch as not as promised and refunds every buyer in full. A ruling that arrives later, for example after funded appeals, changes nothing. This fails
           safe for buyers, but it can override a Kleros ruling that is still moving. v1: derive the timeout from the court&rsquo;s periods, and never expire an
           epoch while one of its disputes is still in appeal.
         </li>
         <li>
           <strong>Ruling 0 has more than one cause.</strong> Kleros returns 0 (&ldquo;refused to arbitrate&rdquo;) when jurors refuse, but also for a tie and
           when no vote is revealed. The vault treats every 0 the same way: the case is replaced by a spare sale; with no spare left it is dropped from the
-          estimate; only if every case ends at 0 is the epoch ruled fully liable.
+          estimate; only if every case ends at 0 does the whole epoch count as not as promised (every buyer refunded in full).
         </li>
         <li>
           <strong>The Case file is written by the operator.</strong> Each case&rsquo;s facts reach the jurors in one Case file that the Bellwether operator

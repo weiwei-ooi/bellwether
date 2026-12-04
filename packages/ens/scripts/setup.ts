@@ -369,8 +369,9 @@ for (const sl of SELLERS) {
     arg(`${sl.id}-x402`) ?? process.env[`${sl.id.toUpperCase()}_X402_URL`] ?? `http://127.0.0.1:4021/answer`;
   const context =
     `${vault.config.sellerName}: answers questions about Ethereum EIPs with verbatim excerpts, paid per call over x402 ` +
-    `(0.02 USDC on Arbitrum Sepolia, eip155:${VAULT_CHAIN_ID}). Every sale is covered by a Bellwether vault: sampled ` +
-    `answers go to a Kleros court and liable sales are refunded to buyers. The court-measured harm rate is in ` +
+    `(0.02 USDC on Arbitrum Sepolia, eip155:${VAULT_CHAIN_ID}). Every sale is paid into a Bellwether vault. If a buyer ` +
+    `complains or a random audit picks the batch, a random sample of its answers goes to a Kleros court, and every ` +
+    `buyer in that batch is refunded the share ruled not as promised. The court-measured harm rate is in ` +
     `eth.bellwether.* on this name, written only by the Bellwether writer.`;
   await step(net, s, `seller-records:${sl.id}`, seller, () =>
     sw.writeContract({

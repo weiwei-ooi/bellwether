@@ -1,6 +1,7 @@
 // Read-only audit of one settled (or in-progress) epoch, independent of the keeper's own status file:
 // sales vs the seller store vs the buyers' verified receipts, the claim, the sample, one "Case file" evidence item per
-// filed dispute (from the DEPLOYER, on the Kleros EvidenceModule), rulings, refunds (amount and push) and release.
+// filed dispute (from the DEPLOYER, on the Kleros EvidenceModule; the deployer's own look-alike notices are allowed
+// beside it), rulings, refunds (amount and push) and release.
 // Sends nothing; safe on a real network.
 //   tsx scripts/verify-epoch.ts --network fork|arbitrumSepolia [--deployments arbitrumSepolia] --class A --epoch 1
 //        [--store-dir DIR] [--receipts-dir DIR[,DIR...]] [--from-block N]
@@ -9,6 +10,7 @@ import { allReceipts, DEFAULT_RECEIPTS_DIR } from "../../buyers/src/store.js";
 import { clients, evidenceAbi, fmtUsdc, vaultAbi } from "../../ops/lib/chain.js";
 import { arg, loadDeployments, networkFromArgs, NETWORKS, type ClassName, type NetworkName } from "../../ops/lib/config.js";
 import { account } from "../../ops/lib/keys.js";
+import { caseFileOk } from "../../ops/lib/lookalike.js";
 import { STATUS } from "../../ops/lib/lifecycle.js";
 import { SellerStore } from "../../seller/src/store.js";
 
@@ -88,7 +90,8 @@ for (const s of filed) {
   // The ruling as the vault recorded it (rule() from KlerosCore); 0 = refused, 1 = not as promised, 2 = as promised.
   const [, , , ruled, ruling] = await read<readonly [bigint, number, boolean, boolean, number]>("disputes", [s.disputeId]);
   const rec = recs.find((r) => r.saleIndex != null && BigInt(r.saleIndex) === BigInt(s.saleIndex));
-  check(ours.length === 1 && names[0].startsWith("Case file:"), `dispute ${s.disputeId} (sale ${s.saleIndex}, ${rec?.mode ?? "?"}): one Case file from the deployer: ${names.join(" | ") || "none"}; ${ruled ? `ruling ${ruling}` : "not ruled yet"}`);
+  const notices = names.filter((n) => !n.startsWith("Case file:")).length;
+  check(caseFileOk(names), `dispute ${s.disputeId} (sale ${s.saleIndex}, ${rec?.mode ?? "?"}): one Case file from the deployer${notices ? ` (+${notices} other item(s): only look-alike notices are allowed)` : ""}: ${names.join(" | ") || "none"}; ${ruled ? `ruling ${ruling}` : "not ruled yet"}`);
 }
 
 // Refunds and release.

@@ -2,7 +2,7 @@
 
 Run on 4 Dec 2026, about 02:00-02:07 UTC, on Arbitrum Sepolia (421614), plus the ENS part on Sepolia (11155111). Spec: [docs/spec/uniswap-refunds.md](spec/uniswap-refunds.md). Scripts: [packages/uniswap](../packages/uniswap/README.md). The machine-readable record of every tx is [packages/uniswap/state/arbitrumSepolia.json](../packages/uniswap/state/arbitrumSepolia.json) (`steps`, `pool`, `conversions`, `ensWatchdog`, `budget`).
 
-The refunds being converted are vault A's class C epoch 1 refunds (cases 235-239), which the vault paid in USDC before this run. The conversion is a second step that happened after the refund was paid. The vault was not touched. Every buyer signed one gasless EIP-3009 authorization. The relayer key (`REFUNDER`, gas only) paid all conversion gas.
+The refunds being converted are vault A's class C epoch 1 refunds (cases 235-239), which the vault paid in USDC before this run. The conversion is a second step that happened after the refund was paid. The vault was not touched. Each refund to convert got one gasless EIP-3009 authorization signed with its buyer's own key, 11 in all (the watchdog signed five, one per refund). The signing was done by a script, because the operator holds these demo wallets (see Notes). The relayer key (`REFUNDER`, gas only) paid all conversion gas.
 
 ## Contracts and pool
 

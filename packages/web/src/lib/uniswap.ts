@@ -74,6 +74,24 @@ export function reasonName(reason: Hex | null | undefined): string | null {
   return REASON_BY_SELECTOR.get(reason.slice(0, 10).toLowerCase() as Hex) ?? reason.slice(0, 10);
 }
 
+/** Fallbacks we caused on purpose, to show the safety net: an order signed with a minimum ETH amount no swap could
+ *  meet (docs/uniswap-demo.md, HD 3005 with --min-out-override 1e18). Any other fallback is shown as a real one. */
+const TEST_FALLBACK_TXS = new Set(["0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298"]);
+export const isFallbackTest = (c: { kind: string; txHash?: string }) => c.kind === "fell-back" && !!c.txHash && TEST_FALLBACK_TXS.has(c.txHash.toLowerCase());
+
+/** "1 order fell back and kept USDC", saying which ones were our deliberate tests. "" when none fell back. */
+export function fellBackText(rows: { kind: string; txHash?: string }[]): string {
+  const fell = rows.filter((r) => r.kind === "fell-back");
+  const test = fell.filter(isFallbackTest).length;
+  const real = fell.length - test;
+  return [
+    test ? `${test} order${test === 1 ? " was" : "s were"} sent on purpose with a minimum ETH amount no swap could meet, to test the safety net: the swap was refused and the buyer kept its USDC` : "",
+    real ? `${real} order${real === 1 ? "" : "s"} fell back and kept USDC` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
 /** USDC (6 decimals) paid per ETH (18 decimals) received. */
 export function effectivePrice(usdcIn: bigint, weiOut: bigint): number | null {
   if (usdcIn <= 0n || weiOut <= 0n) return null;
@@ -158,7 +176,7 @@ export function withConversionStep(steps: TimelineStep[], conv: Conversion[]): T
   const detail =
     (done.length
       ? `${done.length} refund${done.length === 1 ? "" : "s"} (${wallets} wallet${wallets === 1 ? "" : "s"}) taken in ETH after the USDC refund: ${formatUsdc(usdcIn)} USDC to ${formatEth(ethOut)} ETH through the v4 pool; a relayer paid the gas`
-      : "no refund was converted") + (fell ? `; ${fell} order${fell === 1 ? "" : "s"} fell back and kept USDC` : "");
+      : "no refund was converted") + (fell ? `; ${fellBackText(rows)}` : "");
   // One link per transaction, labelled by everything it carried: a relayer batches many orders into one tx.
   const byTx = new Map<string, Conversion[]>();
   for (const r of rows) byTx.set(r.txHash, [...(byTx.get(r.txHash) ?? []), r]);
@@ -175,8 +193,8 @@ export function withConversionStep(steps: TimelineStep[], conv: Conversion[]): T
 
 /** The label of one conversion transaction: "sale 1", "sale 6 fell back", or for a batch "9 refunds" /
  *  "8 refunds, 1 fell back" / "3 orders fell back". */
-export function convTxLabel(g: Pick<Conversion, "kind" | "index">[]): string {
-  if (g.length === 1) return g[0].kind === "converted" ? `sale ${g[0].index + 1}` : `sale ${g[0].index + 1} fell back`;
+export function convTxLabel(g: (Pick<Conversion, "kind" | "index"> & { txHash?: string })[]): string {
+  if (g.length === 1) return g[0].kind === "converted" ? `sale ${g[0].index + 1}` : `sale ${g[0].index + 1} ${isFallbackTest(g[0]) ? "fallback test" : "fell back"}`;
   const conv = g.filter((x) => x.kind === "converted").length;
   const fb = g.length - conv;
   const parts = [conv ? `${conv} refund${conv === 1 ? "" : "s"}` : "", fb ? `${fb} ${conv ? "" : fb === 1 ? "order " : "orders "}fell back` : ""];
@@ -320,22 +338,25 @@ export type PoolState = {
   chainlink: number | null;
   converted: number;
   fellBack: number;
+  /** Of fellBack: our deliberate safety-net tests (isFallbackTest). */
+  fellBackTest: number;
   /** Sum of ETH/WETH paid out, and USDC swapped in, over all shown conversions. */
   ethOut: bigint;
   usdcIn: bigint;
 };
 
-export type ConversionTotals = { converted: number; fellBack: number; wallets: number; ethOut: bigint; usdcIn: bigint };
+export type ConversionTotals = { converted: number; fellBack: number; fellBackTest: number; wallets: number; ethOut: bigint; usdcIn: bigint };
 
 /** Every shown conversion of the Kleros vaults' paid refunds, summed (no StateView read: the home page's line). */
 export async function conversionTotals(): Promise<ConversionTotals> {
-  if (!UNISWAP) return { converted: 0, fellBack: 0, wallets: 0, ethOut: 0n, usdcIn: 0n };
+  if (!UNISWAP) return { converted: 0, fellBack: 0, fellBackTest: 0, wallets: 0, ethOut: 0n, usdcIn: 0n };
   const [logs, refunds] = await Promise.all([converterLogs(), allPaidRefunds()]);
   const joined = [...joinConversions(logs, refunds, known).values()];
   const conv = joined.filter((l) => l.kind === "converted");
   return {
     converted: conv.length,
     fellBack: joined.length - conv.length,
+    fellBackTest: joined.filter(isFallbackTest).length,
     wallets: new Set(conv.map((l) => l.buyer.toLowerCase())).size,
     ethOut: conv.reduce((a, l) => a + l.amountOut, 0n),
     usdcIn: conv.reduce((a, l) => a + l.usdc, 0n),
@@ -362,6 +383,7 @@ export async function poolState(): Promise<PoolState> {
     chainlink,
     converted: t.converted,
     fellBack: t.fellBack,
+    fellBackTest: t.fellBackTest,
     ethOut: t.ethOut,
     usdcIn: t.usdcIn,
   };

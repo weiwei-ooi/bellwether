@@ -120,6 +120,12 @@ export function SalePanel(p: Props) {
             <h3 id="v-h" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
               Verdict
             </h3>
+            {!p.external && (
+              <p className="mt-1 text-xs text-muted">
+                The seller&rsquo;s promise: the cited passage below must itself say what the answer claims. A claim that is true but not in that passage is ruled
+                not as promised.
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <RulingBadge s={s} kleros={p.kleros} />
               {p.label && (
@@ -129,6 +135,12 @@ export function SalePanel(p: Props) {
                 </Badge>
               )}
             </div>
+            {p.label && (
+              <p className="mt-2 text-xs text-muted">
+                Planted label: our answer key, never given to the juror. This is a demo, so we set the seller agent to give some answers that the source it cites
+                does not back up, on purpose (&ldquo;cheat&rdquo;); the rest are &ldquo;honest&rdquo;.
+              </p>
+            )}
             {ff ? (
               ffr && pull ? (
                 <blockquote className={`mt-3 border-l-4 ${tone} pl-3 font-serif text-lg leading-snug`}>
@@ -202,6 +214,10 @@ export function SalePanel(p: Props) {
               <Skeleton className="mt-2 h-24 w-full" />
             ) : cf?.excerpt ? (
               <>
+                <p className="mt-1 text-xs text-muted">
+                  Copied character for character, as the court saw it. The source is a Markdown text file, so marks such as #, * and ` are its formatting, not
+                  errors.
+                </p>
                 <blockquote
                   id="panel-excerpt"
                   className={`mt-2 ${showAll ? "" : "max-h-48"} overflow-hidden whitespace-pre-wrap break-words border-l-2 border-line bg-sunken/60 px-3 py-2 font-mono text-xs leading-relaxed`}
@@ -233,7 +249,11 @@ export function SalePanel(p: Props) {
                     Claude juror bot · {ffr.model} · chose <span className="font-medium text-ink">{RULING_TEXT[ffr.ruling] ?? ffr.ruling}</span> · ruling{" "}
                     <TxLink hash={ffr.rulingTx} />
                   </p>
-                  <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">{ffr.justification}</p>
+                  {pull && pull.replace(/\s+/g, " ").trim() === ffr.justification.replace(/\s+/g, " ").trim() ? (
+                    <p className="mt-2 text-muted">The bot&rsquo;s full reasoning is the quote under Verdict above.</p>
+                  ) : (
+                    <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">{ffr.justification}</p>
+                  )}
                   <p className="mt-2 text-xs text-muted">
                     The bot&rsquo;s reasoning is published in the repo (
                     <a className="link" href={FFWD_RULINGS_URL} target="_blank" rel="noopener noreferrer">
@@ -347,7 +367,7 @@ export function SalePanel(p: Props) {
                 </>
               )}
               <dt className="text-muted">Response</dt>
-              <dd>{responseUrl ? <SourceLink href={responseUrl}>signed file on IPFS</SourceLink> : s.disclosed ? "disclosed" : "not disclosed (counts as liable)"}</dd>
+              <dd>{responseUrl ? <SourceLink href={responseUrl}>signed file on IPFS</SourceLink> : s.disclosed ? "disclosed" : "not disclosed (jurors are told to rule it not as promised)"}</dd>
             </dl>
           </section>
         </div>

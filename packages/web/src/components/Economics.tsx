@@ -90,7 +90,7 @@ export function BreakEvenCard() {
                 <SourceLink href={arbiscanAddress(KLEROS_CORE)}>KlerosCore</SourceLink> <code className="font-mono text-xs">arbitrationCost</code> for testnet court {KLEROS_COURT_ID} with {JURORS.toString()} juror seats
                 {liveEth ? (
                   <>
-                    ; ETH at <span className="tnum text-ink">${liveEth}</span> (Chainlink ETH/USD on Arbitrum Sepolia)
+                    ; ETH at <span className="tnum text-ink">${usd(Number(liveEth))}</span> (Chainlink ETH/USD on Arbitrum Sepolia)
                   </>
                 ) : (
                   <>

@@ -12,7 +12,7 @@ import { votedRuling } from "@/lib/epochText";
 import { arbiscanTx } from "@/lib/config";
 import { formatUsdc } from "@/lib/stats";
 import { shortAddr } from "@/lib/safe";
-import { formatEth, type Conversion } from "@/lib/uniswap";
+import { formatEth, isFallbackTest, type Conversion } from "@/lib/uniswap";
 import { RulingBadge } from "./RulingBadge";
 
 type Props = {
@@ -53,7 +53,21 @@ const NO_CONV = new Map<number, Conversion>();
 
 /** " · refund taken as 0.00001 ETH via Uniswap v4" (or the fallback), for the hover line and the dot's label. */
 const convText = (c: Conversion | undefined) =>
-  !c ? "" : c.kind === "converted" ? `, then taken as ${formatEth(c.amountOut)} ${c.asset} via Uniswap v4` : ", ETH asked for but the swap failed: kept in USDC";
+  !c
+    ? ""
+    : c.kind === "converted"
+      ? `, then taken as ${formatEth(c.amountOut)} ${c.asset} via Uniswap v4`
+      : isFallbackTest(c)
+        ? ", then used for our safety-net test: swap refused on purpose, kept in USDC"
+        : ", ETH asked for but the swap failed: kept in USDC";
+
+/** Columns for the compact (home hero) grid: as many 10px cells (plus the 4px gap) as fit, then the dots spread evenly
+ *  over the rows, so no lone dot sits on a last row. null before the width is known. Pure (tested). */
+export function compactColumns(n: number, width: number | null): number | null {
+  if (!width || n <= 0) return null;
+  const fit = Math.max(1, Math.floor((width + 4) / 14));
+  return Math.ceil(n / Math.ceil(n / fit));
+}
 
 export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot = null, compact = false, header, court = "kleros", conversions = NO_CONV }: Props) {
   const caseNoun = court === "ffwd" ? "mock dispute" : court === "external" ? "dispute (external arbitrator)" : "Kleros case";
@@ -94,6 +108,16 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
     timers.current = [];
   };
   useEffect(() => clearTimers, []);
+
+  // Home hero (compact): the grid's width, measured, because the figure's width changes with the screen.
+  const [listWidth, setListWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const ul = listRef.current;
+    if (!compact || !ul || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setListWidth(ul.clientWidth));
+    ro.observe(ul);
+    return () => ro.disconnect();
+  }, [compact]);
 
   /** Grid distance (in cells) from each dot to the nearest judged square, read from the laid-out grid. */
   const computeDelays = useCallback((): number[] => {
@@ -180,14 +204,17 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
 
   const n = sales.length;
   const filled = stage === "wave" || stage === "done";
+  const fitCols = compact ? compactColumns(n, listWidth) : null;
   const cols = compact
-    ? "repeat(auto-fill, minmax(10px, 1fr))"
+    ? fitCols
+      ? `repeat(${fitCols}, minmax(0, 1fr))`
+      : "repeat(auto-fill, minmax(10px, 1fr))"
     : `repeat(auto-fill, minmax(${n <= 12 ? 44 : n <= 80 ? 24 : 18}px, ${n <= 12 ? "52px" : "1fr"}))`;
   const h = hover !== null ? sales[hover] : null;
   const hs = hover !== null ? bySale.get(hover) : undefined;
   const hr = hover !== null ? refunds.get(hover) : undefined;
   const hc = hover !== null ? conversions.get(hover) : undefined;
-  const convKinds = useMemo(() => new Set([...conversions.values()].map((c) => c.kind)), [conversions]);
+  const convKinds = useMemo(() => new Set<string>([...conversions.values()].map((c) => (isFallbackTest(c) ? "fell-back-test" : c.kind))), [conversions]);
 
   // Counter data: refunds in the order the wave reaches them.
   const waveEvents = useMemo(() => {
@@ -353,6 +380,11 @@ export function DotGrid({ sales, refunds, sample, kleros, onSelect, selectedSlot
         {convKinds.has("fell-back") && (
           <Legend refunded converted="fellback">
             ETH asked for, swap failed: kept in USDC
+          </Legend>
+        )}
+        {convKinds.has("fell-back-test") && (
+          <Legend refunded converted="fellback">
+            safety-net test: swap refused on purpose, kept in USDC
           </Legend>
         )}
       </div>

@@ -17,7 +17,7 @@ export function HarmGauge({ h, caption }: { h: HarmRate | null; caption?: React.
   const hi = h ? x(h.hi) : 0;
   return (
     <figure className="w-full">
-      <svg viewBox={`0 0 ${W} 80`} className="h-auto w-full" aria-hidden focusable="false">
+      <svg viewBox={`0 0 ${W} 80`} className="h-auto w-full max-w-sm" aria-hidden focusable="false">
         <line x1={x(0)} x2={x(1)} y1={38} y2={38} stroke="rgb(var(--line))" strokeWidth={2} strokeLinecap="round" />
         {h && (
           <>

@@ -112,7 +112,7 @@ export function WatchdogStrip({
             </>
           ) : null}{" "}
           <a className="link" href={WATCHDOG_NOTES_URL} target="_blank" rel="noopener noreferrer">
-            Published notes<span className="sr-only"> (opens in a new tab)</span>
+            All the watchdog&rsquo;s notes (data file)<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </figcaption>
       </figure>

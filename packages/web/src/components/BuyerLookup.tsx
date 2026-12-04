@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
-import { buyerReport, demoBuyers, type BuyerReport } from "@/lib/chain";
-import { AGENTS, FFWD, epochHref, sellerHref, vaultLabel } from "@/lib/config";
+import { buyerReport, demoBuyers, epochState, type BuyerReport } from "@/lib/chain";
+import { AGENTS, FFWD, epochHref, knownVault, sellerHref, vaultLabel } from "@/lib/config";
 import { readSeller } from "@/lib/ens";
-import { isOwedRefund } from "@/lib/epochText";
+import { epochPhase, isOwedRefund, noRefundText } from "@/lib/epochText";
 import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, convKey, formatEth } from "@/lib/uniswap";
 import { ErrorBox, LoadingBlock, TxLink, useAsync } from "./ui";
@@ -19,6 +19,51 @@ export function lookupError(v: string): string {
     : "That is not an address: 0x followed by 40 hex characters.";
 }
 
+/** The wallet of an agent name this site lists (watchdog.bellwether.eth), so typing that name looks it up; null otherwise.
+ *  The result still shows the name only if its live ENS record points back at that wallet (knownName below). */
+export function agentAddress(v: string): Address | null {
+  const n = v.trim().toLowerCase();
+  const a = AGENTS.find((x) => x.name.toLowerCase() === n)?.address;
+  return a && isAddress(a, { strict: false }) ? getAddress(a) : null;
+}
+
+/** Fast-forward demo epochs with a "not as promised" Claude ruling (ruling 1): the ones that refunded buyers. */
+export function ffwdRefundedEpochs(data = FFWD): { address: string; n: number }[] {
+  return data.vaults.flatMap((v) =>
+    v.epochs.filter((n) => data.rulings.some((r) => r.vault.toLowerCase() === v.address.toLowerCase() && r.epoch === n && r.ruling === 1)).map((n) => ({ address: v.address, n })),
+  );
+}
+
+type Sale = { vault: string; epoch: number; index: number };
+const saleKey = (x: Sale) => `${x.vault.toLowerCase()}:${x.epoch}:${x.index}`;
+
+/** What the buyer paid for each refunded sale (a Refund and its Sale share vault, epoch and index), to show the share
+ *  that came back. `paid` is null if any refunded sale has no matching purchase. Pure (tested). */
+export function refundShare(refunds: (Sale & { amount: bigint })[], purchases: (Sale & { amount: bigint })[]): { got: bigint; paid: bigint | null; paidOf: (x: Sale) => bigint | undefined } {
+  const paidFor = new Map(purchases.map((p) => [saleKey(p), p.amount]));
+  const paidOf = (x: Sale) => paidFor.get(saleKey(x));
+  const got = refunds.reduce((a, x) => a + x.amount, 0n);
+  const all = refunds.every((x) => paidOf(x) !== undefined);
+  return { got, paid: all ? refunds.reduce((a, x) => a + (paidOf(x) ?? 0n), 0n) : null, paidOf };
+}
+
+/** "80%" for 16000 of 20000. */
+export const pctOf = (got: bigint, paid: bigint) => (paid > 0n ? `${Math.round((Number(got) * 100) / Number(paid))}%` : "0%");
+
+/** This buyer's purchases in epochs where it got no refund, one group per epoch. Pure (tested). */
+export function unrefundedGroups(purchases: (Sale & { vault: Address; amount: bigint })[], refunded: Set<string>): { vault: Address; epoch: number; sales: number[]; paid: bigint }[] {
+  const groups = new Map<string, { vault: Address; epoch: number; sales: number[]; paid: bigint }>();
+  for (const p of purchases) {
+    const k = `${p.vault}:${p.epoch}`;
+    if (refunded.has(k)) continue;
+    const g = groups.get(k) ?? { vault: p.vault, epoch: p.epoch, sales: [], paid: 0n };
+    g.sales.push(p.index + 1);
+    g.paid += p.amount;
+    groups.set(k, g);
+  }
+  return [...groups.values()];
+}
+
 export function BuyerLookup() {
   const id = useId();
   const [input, setInput] = useState("");
@@ -28,17 +73,21 @@ export function BuyerLookup() {
 
   useEffect(() => {
     try {
-      const q = new URLSearchParams(window.location.search).get("address");
-      if (q && isAddress(q)) {
+      // Any ?address= goes through the same check as typed input: any letter case is accepted, anything else gets the error message.
+      const q = new URLSearchParams(window.location.search).get("address")?.trim();
+      if (q) {
         setInput(q);
-        setAddr(getAddress(q));
+        lookup(q);
       }
     } catch {
       /* ignore */
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function lookup(v: string) {
+  function lookup(raw: string) {
+    // The one non-seller name this site shows (the watchdog) is looked up by its known wallet.
+    const v = agentAddress(raw) ?? raw;
     if (!isAddress(v, { strict: false })) {
       setErr(lookupError(v));
       // Clear the previous result and its ?address= so it is not read as the answer for what was just typed.
@@ -155,7 +204,7 @@ async function knownName(addr: Address): Promise<string | null> {
 
 function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
   const ens = useAsync(() => knownName(addr).catch(() => null), [addr], "ens:");
-  const total = r.refunds.reduce((a, x) => a + x.amount, 0n);
+  const { got: total, paid: paidRefunded, paidOf } = refundShare(r.refunds, r.purchases);
   const classes = new Set(r.refunds.map((x) => `${x.vault}:${x.epoch}`));
   const claimed = new Set(r.claims.map((c) => `${c.vault}:${c.epoch}`));
   const complainedInRefunded = [...classes].filter((c) => claimed.has(c)).length;
@@ -174,32 +223,51 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
       {total > 0n ? (
         <>
           <p className="font-serif text-2xl leading-snug sm:text-3xl">
-            You were refunded <span className="tnum text-refund-ink">${formatUsdc(total)}</span> from {classes.size} class{classes.size === 1 ? "" : "es"}.
+            You got back <span className="tnum text-refund-ink">{formatUsdc(total)} test USDC</span>
+            {paidRefunded !== null && paidRefunded > 0n ? (
+              <>
+                {" "}
+                of the <span className="tnum">{formatUsdc(paidRefunded)}</span> you paid for those sales ({pctOf(total, paidRefunded)})
+              </>
+            ) : null}
+            , from {classes.size} refund class{classes.size === 1 ? "" : "es"}.
           </p>
           {complainedInRefunded === 0 ? (
             <p className="mt-1 font-serif text-2xl text-refund-ink">You never complained.</p>
           ) : (
             <p className="mt-1 font-serif text-xl">You opened the claim in {complainedInRefunded} of them.</p>
           )}
+          <p className="mt-2 text-sm text-muted">
+            A refund class is everyone who bought from one seller in one epoch (one batch of sales). One court ruling covers the whole class, so every buyer in
+            it gets the same share of their payment back.
+          </p>
         </>
       ) : r.purchases.length ? (
-        <p className="font-serif text-2xl">No refunds for this address: its classes were found as promised or are not ruled yet.</p>
+        <>
+          <p className="font-serif text-2xl">No refund for this address so far.</p>
+          <p className="mt-1 text-sm text-muted">Below: each epoch (batch of sales) it bought in, and what happened to it.</p>
+        </>
       ) : (
         <>
           <p className="font-serif text-2xl">This address has not bought from a Kleros-court Bellwether vault.</p>
           <p className="mt-1 text-sm text-muted">
-            The fast-forward demo vault (a mock arbitrator, not Kleros) is left out of this lookup. Its refunds are listed on its epoch pages:{" "}
-            {FFWD.vaults.flatMap((v) =>
-              v.epochs.map((n, i) => (
-                <span key={`${v.address}-${n}`}>
-                  {i > 0 && ", "}
-                  <Link href={epochHref(v.address, n)} className="link">
-                    epoch {n}
-                  </Link>
-                </span>
-              )),
+            The fast-forward demo vault (a mock arbitrator, not Kleros) is left out of this lookup.{" "}
+            {ffwdRefundedEpochs().length > 0 ? (
+              <>
+                Its refunds are listed on its epoch page{ffwdRefundedEpochs().length === 1 ? "" : "s"}:{" "}
+                {ffwdRefundedEpochs().map((x, i) => (
+                  <span key={`${x.address}-${x.n}`}>
+                    {i > 0 && ", "}
+                    <Link href={epochHref(x.address, x.n)} className="link">
+                      demo epoch {x.n}
+                    </Link>
+                  </span>
+                ))}
+                .
+              </>
+            ) : (
+              <>Its epochs are listed on the home page under &ldquo;Fast-forward (not Kleros)&rdquo;.</>
             )}
-            .
           </p>
         </>
       )}
@@ -235,7 +303,8 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
                 · sale {x.index + 1}
               </span>
               <span>
-                {formatUsdc(x.amount)} USDC{isOwedRefund(x) ? " (credited as a pull payment: claimOwed)" : ""} · <TxLink hash={x.txHash} />
+                {formatUsdc(x.amount)} USDC{paidOf(x) ? ` back of ${formatUsdc(paidOf(x)!)} paid (${pctOf(x.amount, paidOf(x)!)})` : ""}
+                {isOwedRefund(x) ? " (credited as a pull payment: claimOwed)" : ""} · <TxLink hash={x.txHash} />
               </span>
               {c && (
                 <span className="basis-full text-xs leading-5 text-muted">
@@ -247,6 +316,43 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
           })}
         </ul>
       )}
+      <Unrefunded r={r} refunded={classes} />
     </section>
+  );
+}
+
+/** This address's purchases in epochs where it got no refund, one line per epoch with that epoch's outcome (read live). */
+function Unrefunded({ r, refunded }: { r: BuyerReport; refunded: Set<string> }) {
+  const list = unrefundedGroups(r.purchases, refunded);
+  const st = useAsync(() => Promise.all(list.map((g) => epochState(g.vault, g.epoch))), [list.map((g) => `${g.vault}:${g.epoch}`).join()]);
+  if (!list.length) return null;
+  return (
+    <div className="mt-6">
+      {refunded.size > 0 && <h2 className="text-sm font-medium">Purchases with no refund</h2>}
+      <ul className="mt-2 divide-y divide-line rounded-lg border border-line bg-surface">
+        {list.map((g, i) => {
+          const e = st.status === "ok" ? st.data[i] : null;
+          const kv = knownVault(g.vault);
+          return (
+            <li key={`${g.vault}-${g.epoch}`} className="tnum px-4 py-3 text-sm">
+              <span>
+                {kv?.sellerName ?? "Seller"} <span className="text-muted">({vaultLabel(kv?.key)})</span> ·{" "}
+                <Link href={epochHref(g.vault, g.epoch)} className="link">
+                  epoch {g.epoch}
+                </Link>{" "}
+                · sale{g.sales.length === 1 ? "" : "s"} {g.sales.join(", ")} · paid {formatUsdc(g.paid)} USDC
+              </span>
+              <span className="mt-1 block text-muted">
+                {e
+                  ? `Outcome: ${noRefundText(epochPhase(e, e.claimant ? "claim" : e.audited ? "audit" : e.wordSet ? "none" : "pending"), e.liable, e.decided)}.`
+                  : st.status === "error"
+                    ? "Could not read this epoch's outcome; open the epoch page."
+                    : "Reading this epoch's outcome…"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

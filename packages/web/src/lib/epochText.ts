@@ -187,8 +187,38 @@ export function cardText(p: Phase, c: TextCtx): string {
 }
 
 /** Who sent the epoch to court, for a phase that has a court. */
-export function originText(o: Origin): string | null {
-  return o === "claim" ? "a buyer claim" : o === "audit" ? "the audit lottery" : null;
+export function originText(o: Origin, auditBps = 0): string | null {
+  // auditBps is immutable on the vault; at 10000 every epoch is audited, so it is no lottery.
+  return o === "claim" ? "a buyer claim" : o === "audit" ? (auditBps >= 10000 ? "the audit (this vault audits every epoch)" : "the audit lottery") : null;
+}
+
+/** Why a buyer's purchase got no refund, from its epoch's phase (read live). Used by the buyer lookup. */
+export function noRefundText(p: Phase, liable: number, decided: number): string {
+  switch (p) {
+    case "open":
+      return "still open and taking sales: nothing is decided yet";
+    case "holdback":
+      return "closed; a buyer can still complain, and the random audit has not been drawn yet";
+    case "claims-closed":
+      return "the complaint window is over; waiting for the random audit draw";
+    case "claimed":
+      return "a buyer complained: a random sample of its sales is going to court";
+    case "audited":
+      return "picked for an audit: a random sample of its sales is going to court";
+    case "in-court":
+      return "in court: the ruling is not in yet";
+    case "distributing":
+      return `refunds are being paid out: every buyer gets ${percentText(liable, decided)} back; this address has not been paid yet`;
+    case "refunded":
+      return "refunded, but no refund to this address was found";
+    case "clean":
+      return `the court ruled on ${decided} randomly picked sale${decided === 1 ? "" : "s"} and found ${decided === 1 ? "it" : "every one"} as promised, so there is no refund`;
+    case "no-court":
+    case "released":
+      return "nobody complained and no audit picked it: no court, so no refund";
+    default:
+      return "no refund to this address was found";
+  }
 }
 
 /** Status badge text and tone. */
@@ -199,7 +229,7 @@ export function badgeOf(p: Phase): { text: string; tone: "refund" | "neutral" | 
     case "distributing":
       return { text: "Ruled, paying out", tone: "refund" };
     case "clean":
-      return { text: "Ruled", tone: "neutral" };
+      return { text: "No refunds", tone: "neutral" };
     case "in-court":
       return { text: "In court", tone: "pending" };
     case "claimed":

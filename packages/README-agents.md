@@ -8,7 +8,7 @@ Six processes and scripts turn x402 sales into Kleros court-8 cases and refunds:
 | `seller` | "Sage Research API": paid `/answer`, signed receipts, the seller store | `SELLER_A_PK` (signs receipts, no gas) | until the last sale. Keep `packages/seller/data/` afterwards: the keeper discloses from it |
 | `buyers` | `fund.ts` (USDC from the deployer) and `swarm.ts` (stock `@x402/fetch` client) | `DEPLOYER_PK` (fund), `BUYER_MNEMONIC` HD 3000-3059 (sign EIP-3009, no ETH) | no |
 | `watchdog` | buys 5 answers, Claude (`claude-haiku-5-5`) checks each against its own pinned sources, then `openClaim` after the close | `WATCHDOG_PK` (USDC for its buys, ETH for bond + gas) | until it prints `claim: {"tx": ...}` |
-| `keeper` | commit, close, VRF, sample, disclose, `fileDisputes`, Case files, court follow-up, finalize, distribute, release, for every vault and epoch | `SELLER_A_PK` (commit, close, disclose), `DEPLOYER_PK` (everything else) | for the whole court phase, which takes days |
+| `keeper` | commit, close, VRF, sample, disclose, `fileDisputes`, Case files, court follow-up, finalize, distribute, release, for every vault and epoch | `SELLER_A_PK` (commit, close, disclose), `DEPLOYER_PK` (everything else) | for the whole court phase, which takes an hour or more per case on the testnet (days on a mainnet court) |
 | `ffwd` | separate demo vault on `MockArbitrator`, ruled by a Claude juror. **FAST-FORWARD (not Kleros)** | `DEPLOYER_PK`, `SELLER_A_PK`, `FACILITATOR_PK` | no (one command) |
 
 Keys are loaded only by `packages/ops/lib/keys.ts` from `/mnt/project-files/hackathon/secrets/`. No script prints a key or puts one in a model prompt.

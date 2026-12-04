@@ -11,7 +11,7 @@ import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, formatEth } from "@/lib/uniswap";
 import { AGENTS, SITE, arbiscanAddress, ensAppName, epochHref, knownKlerosVault, sellerHref, vaultLabel, knownVault, watchdogNoteFor } from "@/lib/config";
 import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl } from "@/lib/safe";
-import { AddrLink, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLink, ago, useAsync } from "./ui";
+import { AddrLink, Ago, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLink, fmtTime, useAsync, useTabTitle } from "./ui";
 import { ConversionLine } from "./Uniswap";
 
 /** Vault A (Sage Research API). Its epoch 0 claim came from the watchdog's wallet, but a night-1 ops script opened
@@ -39,6 +39,37 @@ export function epochRowOutcome(e: Parameters<typeof lapsedEpoch>[0] & { liable:
   return statusText(e.status);
 }
 
+/** The Record card's big number in plain words, built only from the live record's text values, so it is right for
+ *  every seller and after every new ruling. A percentage, not a count: the writer rounds the rate up, and its
+ *  denominator also holds fail-safe epochs, so a count worked back from it could be wrong. Pure (tested). */
+export function harmReadingText(t: Record<string, string | null>): string | null {
+  const rateText = t["eth.bellwether.harm-rate"];
+  const casesText = t["eth.bellwether.cases"];
+  if (rateText == null || casesText == null) return null;
+  const rate = Number(rateText);
+  const cases = Number(casesText);
+  const failsafe = Number(t["eth.bellwether.failsafe-epochs"] ?? "0");
+  if (!Number.isFinite(rate) || !Number.isInteger(cases) || !Number.isInteger(failsafe) || cases < 0 || failsafe < 0) return null;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  if (cases === 0 && failsafe === 0) return "In plain words: the court has not ruled on any of this seller's answers yet, so this number is not a measurement yet.";
+  const [lo, hi] = (t["eth.bellwether.harm-rate.ci95"] ?? "").split("-").map((x) => (x.trim() === "" ? NaN : Number(x)));
+  const head =
+    cases > 0
+      ? `In plain words: the Kleros court ruled on ${cases} of this seller's answers, picked at random from its sales, and judged ${pct(rate)} of them not as promised`
+      : "In plain words: the court has not ruled on any answer yet; this rate comes only from epochs refunded in full by a fail-safe";
+  const fs = cases > 0 && failsafe > 0 ? ` (this also counts ${failsafe} epoch${failsafe === 1 ? "" : "s"} refunded in full by a fail-safe, each as broken promises)` : "";
+  const ci = Number.isFinite(lo) && Number.isFinite(hi) ? ` The true rate is likely between ${pct(lo)} and ${pct(hi)} (95% interval); more cases make that range narrower.` : "";
+  return `${head}${fs}. In each of these epochs, every buyer, including those who never complained, got back the share of their payment that was judged not as promised in that epoch.${ci}`;
+}
+
+/** Who runs the demo sellers and how they were set to cheat, so a visitor knows the cheating was staged. */
+const DEMO_SELLER_NOTE: Record<string, string> = {
+  "sage.bellwether.eth":
+    "We set it to give a wrong answer on purpose on about 40% of sales (an answer the source it cites does not back up), so the court has something to find. The harm rate on this page measures that planted cheating.",
+  "atlas.bellwether.eth":
+    "We set it to give a wrong answer on purpose on 6 of the 60 sales in its first epoch (10%). The 3 sales the court drew there all happened to be honest ones, which is why its record shows no harm: a small sample often misses a low cheat rate.",
+};
+
 export function SellerView({ name }: { name: string }) {
   const valid = sellerLabel(name) !== null;
   const rec = useAsync(() => (valid ? readSeller(name) : Promise.reject(new Error(`${name} is not a direct subname of bellwether.eth`))), [name], "ens:");
@@ -47,14 +78,24 @@ export function SellerView({ name }: { name: string }) {
   const vinfo = useAsync(() => (payee ? vaultInfo(payee) : Promise.resolve(null)), [payee ?? ""]);
   const known = AGENTS.find((a) => a.name === name);
   const agent = showAsAgent(rec.status, rec.status === "ok" && isAgentRecord(rec.data), !!known);
+  // /seller/?name=… has no build-time title; match the static /seller/<name>/ route's.
+  useTabTitle(`${name || "Sellers"} · Bellwether`);
+  const tab = (s: string) => (
+    <Link key={s} href={sellerHref(s)} aria-current={s === name ? "page" : undefined} className={`rounded border px-2.5 py-1 ${s === name ? "border-ink" : "border-line text-muted hover:text-ink"}`}>
+      {s}
+    </Link>
+  );
   return (
     <div>
-      <nav aria-label="Sellers and agents" className="flex flex-wrap gap-2 text-sm">
-        {[...SITE.sellers, ...AGENTS.map((a) => a.name)].map((s) => (
-          <Link key={s} href={sellerHref(s)} aria-current={s === name ? "page" : undefined} className={`rounded border px-2.5 py-1 ${s === name ? "border-ink" : "border-line text-muted hover:text-ink"}`}>
-            {s}
-          </Link>
-        ))}
+      <nav aria-label="Sellers and agents" className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-xs text-muted">Sellers:</span>
+        {SITE.sellers.map(tab)}
+        {AGENTS.length > 0 && (
+          <>
+            <span className="ml-1 border-l border-line pl-3 text-xs text-muted">Buyer agent{AGENTS.length === 1 ? "" : "s"} (not a seller):</span>
+            {AGENTS.map((a) => tab(a.name))}
+          </>
+        )}
       </nav>
       <header className="mt-6 max-w-3xl">
         <Eyebrow>{agent ? "Agent" : "Seller"} · live ENS record on Sepolia</Eyebrow>
@@ -67,7 +108,21 @@ export function SellerView({ name }: { name: string }) {
               : "This name has no Bellwether seller record and its address is not a Bellwether vault, so it has no harm rate. Below is what its ENS record says."}
           </p>
         ) : (
-          <p className="mt-2 text-muted">The court measures, ENS remembers. A seller can redeploy its vault but not its name: the harm rate the court measured, with its interval and the money already refunded, lives here, where a guarded buyer agent can read it before it pays.</p>
+          <p className="mt-2 text-muted">
+            This is the seller&rsquo;s public track record, stored on its ENS name. ENS (Ethereum Name Service) is a public name system, like web addresses but
+            for wallets: anyone can read the records saved under a name such as {name}. Bellwether writes the Kleros court&rsquo;s results here: the harm rate
+            (the share of checked answers judged not to keep the seller&rsquo;s promise), how certain that number is, and the money already refunded. The
+            seller cannot overwrite this record, or escape it by starting a new vault. Buyer agents can read it before they pay.
+          </p>
+        )}
+        {!agent && DEMO_SELLER_NOTE[name] && (
+          <p className="mt-2 text-sm">
+            <strong className="font-medium">Demo seller, run by us.</strong> {DEMO_SELLER_NOTE[name]} See{" "}
+            <Link className="link" href="/mechanism/#limits">
+              Honest limits
+            </Link>
+            .
+          </p>
         )}
       </header>
       <div className="mt-8">
@@ -134,12 +189,12 @@ function AgentBody({ r }: { r: EnsRecord }) {
             Record
           </h2>
           <p className="text-xs text-muted">
-            read {ago(r.readAt)} via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
+            read <Ago ms={r.readAt} /> via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
           </p>
         </div>
         <dl className="mt-3">
-          <Row k="role">{known?.role === "watchdog" ? "Buyer agent (watchdog): audits the answers it buys, opens claims" : <span className="text-muted">not a seller (no vault)</span>}</Row>
-          <Row k="description">{t["description"] ?? <span className="text-muted">not set</span>}</Row>
+          <Row k="role" hint="What this agent is">{known?.role === "watchdog" ? "Buyer agent (watchdog): audits the answers it buys, opens claims" : <span className="text-muted">not a seller (no vault)</span>}</Row>
+          <Row k="description" hint="Its own short description">{t["description"] ?? <span className="text-muted">not set</span>}</Row>
           <Row k="addr (coin 2147905262)" hint="Wallet address on Arbitrum Sepolia" mono>
             {wallet ? <AddrLink address={wallet}>{wallet}</AddrLink> : <span className="text-muted">not set</span>}{" "}
             {matchesNotes && <span className="font-sans text-muted">(the wallet that signed the watchdog&rsquo;s published notes)</span>}
@@ -282,7 +337,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
             Record
           </h2>
           <p className="text-xs text-muted">
-            read {ago(r.readAt)} via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
+            read <Ago ms={r.readAt} /> via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
           </p>
         </div>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2">
@@ -294,6 +349,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
             {t["eth.bellwether.epochs"] === "1" ? "" : "s"}
           </p>
         </div>
+        {harmReadingText(t) && <p className="mt-3 max-w-prose text-sm">{harmReadingText(t)}</p>}
         <div className="mt-4 lg:hidden">
           <GuardBox r={r} />
         </div>
@@ -310,7 +366,13 @@ function SellerBody({ r }: { r: EnsRecord }) {
               show(t["eth.bellwether.source"])
             )}
           </Row>
-          <Row k="eth.bellwether.updated" hint="Last updated">{show(t["eth.bellwether.updated"])}</Row>
+          <Row k="eth.bellwether.updated" hint="Last updated">
+            {(() => {
+              const u = t["eth.bellwether.updated"];
+              const ms = u && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?Z$/.test(u) ? Date.parse(u) : NaN;
+              return Number.isFinite(ms) ? <span title={u ?? undefined}>{fmtTime(ms / 1000)}</span> : show(u);
+            })()}
+          </Row>
           <Row k="eth.bellwether.failsafe-epochs" hint="Epochs refunded in full by a fail-safe instead of a court ruling (counted as harm)">{show(t["eth.bellwether.failsafe-epochs"])}</Row>
           <Row k="addr (coin 2147905262)" hint="Vault buyers pay (address on Arbitrum Sepolia)" mono>
             {r.payee ? <AddrLink address={r.payee}>{r.payee}</AddrLink> : show(null)}
@@ -373,6 +435,8 @@ function SellerBody({ r }: { r: EnsRecord }) {
 function VaultCheck({ r, vault }: { r: EnsRecord; vault: VaultSummary | null }) {
   if (!vault) return null;
   const { L, D, live, differs } = vaultCheckFacts(r, vault);
+  // The smoke vault uses the same seller name but is in no ENS record; say so, so the home totals reconcile.
+  const smoke = SITE.vaults.find((v) => v.key === "smoke" && v.sellerName === vault.sellerName && v.address.toLowerCase() !== vault.address.toLowerCase());
   return (
     <p className="mt-4 border-t border-line pt-3 text-sm text-muted">
       The vault (<SourceLink href={arbiscanAddress(vault.address)}>{vault.sellerName}</SourceLink>) says {L}/{D} ={" "}
@@ -380,6 +444,16 @@ function VaultCheck({ r, vault }: { r: EnsRecord; vault: VaultSummary | null }) 
       {differs.length === 0
         ? "the ENS record matches (rate, interval, epochs and sales)."
         : `the ENS record differs from the vault (${differs.join(", ")}). The keeper syncs it after each ruling; until it does, trust the vault.`}
+      {smoke && (
+        <>
+          {" "}
+          This name counts this vault only. The{" "}
+          <Link href={epochHref(smoke.address, 0)} className="link">
+            smoke test vault
+          </Link>
+          , a first small rehearsal that also uses the {vault.sellerName} name, is not in this record, so the totals on the home page are a little higher.
+        </>
+      )}
     </p>
   );
 }
@@ -465,7 +539,7 @@ function NoRecord({ r }: { r: EnsRecord }) {
         .
       </p>
       <p className="mt-2 text-xs text-muted">
-        Read {ago(r.readAt)} via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
+        Read <Ago ms={r.readAt} /> via the Universal Resolver · <SourceLink href={ensAppName(r.name)}>ENS app</SourceLink>
       </p>
     </div>
   );

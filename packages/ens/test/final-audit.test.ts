@@ -10,7 +10,7 @@ describe("final audit: fail-safe epochs weigh as k liable cases in the guard", (
   it("20 clean cases + 5/5 liable epoch (0.20) refused at max 0.20 is not rescued by an equivocation proof (1/1 -> 0.05)", () => {
     // Court path: 5 liable of 25 = 0.20. Equivocation path: 1 liable of 21 = 0.05 published.
     expect(guardRate(0.05, 20, 1, 5)).toBeGreaterThanOrEqual(0.2);
-    expect(() => checkHarmRate(profile("0.05", 20, 1), { maxHarmRate: 0.15 })).toThrow(/counted as 5 liable cases/);
+    expect(() => checkHarmRate(profile("0.05", 20, 1), { maxHarmRate: 0.15 })).toThrow(/counted as 5 not-as-promised cases/);
   });
   it("no fail-safe epochs: the published rate is used unchanged", () => {
     expect(guardRate(0.05, 20, 0)).toBe(0.05);

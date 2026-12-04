@@ -22,7 +22,7 @@ deployment, x402 auth-capture patch, collect-only custom operator), Coinbase (co
 
 Start only when **all** of these hold:
 
-1. **Class D is done:** vault A epoch 2's rulings are executed, the payout is distributed and released, and the class D keeper is idle. Class D's publish step (its runbook, section 6) may still be going on, because it uses other keys.
+1. **Class D is done:** vault A epoch 3's rulings are executed (epoch 3 is class D's epoch after its harden step 3b'; epoch 2 is then already Settled with no sales, so it does not count; if 3b' was not run, read epoch 2 instead), the payout is distributed and released, and the class D keeper is idle. Class D's publish step (its runbook, section 6) may still be going on, because it uses other keys.
 2. **Outside class D's window,** Sat 5 Dec 12:00-15:30 UTC. Every sending command of `scripts/live.ts` refuses inside it, as a guard.
 3. **Wei Wei's explicit go for this live run.** The sending commands refuse without `ESCROW_LIVE=go`.
 4. **The fork gate (step 4.1) is green** on a fresh fork of the current block.
@@ -97,7 +97,8 @@ The long step is the **claim window**. Nobody opens a claim on this vault, so th
 Shared environment for every real-network step, in every shell:
 
 ```sh
-cd packages/escrow
+cd /home/user/bellwether/packages/escrow
+export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry: `anvil` (step 4.1) is not on the default PATH
 export NODE_USE_ENV_PROXY=1
 unset ESCROW_STATE_DIR ESCROW_SELLER_DATA_DIR ESCROW_FORK_RPC_URL FORK_RPC_URL ESCROW_FORK_REAL_KEYS ARB_SEPOLIA_RPC_URL
 ```
@@ -107,7 +108,7 @@ A leftover fork RPC or state dir would point a "live" command at a fork, or at t
 ### 4.1 Fork gate (sends nothing real, about 1 min)
 
 ```sh
-ANVIL=$(which anvil) bash scripts/e2e-fork.sh       # must end with "all checks passed"
+ANVIL=/tmp/claude-0/foundry-bin/anvil bash scripts/e2e-fork.sh       # must end with "all checks passed"
 ```
 
 Optional: refresh the cost estimate against today's L1 price. It needs a fork that stays up:
@@ -200,10 +201,19 @@ The steps the keeper goes through:
 | After the rulings | `court`, `finalize`, `settleBatch 9` |
 
 - **Every vault sale must be in the seller store** (audit round 2). The keeper now holds an Open epoch that has a sale the store does not cover. It prints `epoch 0: N vault sale(s) not in the seller store (cannot be disclosed): sale index ...; not closing`, and the next step stays `wait: open, ... not in the seller store`. Such a sale is an outsider's direct `operator.authorize`, or a lost record, and it would be ruled liable if sampled. So read the first tick's output: it must be `0:commit, 0:close` with no such line. After the first tick, `npx tsx scripts/live.ts report --live` also lists `uncoveredSales` per epoch (it must be `[]`; the report needs the keeper state, so it cannot run before the first tick). If the keeper holds, stop it and ask Wei Wei. Either abandon the run (buyers are made whole by `expire` or `reclaim`), or restart the keeper with `--allow-foreign`, which closes anyway. The epoch is then **contaminated**: do not publish r̂ as a measurement.
-- **Appeal override defence** (audit round 2). In each case's appeal period, if anyone funds an appeal for the choice the jurors did not pick, the keeper funds the jurors' choice from keeper 9100 (about 0.0038 ETH a case, capped at `--appeal-defence-cap-wei`, default 0.005 ETH). That forces a real new round instead of a free override. Look for:
+- **Appeal override defence** (audit round 2). In each case's appeal period, if anyone funds an appeal for the choice the jurors did not pick, the keeper tries to fund the jurors' choice from keeper 9100 (about 0.0038 ETH a case, capped at `--appeal-defence-cap-wei`, default 0.005 ETH). Keeper 9100 cannot afford this: after the deploy and the 0.00324 ETH of fees it has only about 0.0025 ETH left. So DEPLOYER is the real defender (below). That forces a real new round instead of a free override. Look for:
   - `#<id>: APPEAL DEFENCE ...`: the defence was sent;
-  - `ALERT #<id>: ...`: the defence is not possible (over the cap, a tie, or the window has passed). Then run `cd packages/ops && npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <id>` and, if it says to fund, add `--send` (DEPLOYER pays; it is the fallback when keeper 9100 is short, since its 0.006 ETH covers about one defence).
+  - `ALERT #<id>: ...`: the defence is not possible (over the cap, a tie, or the window has passed).
+  - `! appeal check #<id> failed: ...`, repeated every tick (for example `insufficient funds`): keeper 9100 is too short to pay. This is expected, see above.
+  - On either line, act within the 45-minute appeal window. From `packages/escrow`, run `(cd ../ops && BELLWETHER_LIVE=1 npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <id>)`. This only reads. If it prints `DEFENCE NEEDED`, run the same command with `--send` added inside the brackets: DEPLOYER pays. The ops scripts refuse a real network without `BELLWETHER_LIVE=1`; the brackets keep that setting and the `cd` out of the escrow shell.
   - An `OVERRIDE` alert, or appeal-guard exiting 2, means the ruling was decided by one-sided funding: the epoch is contaminated.
+- **Look-alike Case files** (the same check as class D). Anyone can post evidence named "Case file" on a dispute, even before the dispute exists, because dispute ids are predictable. Escrow disputes come right after class D's ids. Right after the keeper prints its Case file lines, and then every 15 min until the rulings, run this read-only check (`BELLWETHER_LIVE=1` is only the ops scripts' real-network guard; this sends nothing):
+
+  ```sh
+  (cd ../ops && BELLWETHER_LIVE=1 npx tsx scripts/lookalike.ts --network arbitrumSepolia --dispute <ids> --owner 0x9e461c9766B8694Fdb943292d606ea618A0160Bd --status ../escrow/state/arbitrumSepolia-escrow-class.json)
+  ```
+
+  `<ids>` are the escrow dispute ids, comma separated (from the keeper log, or `disputeId` in the state file). `--owner` must be keeper 9100, which submits the escrow Case files. Do not pass `--from-block`: the default start, vault A's deployment block, also catches forgeries posted before the escrow vault existed. It must print `0 look-alike Case file(s)`; read any `other evidence` lines it lists. Do not add `--send`: it posts from the DEPLOYER key, not keeper 9100, and refuses. If it finds a look-alike, no notice can be posted: mark the epoch contaminated and ask Wei Wei.
 
 - **Normal output.** `errors 0` on every line. The keeper skips a failing step and prints it in `errors`; it retries on the next tick.
 - **A ruling of 0 (refused).** It triggers `replaceRefused`: the spare is filed from the fee pool, which was funded for this, and needs another Case file and about 75 min.
@@ -241,7 +251,8 @@ This returns 0.00081 ETH if no case was refused, and nothing otherwise.
 | `deploy` says the deployment file exists | A live escrow vault already exists. Do not pass `--again` without Wei Wei; continue from 4.5 |
 | `deploy` says a journal exists, or preflight says `PARTIAL` | A deploy stopped half way. Fix the cause, then `deploy.ts --live --resume` (same vault, no second rail) |
 | The keeper holds with `not in the seller store` | A vault sale has no store record (outsider or lost record). See 4.8: stop and ask Wei Wei; `--allow-foreign` only with the epoch marked contaminated |
-| `ALERT` / `APPEAL DEFENCE` / `OVERRIDE` in the keeper log | See 4.8, appeal override defence. Use `appeal-guard.ts` to check; an override means contaminated |
+| `ALERT` / `APPEAL DEFENCE` / `OVERRIDE` / `! appeal check #<id> failed` in the keeper log | See 4.8, appeal override defence. Within the 45-min appeal window, run `(cd ../ops && BELLWETHER_LIVE=1 npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <id>)`. If it says `DEFENCE NEEDED`, add `--send` (DEPLOYER pays; keeper 9100 cannot afford a defence). An override means contaminated |
+| `lookalike.ts` finds a look-alike Case file on an escrow dispute | See 4.8, look-alike Case files. No notice can be posted for escrow (`--send` uses the DEPLOYER key, not keeper 9100): mark the epoch contaminated and ask Wei Wei |
 | A buy fails with `would revert` or a timeout | Check `saleOf` and the buyer's USDC. A payment is either in the escrow, with a sale recorded, or still with the buyer |
 | The keeper's `errors` repeats the same step for more than 3 ticks | Read `state/arbitrumSepolia-escrow-class.json` (`lastError`). For low gas, top up the keys with `ESCROW_LIVE=go npx tsx scripts/live.ts fund --live --keys-only --send` (ETH only; buyers are never re-funded), or raise `--max-topup-wei` for fees |
 | No ruling 2 h after filing | Read the case page. The keeper calls `passPeriod` and `executeRuling` itself once they are due |

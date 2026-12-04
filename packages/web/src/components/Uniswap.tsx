@@ -2,27 +2,33 @@
 // The Uniswap layer on the dashboard: a refund taken in ETH through BellwetherRefundConverter and our hookless v4
 // USDC/WETH9 pool, after the vault paid it in USDC. Everything here is read live (src/lib/uniswap.ts).
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { RefundRow } from "@/lib/chain";
 import { UNISWAP, arbiscanAddress } from "@/lib/config";
-import { formatEth, poolState, usd, type Conversion } from "@/lib/uniswap";
+import { fellBackText, formatEth, isFallbackTest, poolState, usd, type Conversion } from "@/lib/uniswap";
 import { formatUsdc } from "@/lib/stats";
 import { shortAddr } from "@/lib/safe";
 import { AddrLink, ErrorBox, Skeleton, SourceLink, TxLink, useAsync } from "./ui";
 
-/** "pool 0xad77…7754", linked to the tx that created it (a v4 pool has no address of its own). */
-export function PoolRef({ prefix = "pool " }: { prefix?: string }) {
-  if (!UNISWAP) return null;
-  const label = `${prefix}${UNISWAP.poolId.slice(0, 6)}…${UNISWAP.poolId.slice(-4)}`;
-  return UNISWAP.initializeTx ? (
-    <TxLink hash={UNISWAP.initializeTx} className="!font-sans">
-      <span title={UNISWAP.poolId}>{label}</span>
-    </TxLink>
-  ) : (
-    <span title={UNISWAP.poolId}>{label}</span>
+/** "our Uniswap v4 pool", linked to /mechanism/#uniswap, which shows the pool's id, live price and the tx that created it
+ *  (a v4 pool has no address, so Arbiscan has no page for it). */
+export function PoolRef({ children = "our Uniswap v4 pool" }: { children?: ReactNode }) {
+  if (!UNISWAP) return <>{children}</>;
+  return (
+    <Link href="/mechanism/#uniswap" className="link" title={`Uniswap v4 pool id ${UNISWAP.poolId}`}>
+      {children}
+    </Link>
   );
 }
 
-/** Effective price against Chainlink at the same block, e.g. "1,598.64 USDC/ETH; Chainlink 1,596.81 (11.4 bps worse)". */
+/** "(0.11% worse for the buyer than the Chainlink price)" from a bps figure; "" when unknown. Pure (tested). */
+export function vsChainlinkText(bps: number | null): string {
+  if (bps === null) return "";
+  if (Math.abs(bps) < 0.5) return " (about the same as the Chainlink price)";
+  return ` (${(Math.abs(bps) / 100).toFixed(2)}% ${bps >= 0 ? "worse" : "better"} for the buyer than the Chainlink price)`;
+}
+
+/** Effective price against Chainlink at the same block, e.g. "1,598.64 USDC/ETH vs Chainlink 1,596.81 (0.11% worse for the buyer than the Chainlink price)". */
 export function PriceVsChainlink({ c }: { c: Conversion }) {
   if (c.effective === null) return null;
   const bps = c.bpsWorse;
@@ -33,7 +39,7 @@ export function PriceVsChainlink({ c }: { c: Conversion }) {
         <>
           {" "}
           vs Chainlink {usd(c.chainlink)}
-          {bps !== null ? ` (${Math.abs(bps).toFixed(1)} bps ${bps >= 0 ? "worse" : "better"} for the buyer)` : ""}
+          {vsChainlinkText(bps)}
         </>
       ) : (
         " (Chainlink at that block could not be read)"
@@ -47,8 +53,15 @@ export function ConversionLine({ c }: { c: Conversion }) {
   if (c.kind === "converted")
     return (
       <>
-        Refund taken as <span className="font-semibold text-ink">{formatEth(c.amountOut)} {c.asset}</span> via Uniswap v4 (<PoolRef />
-        ), <PriceVsChainlink c={c} />. <TxLink hash={c.txHash} />
+        Refund taken as <span className="font-semibold text-ink">{formatEth(c.amountOut)} {c.asset}</span> via <PoolRef />, <PriceVsChainlink c={c} />.{" "}
+        <TxLink hash={c.txHash} />
+      </>
+    );
+  if (isFallbackTest(c))
+    return (
+      <>
+        Kept in USDC, on purpose: we sent this order as a test of the safety net, asking for a minimum ETH amount no swap could meet. The swap was refused (
+        {c.reasonName ?? "reverted"}) and the {formatUsdc(c.usdc)} USDC went back to the buyer in the same transaction. <TxLink hash={c.txHash} />
       </>
     );
   return (
@@ -87,8 +100,9 @@ export function EpochConversions({ conv, refunds }: { conv: Map<number, Conversi
         <p className="mt-2 text-sm">No refund of this epoch was converted.</p>
       )}
       <p className="mt-1 text-xs leading-5 text-muted">
-        Converted {when ? `on ${when}, ` : ""}after the vault paid the refund in USDC. Each buyer signed one gasless order; a relayer paid the gas.
-        {fell.length > 0 ? ` ${fell.length} order${fell.length === 1 ? "" : "s"} fell back and kept USDC.` : ""}
+        Converted {when ? `on ${when}, ` : ""}after the vault paid the refund in USDC. Each conversion was one order signed with the buyer wallet&rsquo;s own
+        key (our script did the signing, since these are test wallets we run), so the buyer paid no gas; a relayer paid it.
+        {fell.length > 0 ? ` ${fellBackText(rows)}.` : ""}
       </p>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-xs font-medium">Each conversion ({rows.length})</summary>
@@ -121,7 +135,7 @@ export function PoolCard() {
   );
   return (
     <div className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Live, from StateView and Chainlink on Arbitrum Sepolia</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Read live from the pool and Chainlink on Arbitrum Sepolia</p>
       {s.status === "loading" ? (
         <div role="status" aria-label="Reading the pool" className="mt-3 space-y-2">
           <Skeleton className="h-5 w-2/3" />
@@ -133,7 +147,7 @@ export function PoolCard() {
         </div>
       ) : (
         <dl className="tnum mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
-          {row("Pool price", `${usd(s.data.price)} USDC/ETH (tick ${s.data.tick.toLocaleString("en-US")})`)}
+          {row("Pool price", `${usd(s.data.price)} USDC/ETH`)}
           {row(
             "Chainlink ETH/USD",
             s.data.chainlink === null ? (
@@ -145,18 +159,23 @@ export function PoolCard() {
               </>
             ),
           )}
-          {row("Active liquidity", `L = ${s.data.liquidity.toLocaleString("en-US")}`)}
           {row(
             "Refunds converted",
             <>
-              {s.data.converted} ({formatUsdc(s.data.usdcIn)} USDC → {formatEth(s.data.ethOut)} ETH){s.data.fellBack ? `, ${s.data.fellBack} fell back to USDC` : ""}
+              {s.data.converted} ({formatUsdc(s.data.usdcIn)} USDC → {formatEth(s.data.ethOut)} ETH)
+              {s.data.fellBackTest ? `, plus ${s.data.fellBackTest} test order${s.data.fellBackTest === 1 ? "" : "s"} refused on purpose (kept USDC)` : ""}
+              {s.data.fellBack - s.data.fellBackTest ? `, ${s.data.fellBack - s.data.fellBackTest} fell back to USDC` : ""}
             </>,
           )}
         </dl>
       )}
-      <dl className="tnum mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 border-t border-line pt-3">
+      <details className="mt-3 border-t border-line pt-3">
+        <summary className="cursor-pointer text-xs font-medium">Technical details (pool id, tick, liquidity, contracts)</summary>
+        <dl className="tnum mt-2 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
+        {s.status === "ok" ? row("Tick", s.data.tick.toLocaleString("en-US")) : null}
+        {s.status === "ok" ? row("Active liquidity", `L = ${s.data.liquidity.toLocaleString("en-US")}`) : null}
         {row("Pool", <span className="break-all font-mono text-xs" title={u.poolId}>{u.poolId}</span>)}
-        {row("Key", `USDC/WETH9, fee ${u.poolKey.fee / 100} bps, tick spacing ${u.poolKey.tickSpacing}, no hooks`)}
+        {row("Key", `USDC/WETH9, fee ${u.poolKey.fee / 10000}%, tick spacing ${u.poolKey.tickSpacing}, no hooks`)}
         {row(
           "Created",
           <>
@@ -177,7 +196,8 @@ export function PoolCard() {
             BellwetherRefundConverter {shortAddr(u.converter)}
           </SourceLink>,
         )}
-      </dl>
+        </dl>
+      </details>
     </div>
   );
 }

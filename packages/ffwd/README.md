@@ -2,7 +2,7 @@
 
 **This is not a Kleros court.** The fast-forward demo is a separate BellwetherVault, **"Sage Research API ffwd"**.
 Its arbitrator is `MockArbitrator`, and a **Claude juror bot** rules its disputes, so a judge can watch the whole
-loop (sales, audit, sample, case files, rulings, refunds) in minutes rather than a Kleros court's days. Every real
+loop (sales, audit, sample, case files, rulings, refunds) in minutes rather than the hour or more that each real Kleros case takes on the testnet (a mainnet Kleros court usually takes days). Every real
 case stays on Kleros court 8 (vaults smoke, A and B in `packages/ops`). The names, log lines, the deployments file
 and the rulings file all say "FAST-FORWARD (not Kleros)".
 

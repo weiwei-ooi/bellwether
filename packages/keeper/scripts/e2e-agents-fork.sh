@@ -49,7 +49,10 @@ trap cleanup EXIT
 spawn() { local dir="$1" log="$2"; shift 2; setsid bash -c 'cd "$0" && exec "$@"' "$dir" "$@" >"$log" 2>&1 & PIDS+=($!); }
 
 say "work dir $WORK; fresh anvil fork on :$PORT"
-if curl -s --noproxy '*' -o /dev/null "http://127.0.0.1:$PORT"; then echo "port $PORT is in use" >&2; exit 1; fi
+# Every port this run binds must be free (3150 is the dashboard server's, 4021/4022 the live seller and facilitator).
+for p in "$PORT" "$FAC_PORT" "$SELLER_PORT"; do
+  if curl -s --noproxy '*' -o /dev/null "http://127.0.0.1:$p"; then echo "port $p is in use (pick other E2E_* ports)" >&2; exit 1; fi
+done
 spawn "$WORK" "$WORK/logs/anvil.log" anvil --port "$PORT" --fork-url "${ARB_SEPOLIA_RPC_URL:-https://sepolia-rollup.arbitrum.io/rpc}" \
   --chain-id 421614 --base-fee 20000000 --gas-price 20000000 --no-priority-fee --silent ${E2E_ANVIL_ARGS:-}
 for _ in $(seq 1 60); do cast block-number --rpc-url "$FORK_RPC_URL" >/dev/null 2>&1 && break; sleep 1; done
@@ -74,6 +77,9 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 cat "$WORK/logs/facilitator.log" "$WORK/logs/seller.log"
+curl -sf --noproxy '*' "http://127.0.0.1:$FAC_PORT/health" >/dev/null 2>&1 &&
+  curl -sf --noproxy '*' "http://127.0.0.1:$SELLER_PORT/questions" >/dev/null 2>&1 ||
+  { echo "facilitator :$FAC_PORT or seller :$SELLER_PORT did not come up (logs above)" >&2; exit 1; }
 
 say "3. $BUYERS buyers through the stock x402 client"
 # A buyer whose purchase failed was not charged (or, if a settle landed late, holds 0 USDC and cannot pay twice),
@@ -102,8 +108,11 @@ done
 TOTAL=$((BEFORE + BUYERS + WD_N))
 until [[ $(cast call "$VAULT" 'salesCount(uint256)(uint256)' "$EPOCH" --rpc-url "$FORK_RPC_URL") -ge $TOTAL ]]; do sleep 2; done
 
+# --close-early: after harden (class D runbook 3b') the forked epoch is younger than epochDuration, so without it the
+# keeper would only wait and the watchdog would sit on "epoch still Open" for hours. --min-sales still holds the close
+# until all of this rehearsal's sales are in.
 KEEPER=(npx tsx src/main.ts "${D[@]}" --once --no-pin --store-dir "$WORK/seller" --data-dir "$WORK/keeper"
-  --min-sales "A:$TOTAL" --simulate-vrf --simulate-rulings)
+  --min-sales "A:$TOTAL" --close-early --simulate-vrf --simulate-rulings)
 [[ -n "${E2E_REFUSE:-}" ]] && KEEPER+=(--refuse "$E2E_REFUSE")
 say "5. keeper tick: commit the root from the seller store, close"
 (cd "$ROOT/packages/keeper" && "${KEEPER[@]}")

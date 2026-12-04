@@ -112,7 +112,8 @@ a.link:hover {
   border-color: rgb(var(--refund));
 }
 .dot-wrap[data-instant] .dot,
-.dot-wrap[data-instant] .dot::after {
+.dot-wrap[data-instant] .dot::after,
+.dot-wrap[data-instant][data-converted]::after {
   transition: none !important;
   animation: none !important;
 }
@@ -186,7 +187,8 @@ a.link:hover {
   transform: rotate(45deg);
   background: rgb(var(--ink));
   box-shadow: 0 0 0 1.5px rgb(var(--surface));
-  transition: opacity 300ms ease;
+  /* Appears with this dot's own refund wave (--d), a beat after the fill starts: the swap follows the refund. */
+  transition: opacity 300ms ease calc(var(--d, 0ms) + 250ms);
 }
 .dot-wrap[data-converted="fellback"]::after {
   background: rgb(var(--surface));
@@ -194,6 +196,8 @@ a.link:hover {
 }
 .dot-wrap[data-converted][data-refunded="false"]::after {
   opacity: 0;
+  /* Hiding (e.g. on Replay) is immediate, so a diamond never lingers on a dot that is hollow again. */
+  transition: opacity 120ms ease;
 }
 @keyframes mark-in {
   from {
@@ -224,6 +228,7 @@ a.link:hover {
 @media (prefers-reduced-motion: reduce) {
   .dot,
   .dot::after,
+  .dot-wrap[data-converted]::after,
   .skeleton {
     transition: none !important;
     animation: none !important;

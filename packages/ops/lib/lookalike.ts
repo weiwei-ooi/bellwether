@@ -143,10 +143,21 @@ export function genuineFromStatus(json: unknown): Map<string, Hex> {
   return out;
 }
 
+/** The name of the operator's own notice about a look-alike (see lookalikeNotice). */
+export const NOTICE_NAME = "Notice: look-alike Case file";
+
+/** verify-epoch's test for the vault operator's evidence on one dispute: exactly one "Case file: ..." item, plus
+ *  any number of the operator's own look-alike notices (posted by `scripts/lookalike.ts --send`). Anything else fails. */
+export function caseFileOk(names: readonly string[]): boolean {
+  const caseFiles = names.filter((n) => n.startsWith("Case file:")).length;
+  const notices = names.filter((n) => n === NOTICE_NAME).length;
+  return caseFiles === 1 && caseFiles + notices === names.length;
+}
+
 /** The operator's notice for one look-alike (plain evidence, no file). */
 export function lookalikeNotice(f: Pick<Lookalike, "txHash" | "party" | "genuine">, owner: Address): string {
   return JSON.stringify({
-    name: "Notice: look-alike Case file",
+    name: NOTICE_NAME,
     description:
       `The evidence item in tx ${f.txHash} was submitted by ${f.party}, not by the vault operator ${owner}. ` +
       `It is not the arbitrable's Case file. ` +

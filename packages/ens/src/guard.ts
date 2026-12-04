@@ -211,7 +211,7 @@ export function checkHarmRate(p: SellerProfile, policy: GuardPolicy): void {
       p.name,
       "harm-rate",
       `court-measured harm rate ${p.harmRate.toFixed(2)} (95% CI ${p.ci95 ?? "?"}, ${p.cases} cases` +
-        `${p.failsafeEpochs ? `, ${p.failsafeEpochs} fail-safe epochs, ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? DEFAULT_FAILSAFE_WEIGHT} liable cases` : ""}) > max ${policy.maxHarmRate}`,
+        `${p.failsafeEpochs ? `, ${p.failsafeEpochs} fail-safe epochs, ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? DEFAULT_FAILSAFE_WEIGHT} not-as-promised cases` : ""}) > max ${policy.maxHarmRate}`,
       p,
     );
 }

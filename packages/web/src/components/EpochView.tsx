@@ -2,7 +2,7 @@
 // The hero screen: one epoch of one vault, read live. Dots per sale, the sample and its Kleros cases, the
 // harm rate with its Wilson interval, the refund, the timeline.
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type CaseEvidence, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
@@ -14,6 +14,7 @@ import { badgeOf, epochPhase, failSafeHeadline, headline as headlineOf, isFailSa
 import {
   AGENTS,
   FFWD_LABEL,
+  LABEL_EXPOSURE,
   LABELS_PUBLIC_BEFORE_RULING,
   NIGHT2_REVIEW_URL,
   SITE,
@@ -41,7 +42,7 @@ import { RulingBadge } from "./RulingBadge";
 import { Timeline } from "./Timeline";
 import { EpochConversions } from "./Uniswap";
 import { conversionsForEpoch, withConversionStep, type Conversion } from "@/lib/uniswap";
-import { AddrLink, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, FfwdNote, SourceLink, TxLink, ago, fmtTime, useAsync } from "./ui";
+import { AddrLink, Ago, Badge, CaseLink, EpochSkeleton, ErrorBox, Eyebrow, FfwdNote, SourceLink, TxLink, fmtTime, useAsync, useTabTitle } from "./ui";
 import { scriptFiledClaim } from "./SellerView";
 
 export function EpochView({ vault, n }: { vault: string; n: number }) {
@@ -57,9 +58,9 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
         </p>
         <p className="mt-4 text-muted">
           <Link className="link" href="/">
-            Pick a class on the home page
+            Pick a card under &ldquo;Refund classes&rdquo; on the home page
           </Link>{" "}
-          to open one of its epochs.
+          to open its epoch.
         </p>
       </div>
     );
@@ -109,10 +110,10 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
       </div>
     );
   }
-  return <EpochBody d={ep.data} ensName={names.data?.get(vault.toLowerCase()) ?? null} onRefresh={ep.retry} />;
+  return <EpochBody d={ep.data} ensName={names.data?.get(vault.toLowerCase()) ?? null} onRefresh={ep.retry} refreshing={ep.reloading} />;
 }
 
-function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | null; onRefresh: () => void }) {
+function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensName: string | null; onRefresh: () => void; refreshing: boolean }) {
   const { state, info, sample } = d;
   const vault = info.address;
   const known = knownVault(vault);
@@ -123,7 +124,30 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const kl = d.court === "kleros";
   // N2-L3: expire(), proveEquivocation() or an all-refused finalize set 1/1 by rule; that is not a measurement.
   const failSafe = isFailSafe(d.outcome) ? d.outcome : null;
-  const [sel, setSel] = useState<number | null>(null);
+  // On a phone the case panel fills the screen, so the browser's Back button must close it, not leave the page.
+  // Opening a panel adds a history entry with the same URL; Back, Close or Esc removes it, Forward reopens it.
+  const [sel, setSel] = useState<number | null>(() => panelFromHistory());
+  useEffect(() => {
+    const onPop = () => setSel(panelFromHistory());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const openPanel = (slot: number) => {
+    // Keep Next's own fields in history.state; only add ours.
+    const base = (window.history.state as Record<string, unknown> | null) ?? {};
+    if (panelFromHistory() === null) window.history.pushState({ ...base, bwPanel: slot }, "");
+    else window.history.replaceState({ ...base, bwPanel: slot }, "");
+    setSel(slot);
+  };
+  const closePanel = () => {
+    const pushed = panelFromHistory() !== null;
+    setSel(null);
+    if (pushed) window.history.back();
+  };
+  // The /epoch/?vault=…&n=N route has no build-time title; give its tab the same title the static route gets.
+  // Never the contract's own name for a vault this site does not list (it could say anything).
+  const tabTitle = `${ff ? FFWD_LABEL : known ? `${known.sellerName} · ${vaultLabel(known.key)}` : "Unlisted contract"} · epoch ${state.n} · Bellwether`;
+  useTabTitle(tabTitle);
   const filed = useMemo(() => sample.filter((s) => s.disputeId), [sample]);
   // Final audit (N2-L2 follow-up): on a vault this site does not list, only disputes KlerosCore says this vault
   // created (d.kleros is filtered on KlerosCore.disputes(id).arbitrated) are read for votes and Case files.
@@ -145,8 +169,16 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   // Class D: how each ruled cheat cheated (wrong citation vs false claim), under the same ruled-only gate.
   const kinds: Map<string, CheatKind> = gt.data?.kinds ?? new Map();
   // Refunds a buyer later took in ETH through the Uniswap converter (read live; a failed read just shows none).
-  const conv = useAsync(() => conversionsForEpoch(vault, state.n, d.refunds), [vault, state.n, d.refunds.size, d.readAt], "uni:");
+  // "refresh" retries this read itself (see refresh below), so the card stays on screen while it re-reads.
+  const conv = useAsync(() => conversionsForEpoch(vault, state.n, d.refunds), [vault, state.n, d.refunds.size], "uni:");
   const conversions: Map<number, Conversion> = conv.data ?? new Map();
+  // Re-read the epoch and everything drawn from it; what is on screen stays until each new answer arrives.
+  const refresh = () => {
+    onRefresh();
+    conv.retry();
+    votes.retry();
+    evid.retry();
+  };
 
   const phase = epochPhase(state, d.origin);
   const final = isFinal(phase) && state.decided > 0 && !failSafe;
@@ -180,8 +212,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   // wallet by the night-1 ops scripts, so it stays a "buyer claim".
   const wdNote = watchdogClaimNote(vault, state.n, state.claimant, WATCHDOG);
   const wdName = AGENTS.find((a) => a.role === "watchdog" && a.address?.toLowerCase() === state.claimant?.toLowerCase())?.name ?? null;
-  // Night-1 labels were in the public repo for about 78 minutes before those rulings (N2-M5); later ones were not.
+  // Night-1 labels reached the public repo at 20:04 UTC on 3 Dec, before those rulings were final (N2-M5); later ones did not.
   const labelsEarly = !ff && agreeable.some((s) => LABELS_PUBLIC_BEFORE_RULING.has(s.disputeId!));
+  const exposure = labelsEarly ? agreeable.map((s) => LABEL_EXPOSURE[s.disputeId!]).find(Boolean) : undefined;
   const timeline = useMemo(() => withConversionStep(d.timeline, [...conversions.values()]), [d.timeline, conversions]);
 
   const headline = failSafe
@@ -195,7 +228,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
       ? d.origin === "audit"
         ? ff
           ? `${refundWallets.size} buyers never complained; every fast-forward epoch is audited, so the Claude juror judged ${state.decided}.`
-          : `${refundWallets.size} buyers never complained; the audit lottery sent it to court.`
+          : `${refundWallets.size} buyers never complained; ${info.auditBps >= 10000 ? "this vault audits every epoch, so it went to court" : "the audit lottery sent it to court"}.`
         : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : external ? "The external arbitrator" : "Kleros"} judged ${state.decided}.`
       : phase === "distributing"
         ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
@@ -210,7 +243,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         <Link href="/" className="link">
           Refund classes
         </Link>{" "}
-        / {ff ? FFWD_LABEL : ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? info.sellerName : "unlisted contract"} / epoch {state.n}
+        / {ff ? FFWD_LABEL : ensName ? <Link href={sellerHref(ensName)} className="link">{ensName}</Link> : known ? `${info.sellerName} (${vaultLabel(info.key)})` : "unlisted contract"} / epoch {state.n}
       </nav>
 
       {ff && <FfwdNote className="mt-4 max-w-3xl" mockArbitrator={ff.mockArbitrator} />}
@@ -231,6 +264,12 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
         </Eyebrow>
         <h1 className="mt-2 text-balance font-serif text-3xl leading-tight sm:text-4xl">{headline}</h1>
         {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
+        {known && info.key === "smoke" && (
+          <p className="mt-2 text-sm text-muted">
+            A smoke test is a first small rehearsal: this vault ran a few sales through the whole loop (sale, random pick, Kleros case, refund) before the real
+            runs. It uses the {info.sellerName} name but is not counted in that seller&rsquo;s ENS record; the home page totals do include it.
+          </p>
+        )}
         <dl className="tnum mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <div>
             <dt className="text-xs text-muted">Sales</dt>
@@ -268,7 +307,11 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                   "buyer claim"
                 )
               ) : d.origin === "audit" ? (
-                ff ? `audit (${(info.auditBps / 100).toFixed(0)}%: every fast-forward epoch)` : `audit lottery (this vault audits ${(info.auditBps / 100).toFixed(0)}% of epochs)`
+                ff
+                  ? `audit (${(info.auditBps / 100).toFixed(0)}%: every fast-forward epoch)`
+                  : info.auditBps >= 10000
+                    ? "the audit (this vault audits every epoch)"
+                    : `audit lottery (this vault audits ${(info.auditBps / 100).toFixed(0)}% of epochs)`
               ) : d.origin === "none" ? (
                 <span className="text-muted">nobody: no claim, not audited</span>
               ) : (
@@ -281,9 +324,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
             <dd className="flex flex-wrap items-center gap-2">
               <Badge tone={badge.tone}>{badge.text}</Badge>
               <span className="text-muted">
-                Vault <AddrLink address={vault} /> · read {ago(d.readAt)}{" "}
-                <button type="button" onClick={onRefresh} className="link ml-1 underline">
-                  refresh
+                Vault <AddrLink address={vault} /> · read <Ago ms={d.readAt} />{" "}
+                <button type="button" onClick={refresh} disabled={refreshing} className="link ml-1 underline disabled:no-underline disabled:opacity-70">
+                  {refreshing ? "refreshing…" : "refresh"}
                 </button>
               </span>
             </dd>
@@ -301,12 +344,20 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               kleros={d.kleros}
               court={d.court}
               conversions={conversions}
-              onSelect={setSel}
+              onSelect={openPanel}
               selectedSlot={sel}
               header={
                 <>
                   <h2 id="grid-h" className="text-balance font-serif text-xl">
-                    {counting.length ? `${ff ? "The Claude juror" : "The court"} sees only the squares. The refund reaches every dot.` : "Every sale in the epoch."}
+                    {counting.length
+                      ? `${ff ? "The Claude juror" : "The court"} sees only the squares. ${
+                          phase === "clean"
+                            ? "It found them all as promised, so no dot is refunded."
+                            : phase === "refunded" || phase === "distributing"
+                              ? "The refund reaches every dot."
+                              : "Any refund will reach every dot."
+                        }`
+                      : "Every sale in the epoch."}
                   </h2>
                   <p className="text-sm text-muted">Every sale in the epoch · one dot per sale</p>
                 </>
@@ -397,7 +448,11 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                     </p>
                     <p className="mt-2 text-sm text-ink">
                       {d.origin === "audit" ? (
-                        ff ? "None of them complained: every fast-forward epoch is audited, so it went to the Claude juror." : "None of them complained: the audit lottery sent this epoch to court."
+                        ff
+                          ? "None of them complained: every fast-forward epoch is audited, so it went to the Claude juror."
+                          : info.auditBps >= 10000
+                            ? "None of them complained: this vault audits every epoch, so it went to court."
+                            : "None of them complained: the audit lottery sent this epoch to court."
                       ) : (
                         <>
                           {neverComplained} of them never complained
@@ -432,7 +487,8 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               </>
             ) : phase === "clean" ? (
               <p className="mt-2 text-sm">
-                0 liable: nothing to refund. The seller {state.released ? "was paid" : "gets"} the epoch&rsquo;s revenue ({formatUsdc(state.revenue)} USDC)
+                No sampled sale was judged not as promised, so nothing is refunded. The seller {state.released ? "was paid" : "gets"} the epoch&rsquo;s revenue,{" "}
+                {formatUsdc(state.revenue)} USDC
                 {releasedTx ? (
                   <>
                     {" "}
@@ -459,12 +515,18 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               </p>
             ) : phase === "open" ? (
               <p className="mt-2 text-sm text-muted">
-                Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. If a court later finds a share r of a sample not as
-                promised, every buyer gets r of what they paid back.
+                Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. If {ff ? "the Claude juror (not Kleros)" : "a court"} later
+                judges some of the sampled sales not as promised, that share (the harm rate) is refunded to every buyer: if 1 of 4 is, each buyer gets 25% of what
+                they paid back.
               </p>
             ) : (
               <p className="mt-2 text-sm text-muted">
-                {formatUsdc(state.revenue)} USDC is held in the vault {phase === "holdback" ? "through the holdback, and until the court rules if a buyer claims or the audit picks it" : "until the court rules"}. If it finds a share r of the sample not as promised, every buyer gets r of what they paid back.
+                {formatUsdc(state.revenue)} USDC is held in the vault{" "}
+                {phase === "holdback"
+                  ? `through the holdback, and until ${ff ? "the Claude juror" : "the court"} rules if a buyer claims or the audit picks it`
+                  : `until ${ff ? "the Claude juror" : "the court"} rules`}
+                . The share of sampled sales judged not as promised (the harm rate) is refunded to every buyer: if 1 of 4 is, each buyer gets 25% of what they
+                paid back.
               </p>
             )}
           </section>
@@ -502,12 +564,12 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               <span className="text-muted">
                 {ff
                   ? " (the content plan with these labels was in the public repo before the ruling; the Claude juror saw only the case files)"
-                  : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case and never saw the labels). This shows the pipeline ran end to end, not how accurate a court is."}
+                  : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case, and our labels were not in the case files it ruled on). This shows the pipeline ran end to end, not how accurate a court is."}
                 {!ff &&
                   (labelsEarly ? (
                     <>
                       {" "}
-                      These labels were in the public repo for about 78 minutes before the rulings (see our{" "}
+                      {exposure ?? "These labels were in our public repo before the rulings were final"} (see our{" "}
                       <a className="link" href={NIGHT2_REVIEW_URL} target="_blank" rel="noopener noreferrer">
                         security review, item N2-M5<span className="sr-only"> (opens in a new tab)</span>
                       </a>
@@ -521,9 +583,23 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
             </p>
           )}
         </div>
+        {labels.size > 0 && (
+          <p className="mt-2 max-w-3xl text-sm text-muted">
+            <strong className="font-medium text-ink">Planted label</strong> is our answer key. This is a demo, so we set the seller agent to give some answers
+            that the source it cites does not back up, on purpose (&ldquo;cheat&rdquo;), and recorded which ones; the rest are &ldquo;honest&rdquo;. The label
+            was never given to the juror; it is shown here so you can check each ruling against it.
+          </p>
+        )}
         {sample.length === 0 ? (
           <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if{" "}
-            {info.auditBps > 0 ? "a buyer claims or the audit lottery picks the epoch" : "a buyer claims (this vault runs no audit lottery)"}.
+            {ff
+              ? "the epoch is audited, which every fast-forward epoch is"
+              : info.auditBps >= 10000
+                ? "a buyer claims or the epoch is audited (this vault audits every epoch)"
+                : info.auditBps > 0
+                  ? "a buyer claims or the audit lottery picks the epoch"
+                  : "a buyer claims (this vault runs no audit lottery)"}
+            .
           </p>
         ) : (
           <>
@@ -549,7 +625,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                     <RulingBadge s={s} kleros={s.disputeId ? d.kleros.get(s.disputeId) : undefined} />
                   </div>
                   {s.state !== "unused-spare" && (
-                    <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
+                    <button type="button" onClick={() => openPanel(s.slot)} aria-haspopup="dialog" className="shrink-0 rounded border border-line px-3 py-1.5 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
                       Open
                     </button>
                   )}
@@ -588,7 +664,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
                       )}
                       <td className="px-3 py-2 text-right">
                         {s.state !== "unused-spare" && (
-                          <button type="button" onClick={() => setSel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
+                          <button type="button" onClick={() => openPanel(s.slot)} aria-haspopup="dialog" className="rounded border border-line px-2 py-1 text-xs hover:bg-sunken" aria-label={`Open sale ${s.saleIndex + 1}${s.disputeId ? `, ${ff ? "mock dispute" : "case"} ${s.disputeId}` : ""}`}>
                             Open
                           </button>
                         )}
@@ -641,7 +717,7 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
           external={external}
           refund={d.refunds.get(selSlot.saleIndex)}
           conversion={conversions.get(selSlot.saleIndex)}
-          onClose={() => setSel(null)}
+          onClose={closePanel}
           onRetry={() => {
             votes.retry();
             evid.retry();
@@ -654,4 +730,11 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
 
 function slotText(s: { primary: boolean; slot: number; replacesSlot: number | null }, primary: number): string {
   return `${s.primary ? `primary ${s.slot + 1}` : `spare ${s.slot - primary + 1}`}${s.replacesSlot !== null ? ` (for ${s.replacesSlot + 1})` : ""}`;
+}
+
+// The open case panel's slot, stored in the current browser-history entry (see openPanel in EpochBody).
+function panelFromHistory(): number | null {
+  if (typeof window === "undefined") return null;
+  const v = (window.history.state as { bwPanel?: unknown } | null)?.bwPanel;
+  return typeof v === "number" ? v : null;
 }

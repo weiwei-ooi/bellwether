@@ -4,8 +4,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BASE_PATH, notFoundHint } from "@/lib/config";
+import { useTabTitle } from "@/components/ui";
 
 export default function NotFound() {
+  useTabTitle("Not found · Bellwether");
   const [hint, setHint] = useState<{ href: string; label: string } | null>(null);
   useEffect(() => {
     setHint(notFoundHint(window.location.pathname));

@@ -1,10 +1,26 @@
 "use client";
 // Small UI primitives. Every link built from chain/ENS/IPFS data goes through a sanitizer first.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { arbiscanAddress, arbiscanTx, klerosCase } from "@/lib/config";
 import { safeSourceUrl, shortAddr, shortHash } from "@/lib/safe";
 import { clearCache } from "@/lib/cache";
 import { FFWD_README_URL } from "@/lib/ffwd";
+
+/** Sets the browser tab title for a page whose title is only known in the browser (/seller/?name=…, /epoch/?…, the
+ *  404 page). Next.js commits the layout's static "Bellwether" title after hydration, which would overwrite a plain
+ *  effect run once on mount, so this re-applies the title whenever <head> changes while the page is shown. A layout
+ *  effect, so the observer is disconnected inside the commit that leaves the page (before the next page's title lands). */
+export function useTabTitle(title: string) {
+  useLayoutEffect(() => {
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const obs = new MutationObserver(apply);
+    obs.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => obs.disconnect();
+  }, [title]);
+}
 
 /** External "source" link: only http(s) to the expected hosts; otherwise the label renders as plain text. */
 export function SourceLink({ href, children, className = "", title }: { href: string | null | undefined; children: ReactNode; className?: string; title?: string }) {
@@ -52,12 +68,20 @@ export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2 }: {
         <span>A demo vault, ruled by a Claude juror bot</span>
       </H>
       <p className="mt-2 leading-relaxed">
-        This vault&rsquo;s arbitrator is a <AddrLink address={mockArbitrator}>MockArbitrator</AddrLink> contract. A Claude juror bot reads each case file
-        and rules under the same policy the Kleros jurors get, so the whole loop (sales, audit, sample, case files, rulings, refunds) can be watched in
-        minutes instead of a Kleros court&rsquo;s days. The real cases are on Kleros court 8. Nothing on this vault counts toward the home page&rsquo;s
-        numbers or any ENS record.{" "}
+        <strong className="font-medium">What is real:</strong> the test-USDC payments, the Chainlink random pick of which sales go to court, and the refunds are
+        real transactions on the Arbitrum Sepolia testnet, as on the Kleros vaults.
+      </p>
+      <p className="mt-2 leading-relaxed">
+        <strong className="font-medium">What is different:</strong> the judge. Instead of Kleros jurors, a Claude bot that we (the Bellwether team) run reads
+        each case file and rules within seconds, under the same written policy the Kleros jurors get. On chain, the judge is a stand-in contract (
+        <AddrLink address={mockArbitrator}>MockArbitrator</AddrLink>). The six answers sold here are prepared examples (three keep the promise, three
+        deliberately do not), and every epoch is checked, so the whole loop can be watched in minutes instead of the hour or more that each real Kleros case
+        takes on the testnet (a mainnet Kleros court usually takes days).
+      </p>
+      <p className="mt-2 leading-relaxed">
+        The real cases are on Kleros court 8. Nothing on this vault counts toward the home page&rsquo;s numbers or any ENS record.{" "}
         <a className="link" href={FFWD_README_URL} target="_blank" rel="noopener noreferrer">
-          How the demo works
+          Technical details (GitHub)
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </p>
@@ -158,22 +182,35 @@ export function ErrorBox({
 
 export type Async<T> = { status: "loading"; data?: undefined; error?: undefined } | { status: "ok"; data: T; error?: undefined } | { status: "error"; error: unknown; data?: undefined };
 
-/** Runs `fn` on mount and when `deps` change; `retry` drops the cache (prefix) and runs again. */
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], cachePrefix = ""): Async<T> & { retry: () => void } {
+/** Runs `fn` on mount and when `deps` change; `retry` drops the cache (prefix) and runs again. A retry of the same read
+ *  keeps the current answer on screen (with `reloading` true) until the new one arrives; a change of deps (another
+ *  epoch, another address) never shows the old answer: it goes back to "loading". */
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], cachePrefix = ""): Async<T> & { retry: () => void; reloading: boolean } {
   const [state, setState] = useState<Async<T>>({ status: "loading" });
+  const [reloading, setReloading] = useState(false);
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
+  const lastDeps = useRef<unknown[] | null>(null);
   useEffect(() => {
     let alive = true;
-    setState({ status: "loading" });
+    const sameRead = sameDeps(lastDeps.current, deps);
+    lastDeps.current = deps;
+    if (sameRead) setState((s) => (s.status === "ok" ? s : { status: "loading" }));
+    else setState({ status: "loading" });
+    setReloading(sameRead);
     fnRef
       .current()
-      .then((data) => alive && setState({ status: "ok", data }))
+      .then((data) => {
+        if (!alive) return;
+        setState({ status: "ok", data });
+        setReloading(false);
+      })
       .catch((error) => {
         if (!alive) return;
         console.warn(error);
         setState({ status: "error", error });
+        setReloading(false);
       });
     return () => {
       alive = false;
@@ -184,7 +221,12 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], cachePrefix =
     clearCache(cachePrefix);
     setTick((t) => t + 1);
   }, [cachePrefix]);
-  return { ...state, retry };
+  return { ...state, retry, reloading: reloading && state.status === "ok" };
+}
+
+/** True when a re-run of useAsync reads the same thing as the last run (a retry), not something new. Pure (tested). */
+export function sameDeps(prev: readonly unknown[] | null, next: readonly unknown[]): boolean {
+  return prev !== null && prev.length === next.length && prev.every((v, i) => Object.is(v, next[i]));
 }
 
 export function Badge({ tone, children }: { tone: "liable" | "refund" | "neutral" | "pending"; children: ReactNode }) {
@@ -224,4 +266,14 @@ export function ago(ms: number): string {
   if (s < 60) return `${s}s ago`;
   const m = Math.round(s / 60);
   return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+}
+
+/** "12s ago" that keeps counting while the page stays open (re-renders every 5 s). Hover shows the exact time. */
+export function Ago({ ms }: { ms: number }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+  return <span title={new Date(ms).toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC")}>{ago(ms)}</span>;
 }

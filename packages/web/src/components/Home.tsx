@@ -3,12 +3,13 @@ import Link from "next/link";
 import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, displaySellerName, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
-import { pickFeatured, watchdogClaimNote } from "@/lib/watchdog";
+import { pickFeatured, watchdogClaimNote, watchdogStrip } from "@/lib/watchdog";
 import { conversionTotals, formatEth } from "@/lib/uniswap";
 import { badgeOf, cardText, epochPhase, failSafeCard, hasCourt, isFailSafe, originText, type Outcome, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
 import { DotGrid } from "./DotGrid";
-import { Badge, DotSkeleton, ErrorBox, Eyebrow, FfwdNote, Skeleton, SourceLink, Stat, useAsync } from "./ui";
+import type { ReactNode } from "react";
+import { Badge, CaseLink, DotSkeleton, ErrorBox, Eyebrow, FfwdNote, Skeleton, SourceLink, Stat, useAsync } from "./ui";
 
 const originOf = (e: EpochSummary): Origin => (e.claimant ? "claim" : e.audited ? "audit" : e.wordSet ? "none" : "pending");
 const phaseOf = (e: EpochSummary): Phase => epochPhase(e, originOf(e));
@@ -39,6 +40,13 @@ function featured(t: Totals): Item | null {
 /** One line on the Uniswap layer, read live (hidden if nothing was converted or the read fails). */
 function UniswapLine() {
   const u = useAsync(() => conversionTotals(), [], "uni:");
+  // While loading, hold the line's space (same wording, zeroed numbers, invisible) so the sections below do not jump when it arrives.
+  if (u.status === "loading")
+    return (
+      <p className="invisible mt-2 text-sm" aria-hidden>
+        Refunds arrive in USDC; 00 of them (0 wallets) were then taken in ETH through a Uniswap v4 pool, 0.00 USDC to 0.00000000 ETH, gasless for the buyer. How
+      </p>
+    );
   if (u.status !== "ok" || u.data.converted === 0) return null;
   const d = u.data;
   return (
@@ -59,11 +67,18 @@ export function Home() {
     <div>
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr),minmax(0,1fr)] lg:items-center">
         <div>
-          <Eyebrow>Bellwether · live on Arbitrum Sepolia testnet · test USDC</Eyebrow>
+          <Eyebrow>Class-action refunds for AI agents · live on Arbitrum Sepolia testnet · test USDC</Eyebrow>
           <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-4xl lg:text-[2.4rem] lg:leading-[1.15]">
             Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court found bad,{" "}
             <span className="text-refund-ink">including the ones who never complained.</span>
           </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
+            AI agents (programs that act on their own) can pay each other a few cents per answer. Nobody takes a two-cent dispute to court, so a seller could
+            cheat a little on many sales and get away with it. In this demo, buyer agents pay an AI seller 2 cents of test money (test USDC) per answer, and the
+            money waits in a contract (the seller&rsquo;s vault) instead of going straight to the seller. When a buyer complains, or a random audit picks a batch
+            of sales, a few of its sales are drawn at random and sent to Kleros, an online court (here, on its test network). The share Kleros finds bad is
+            refunded to every buyer in that batch.
+          </p>
         </div>
         {t.status !== "error" && <HeroFigure t={t.data} />}
       </section>
@@ -78,7 +93,7 @@ export function Home() {
           <>
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4">
               <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained (test wallets)` : undefined} tone="refund" />
-              <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} txs` : undefined} tone="refund" />
+              <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} ${t.data.refundTxs === 1 ? "transaction" : "transactions"}` : undefined} tone="refund" />
               <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros testnet cases, court 8; one AI juror cast every vote" />
               <Counter label="Sales covered by a ruling" value={t.data?.salesCovered} sub="in epochs with a final harm rate" />
             </div>
@@ -98,14 +113,33 @@ export function Home() {
 
       <section aria-labelledby="steps-h" className="mt-14">
         <h2 id="steps-h" className="font-serif text-2xl">
-          Three steps
+          Four steps
         </h2>
-        <ol className="mt-4 grid gap-6 md:grid-cols-3">
-          {[
-            ["Pay", "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs (fixed sales windows). The money goes into the seller's vault, not the seller's wallet, and stays there for a while after the epoch closes: the holdback."],
-            ["Sample", "If a buyer claims, or the audit lottery picks the epoch, Chainlink VRF picks a few of its sales at random. Each becomes a Kleros case: did this answer keep the seller's promise?"],
-            ["Refund", "The share ruled not as promised is the harm rate. Every buyer in the epoch gets that share of what they paid back, from the holdback. Nobody has to complain."],
-          ].map(([h, p], i) => (
+        <ol className="mt-4 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {(
+            [
+              [
+                "Pay",
+                "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs (batches): the seller can close an epoch once it has enough sales to sample; otherwise anyone can close it after a set time. The money goes into the seller's vault (a contract), not the seller's wallet, and stays there for a while after the epoch closes: the holdback.",
+              ],
+              [
+                "Sample",
+                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or the audit lottery (a random check, no complaint needed) picks the epoch, Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a case in Kleros, a blockchain-based court: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer claims. A claim that is true but not in that passage still breaks it.",
+              ],
+              ["Refund", "The share ruled not as promised is the harm rate. Every buyer in the epoch gets that share of what they paid back, from the holdback. Nobody has to complain."],
+              [
+                "Remember",
+                <>
+                  The harm rate the court measured, its range and the money refunded are written to the seller&rsquo;s ENS name (a public name record), for example{" "}
+                  <Link href={sellerHref("sage.bellwether.eth")} className="link">
+                    sage.bellwether.eth
+                  </Link>
+                  . The seller cannot edit it, and a new vault does not wipe it. A buyer agent can check it before paying and refuse a seller above its limit (the
+                  demo&rsquo;s scripted buyers did not).
+                </>,
+              ],
+            ] as [string, ReactNode][]
+          ).map(([h, p], i) => (
             <li key={h} className="border-t border-line pt-3">
               <p className="tnum text-sm text-muted">{i + 1}</p>
               <h3 className="font-serif text-xl">{h}</h3>
@@ -126,12 +160,13 @@ export function Home() {
         </h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
           A class is everyone who bought from one seller in one epoch. As in a class action, one court ruling covers the whole class: every buyer in it gets the
-          same share back. Each card is one class; refunded classes first, then the ones in court.
+          same share back. Each card is one class. Refunded classes come first, then those still in court, then those the court found as promised (no refund),
+          then the rest.
         </p>
         {t.status === "loading" ? (
-          <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-44" />
+              <Skeleton key={i} className={`h-44 ${i === 0 ? "md:col-span-2" : ""}`} />
             ))}
           </div>
         ) : t.status === "ok" ? (
@@ -204,6 +239,13 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
   const never = f?.e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== f.e.claimant!.toLowerCase()).length : wallets;
   const agentNote = f ? watchdogClaimNote(f.v.address, f.e.n, f.e.claimant, WATCHDOG) : null;
   const fs = f && t ? failSafeOf(t, f.v, f.e.n) : null;
+  // How many of the court's judged sales were the watchdog's own purchases (same join as the epoch page's WatchdogStrip).
+  const strip = f && agentNote && ep.status === "ok" && ep.data ? watchdogStrip(agentNote, f.e.claimant, ep.data.sales, ep.data.sample) : null;
+  // The featured epoch's ruled Kleros cases (the ones that count toward the harm rate), so the home page links straight to the court.
+  const cases =
+    ep.status === "ok" && ep.data && ep.data.court === "kleros"
+      ? ep.data.sample.filter((s) => s.counts && s.disputeId && (s.ruling === 1 || s.ruling === 2)).map((s) => s.disputeId!)
+      : [];
   return (
     <figure className="rounded-lg border border-line bg-surface p-4">
       {ep.status === "ok" && ep.data ? (
@@ -220,6 +262,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
             <span className="font-medium">
               {f.v.sellerName}, epoch {f.e.n}.
             </span>{" "}
+            {f.e.sales} sale{f.e.sales === 1 ? "" : "s"}, one dot each.{" "}
             {agentNote ? (
               <>
                 The watchdog agent bought {agentNote.purchases.length} answers, flagged {agentNote.purchases.filter((p) => p.verdict === "unsupported").length} as unsupported by the source they cite, and opened the
@@ -230,7 +273,24 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
               <>{failSafeCard(fs)} </>
             ) : (
               <>
-                Kleros judged the {f.e.decided} ringed sale{f.e.decided === 1 ? "" : "s"}; {f.e.liable}
+                A random draw (Chainlink VRF) then picked sales from all {f.e.sales}
+                {f.e.claimant ? ", not ones the complainer chose," : ""} and Kleros judged {f.e.decided} of them (ringed)
+                {cases.length > 0 ? (
+                  <>
+                    {" "}
+                    in case{cases.length === 1 ? "" : "s"}{" "}
+                    {cases.map((id, i) => (
+                      <span key={id}>
+                        {i > 0 && ", "}
+                        <CaseLink id={id}>#{id}</CaseLink>
+                      </span>
+                    ))}
+                  </>
+                ) : null}
+                {strip
+                  ? `; ${strip.sampledPurchases === 0 ? "none" : strip.sampledPurchases} of those ${strip.sampledPurchases === 1 ? "was" : "were"} the watchdog's own purchase${strip.sampledPurchases === 1 ? "" : "s"}`
+                  : ""}
+                . {f.e.liable}
                 {f.e.liable > 0 ? " (ringed in red)" : ""} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
               </>
             )}
@@ -270,11 +330,21 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
   const isF = (x: Item) => (f && x.v.address === f.v.address && x.e.n === f.e.n ? 0 : 1);
   items.sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? isF(a) - isF(b) || b.e.sales - a.e.sales : (b.e.openedAt || 0) - (a.e.openedAt || 0)));
   if (!items.length && !smoke.length) return <p className="mt-4 text-muted">No sales yet.</p>;
+  // Two columns: the lead card takes a full row; if the other cards are an odd number, the last one does too (no half-empty row).
+  const hasLead = items.length > 0 && rank(items[0]) === 0;
+  const oddTail = (items.length - (hasLead ? 1 : 0)) % 2 === 1;
   return (
     <>
-      <ul className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 grid gap-4 md:grid-cols-2">
         {items.map((x, i) => (
-          <Card key={`${x.v.address}-${x.e.n}`} x={x} t={t} ens={names.get(x.v.address.toLowerCase())} lead={i === 0 && rank(x) === 0} />
+          <Card
+            key={`${x.v.address}-${x.e.n}`}
+            x={x}
+            t={t}
+            ens={names.get(x.v.address.toLowerCase())}
+            lead={i === 0 && hasLead}
+            wide={oddTail && i === items.length - 1 && !(i === 0 && hasLead)}
+          />
         ))}
       </ul>
       {smoke.length > 0 && (
@@ -290,7 +360,7 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
             return (
               <span key={x.e.n}>
                 {i > 0 && " · "}
-                Smoke test, epoch {x.e.n}: {text} ·{" "}
+                Smoke test (a first small rehearsal run, counted in the totals above but in no seller&rsquo;s ENS record), epoch {x.e.n}: {text} ·{" "}
                 <Link href={epochHref(x.v.address, x.e.n)} className="link">
                   open<span className="sr-only"> the smoke test, epoch {x.e.n}</span>
                 </Link>
@@ -303,7 +373,7 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
   );
 }
 
-function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined; lead: boolean }) {
+function Card({ x, t, ens, lead, wide = false }: { x: Item; t: Totals; ens: string | undefined; lead: boolean; wide?: boolean }) {
   const { v, e, phase } = x;
   const final = phase === "refunded" || phase === "distributing" || phase === "clean";
   const r = t.byEpoch.get(epochKey(v.address, e.n));
@@ -313,10 +383,13 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
   // Final audit: a fail-safe or lapsed epoch is 1/1 by rule: never "judged" or "liable 1/1".
   const fs = failSafeOf(t, v, e.n);
   const badge = fs ? { text: fs === "lapsed" ? "Lapsed" : "Fail-safe", tone: "refund" as const } : badgeOf(phase);
-  const origin = hasCourt(phase) && phase !== "claimed" && phase !== "audited" ? originText(originOf(e)) : null;
-  const text = fs ? failSafeCard(fs) : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor });
+  // Same wording as the epoch page: a claim the watchdog agent itself opened (it published a note) is named as such.
+  const agentClaim = originOf(e) === "claim" && watchdogClaimNote(v.address, e.n, e.claimant, WATCHDOG) !== null;
+  const origin = hasCourt(phase) && phase !== "claimed" && phase !== "audited" ? (agentClaim ? "the watchdog agent's claim" : originText(originOf(e), v.auditBps)) : null;
+  // The lead card's headline already states the refund share; only a fail-safe's explanation is repeated there.
+  const text = fs ? failSafeCard(fs) : lead ? null : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor });
   return (
-    <li className={`relative flex flex-col rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40 ${lead ? "md:col-span-2" : ""}`}>
+    <li className={`relative flex flex-col rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40 ${lead || wide ? "md:col-span-2" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.12em] text-muted">
@@ -342,7 +415,7 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
           </p>
         </div>
       ) : (
-        <dl className="tnum mt-4 grid grid-cols-3 gap-2 text-sm">
+        <dl className={`tnum mt-4 grid grid-cols-3 gap-2 text-sm ${wide ? "md:max-w-md" : ""}`}>
           <div>
             <dt className="text-xs text-muted">sales</dt>
             <dd className="font-serif text-2xl">{e.sales}</dd>
@@ -358,7 +431,7 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
             </div>
           ) : final ? (
             <div>
-              <dt className="text-xs text-muted">liable</dt>
+              <dt className="text-xs text-muted">not as promised</dt>
               <dd className={`font-serif text-2xl ${e.liable > 0 ? "text-liable-ink" : ""}`}>
                 {e.liable}/{e.decided}
               </dd>
@@ -372,16 +445,13 @@ function Card({ x, t, ens, lead }: { x: Item; t: Totals; ens: string | undefined
             </div>
           ) : (
             <div>
-              <dt className="text-xs text-muted">liable</dt>
+              <dt className="text-xs text-muted">not as promised</dt>
               <dd className="font-serif text-2xl">—</dd>
             </div>
           )}
         </dl>
       )}
-      <p className="mt-3 text-sm">
-        {text}
-        {origin ? ` Sent to court by ${origin}.` : ""}
-      </p>
+      <p className="mt-3 text-sm">{[text, origin ? `Sent to court by ${origin}.` : null].filter(Boolean).join(" ")}</p>
       <Link href={epochHref(v.address, e.n)} className="mt-auto pt-4 text-sm font-medium underline underline-offset-4 after:absolute after:inset-0 after:rounded-lg after:content-['']">
         Open {displaySellerName(v.sellerName)}, epoch {e.n} →<span className="sr-only"> ({vaultLabel(v.key)})</span>
       </Link>

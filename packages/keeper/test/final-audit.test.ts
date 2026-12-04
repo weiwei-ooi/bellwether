@@ -10,7 +10,7 @@ import { nextStep, type Facts } from "../src/plan.js";
 import { committedFor, recordCommit, type CommitLog, type CommittedTree } from "../src/store.js";
 import { KEEPER_DIR } from "../src/keeper.js";
 import { planHardening, type HardenState } from "../../ops/lib/harden.js";
-import { lookalikeCaseFiles, lookalikeNotice } from "../../ops/lib/lookalike.js";
+import { caseFileOk, lookalikeCaseFiles, lookalikeNotice, NOTICE_NAME } from "../../ops/lib/lookalike.js";
 
 const ZERO = "0x0000000000000000000000000000000000000000" as const;
 const ROOT = `0x${"0".repeat(64)}` as const;
@@ -199,5 +199,20 @@ describe("final audit: look-alike Case files are found and answered (ops/scripts
     expect(f).toMatchObject([{ disputeId: "240", party: X, txHash: t("a"), genuine: t("b"), answered: false }]);
     expect(f).toHaveLength(1);
     expect(lookalikeNotice(f[0], D)).toContain(t("b"));
+  });
+});
+
+describe("verify-epoch accepts the operator's look-alike notice beside its Case file", () => {
+  it("passes one Case file, with or without notices, and fails everything else", () => {
+    expect(caseFileOk(["Case file: sale 1 of 65"])).toBe(true);
+    expect(caseFileOk(["Case file: sale 1 of 65", NOTICE_NAME])).toBe(true);
+    expect(caseFileOk([NOTICE_NAME, "Case file: sale 1 of 65", NOTICE_NAME])).toBe(true);
+    expect(caseFileOk(["Case file: x", "Case file: y"])).toBe(false);
+    expect(caseFileOk([NOTICE_NAME])).toBe(false);
+    expect(caseFileOk([])).toBe(false);
+    expect(caseFileOk(["Case file: x", "(not JSON)"])).toBe(false);
+    expect(caseFileOk(["Case file: x", "Notice: look-alike something else"])).toBe(false);
+    const n = JSON.parse(lookalikeNotice({ txHash: `0x${"a".repeat(64)}`, party: "0x000000000000000000000000000000000000dEaD", genuine: null }, "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9")) as { name: string };
+    expect(caseFileOk(["Case file: x", n.name])).toBe(true);
   });
 });

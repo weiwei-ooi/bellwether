@@ -43,8 +43,9 @@ The site is served under `/<repo>` on Pages, so build with a base path:
 
 ```sh
 NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build
-# upload packages/web/out (e.g. actions/upload-pages-artifact with path: packages/web/out)
 ```
+
+There is no CI. The live site is the repo's `gh-pages` branch, whose root is exactly the contents of `packages/web/out` (including `out/.nojekyll`, without which Pages drops `_next/`). It is updated by a hand commit; the exact commands are in [docs/class-d-runbook.md](../../docs/class-d-runbook.md), step 6.4 ("Deploy it").
 
 `next/link` and every fetch of a `public/` file (`ground-truth.json`, `theme-init.js`) respect the base path. `trailingSlash: true` makes every route a directory with `index.html`, which Pages serves directly. A `postbuild` step copies the RSC payload of routes whose last segment contains a dot (`sage.bellwether.eth`) to the file name Next's client router asks for. To check a base-path build locally: `NEXT_PUBLIC_BASE_PATH=/bellwether node scripts/serve.mjs 3150`, then open `http://127.0.0.1:3150/bellwether/`. Any static host works (Vercel, Netlify, S3) the same way, without a base path at the root.
 
