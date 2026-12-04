@@ -85,7 +85,7 @@ Last full run (3 Dec 2026, both the root build and the `/bellwether` base-path b
 
 ## Ground truth
 
-`public/ground-truth.json` holds the planted honest/cheat label of each sampled sale, shown next to the rulings as "court agreed with the planted label N/N". A label must never be visible while its case is in court, so:
+`public/ground-truth.json` holds the planted honest/cheat label of each sampled sale, shown next to the rulings as "the testnet AI juror agreed with the planted label N/N" (one AI juror account held all 3 seats; the agreement shows the pipeline ran end to end, not court accuracy). A label must never be visible while its case is in court, so:
 
 1. `scripts/ground-truth.ts` reads the labels from two sources: `packages/ops/state/arbitrumSepolia-<class>.json` for the night-1 classes (cross-checked with `docs/showcase.md`) and `packages/keeper/data/keeper-status.json` (`disputes[].mode`) for the classes the keeper runs, such as class C (vault A epoch 1). A dispute two sources disagree on is dropped. It includes an epoch only if, read on chain at one block at build time, its status is Ruled or Settled, every labelled dispute is the one the vault filed for that slot and sale, and that dispute is ruled. If the chain cannot be read, it includes nothing. The gating logic is in `scripts/ground-truth-lib.ts` and tested (an epoch in court yields no labels).
 2. The page shows a label only if the epoch is Ruled or Settled **now** (live read) and the label's dispute, slot and sale match the live sample.

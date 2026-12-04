@@ -44,7 +44,7 @@ Every row was ruled in Kleros court 8 on the v2 testnet. All 14 cases were decid
 
 The planted label is the honest/cheat mode the seller used for that sale. It was never part of the evidence. Class C's labels were published ([ground-truth.json](packages/web/public/ground-truth.json)) only after its rulings. Night 1's labels (cases 226-234) were visible in the public repo for about 78 minutes while those cases were still in court; see [N2-M5 in the night-2 review](docs/security/night2-review.md).
 
-The "juror matched the planted label" column shows that the pipeline ran end to end: sale, sample, Case file, ruling and refund, with the juror ruling from the Case file as intended. It is not a measure of court accuracy. One AI juror account on 14 cases says nothing about how a panel of staked jurors would rule.
+The "Juror (one account, all 3 seats) matched planted label" column shows that the pipeline ran end to end: sale, sample, Case file, ruling and refund, with the juror ruling from the Case file as intended. It is not a measure of court accuracy. One AI juror account on 14 cases says nothing about how a panel of staked jurors would rule.
 
 | Class | Vault, epoch | Went to court by | Sales | Sampled | Ruled liable | Each buyer refunded | Juror (one account, all 3 seats) matched planted label | Cases |
 |---|---|---|---|---|---|---|---|---|
@@ -203,13 +203,16 @@ Bellwether is Wei Wei's project, built with an AI coding agent. Claude Code (Ant
 
 What Wei Wei did:
 
-- **Chose the project.** Picked Bellwether from about 100 scored ideas over three rounds, after rejecting the first shortlist as too neutral (decisions log, 1 Dec).
-- **Made ENS a core part of the design**, not a prize add-on, after Manmeet Brar's suggestion, and adopted the "objective work is checked by code, subjective work needs a court" positioning (decisions log, 2 Dec).
+- **Chose the project.** Picked Bellwether from the round-3 shortlist (decisions log, 1 Dec).
+  <!-- Wei Wei: an earlier draft added "from about 100 scored ideas over three rounds, after rejecting the first shortlist as too neutral". The decisions log does not record this; add it back only if it is exact. -->
+- **Made ENS a core part of the design**, not a prize add-on, with Manmeet Brar's input, and adopted the "objective work is checked by code, subjective work needs a court" positioning (decisions log, 2 Dec).
 - **Approved the seller's cheat design and the demo audit probability**: the cheat is a real citation to the wrong section, with the cited excerpt pinned so the AI juror can judge without browsing, and showcase audits use a disclosed audit probability of p = 1 (decisions log, 2 Dec 11:28 UTC).
 - **Chose the payment rail**: the hybrid design, with the stock x402 `exact` scheme first (decisions log, 2 Dec 11:44 UTC).
-- **Chose the track and the partner prizes**: From Scratch, ENS and Uniswap; Hedera was skipped and Tachi was dropped (decisions log, 2 Dec).
+- **Chose the track and the partner prizes**: From Scratch, ENS and Uniswap; Hedera was skipped (decisions log, 2 Dec).
+  <!-- Wei Wei: an earlier draft added "and Tachi was dropped". The log does not mention Tachi (docs/planning/research/CRITIC.md says it was out unless Signet funds arrived); add it back only if it was your call. -->
 - **Chose the Uniswap pitch**: the refund is taken in ETH after payout through a separate converter, leaving the court vaults unchanged (decisions log, 4 Dec).
-- **Arranged the testnet funds and created the public repo**, and coordinated the testnet AI juror's availability with its operator, Fortunato. That coordination covered funds and uptime only; the operator was not given the labels (decisions log, 2 Dec).
+- **Arranged the testnet funds** and coordinated the testnet AI juror's availability with its operator, Fortunato (decisions log, 2 Dec). That coordination covered funds and uptime only; the operator was not given the labels.
+  <!-- Wei Wei: the log records the funds and the coordination only. Confirm "funds and uptime only" and "not given the labels" in your own words. An earlier draft also said you created the public repo; add it back if true. -->
 - **Tests the system** by following [TESTING.md](TESTING.md).
 - **Records the video in their own voice and presents the live demo.**
 

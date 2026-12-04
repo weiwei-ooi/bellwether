@@ -141,6 +141,8 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
   const badge = badgeOf(phase);
   const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
   const byWatchdog = !!(state.claimant && WATCHDOG.address && state.claimant.toLowerCase() === WATCHDOG.address.toLowerCase());
+  // Only an epoch the watchdog agent itself claimed has a published note; vault A epoch 0 was claimed from the same
+  // wallet by the night-1 ops scripts, so it stays a "buyer claim".
   const wdNote = byWatchdog ? watchdogNoteFor(vault, state.n) : null;
   const wdName = AGENTS.find((a) => a.role === "watchdog" && a.address?.toLowerCase() === state.claimant?.toLowerCase())?.name ?? null;
   // Night-1 labels were in the public repo for about 78 minutes before those rulings (N2-M5); later ones were not.
@@ -223,9 +225,9 @@ function EpochBody({ d, ensName, onRefresh }: { d: EpochData; ensName: string | 
               {d.origin === "claim" ? (
                 d.claimTx ? (
                   <TxLink hash={d.claimTx.hash} className="!font-sans">
-                    {byWatchdog ? "the watchdog agent's claim" : "buyer claim"}
+                    {wdNote ? "the watchdog agent's claim" : "buyer claim"}
                   </TxLink>
-                ) : byWatchdog ? (
+                ) : wdNote ? (
                   "the watchdog agent's claim"
                 ) : (
                   "buyer claim"
