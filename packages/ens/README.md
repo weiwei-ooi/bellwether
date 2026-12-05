@@ -10,8 +10,8 @@ seller's court-measured record from its Arbitrum vault. Addresses of the live de
 | `prove:acl [--seller atlas]` | Read-only proof of the access control on real Sepolia (below) | No |
 | `guard:rehearse --network sepolia` | Buyer guard against the real names and a fake local x402 seller | No |
 | `prove:fork` | Full ENS proof on a local anvil fork, including real writes on the fork | Only on the fork |
-| `setup --network fork\|sepolia` | Registers the names, deploys resolvers and the writer, grants roles | Yes (Sepolia run is the operator's) |
-| `sync` | Recomputes each record from the vault and writes it through the writer | Yes, with the keeper key (`--dry-run` sends nothing) |
+| `setup --network fork\|sepolia` | Registers the names, deploys resolvers and the writer, grants roles | Yes (Sepolia run is the operator's and needs BELLWETHER_LIVE=1) |
+| `sync` | Recomputes each record from the vault and writes it through the writer | Yes, with the keeper key; Sepolia needs BELLWETHER_LIVE=1 (`--dry-run` sends nothing) |
 
 ## Access-control proof (`prove:acl`)
 

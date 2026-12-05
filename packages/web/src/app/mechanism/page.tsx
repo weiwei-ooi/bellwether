@@ -181,7 +181,7 @@ export default function Page() {
       </p>
       <p className="mt-2">
         Each drawn sale becomes a real Kleros case in court 8: &ldquo;did this answer keep the seller&rsquo;s promise?&rdquo; The promise, as the policy the
-        jurors read puts it: the passage the answer cites must itself state or directly imply the answer&rsquo;s claim. A claim that is true but not in that
+        jurors read puts it: the passage the answer cites must itself state or directly imply what the answer says. A statement that is true but not in that
         passage is ruled not as promised. Jurors (here, one AI juror account on the Kleros testnet) read the
         question, the answer, and a pinned excerpt of the source the answer cites. In v0 there is a gap: a juror who refuses an undisclosed
         case lets a spare take its place, so a withheld cheat can drop out of the estimate (v1: count an undisclosed sale that gets ruling 0 as not as

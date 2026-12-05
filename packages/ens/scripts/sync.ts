@@ -6,7 +6,7 @@
 //   tsx scripts/sync.ts --network fork|sepolia --once|--loop [--interval 60] [--dry-run]
 //
 // --network fork   : Sepolia fork at ENS_FORK_RPC_URL (default http://127.0.0.1:8571), state/fork.json.
-// --network sepolia: real Sepolia, state/sepolia.json. The keeper key signs; run by the conductor only.
+// --network sepolia: real Sepolia, state/sepolia.json. The keeper key signs; run by the conductor only. Needs BELLWETHER_LIVE=1 unless --dry-run.
 // Writer and per-seller resolvers come from packages/ens/state/<network>.json (written by scripts/setup.ts;
 // ENS_STATE_FILE overrides the path).
 // Status: data/ens-status.json (sepolia) or data/ens-status.fork.json (fork); ENS_STATUS_FILE overrides.
@@ -181,6 +181,10 @@ async function syncOnce(ens: PublicClient, arb: PublicClient) {
 
 // ---------------------------------------------------------------- main
 
+if (network === "sepolia" && !dryRun && process.env.BELLWETHER_LIVE !== "1") {
+  console.error("refusing to write real Sepolia ENS records without BELLWETHER_LIVE=1. Nothing was sent. (--dry-run sends nothing and needs no flag.)");
+  process.exit(2);
+}
 if (network === "sepolia" && !dryRun) console.log("NOTE: --network sepolia without --dry-run sends real transactions from the keeper key.");
 const ens = ensClient(network);
 const arb = arbClient();

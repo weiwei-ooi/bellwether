@@ -2,14 +2,14 @@
 // A seller's live ENS record (Sepolia ENSv2), the epochs of the vault its address record points at, and what a
 // buyer agent's guard decides at a chosen max harm rate.
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { describePreference, isAgentRecord, readSeller, sellerLabel, type EnsRecord } from "@/lib/ens";
 import { buyerReport, isRuled, statusText, vaultCheckFacts, vaultInfo, vaultSummary, type VaultSummary } from "@/lib/chain";
 import { guardDecision } from "@/lib/guard";
 import { lapsedEpoch } from "@/lib/epochText";
 import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, formatEth } from "@/lib/uniswap";
-import { AGENTS, SITE, agentContextAuditNote, arbiscanAddress, ensAppName, epochHref, knownKlerosVault, sellerHref, vaultLabel, knownVault, watchdogNoteFor } from "@/lib/config";
+import { AGENTS, SITE, agentContextAuditNote, arbiscanAddress, isRetiredVault, ensAppName, epochHref, knownKlerosVault, sellerHref, vaultLabel, knownVault, watchdogNoteFor } from "@/lib/config";
 import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl } from "@/lib/safe";
 import { AddrLink, Ago, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLink, fmtTime, useAsync, useTabTitle } from "./ui";
 import { ConversionLine } from "./Uniswap";
@@ -89,6 +89,11 @@ export function SellerView({ name: raw }: { name: string }) {
   const noRecord = !valid || (rec.status === "ok" && !rec.data.payee && Object.values(rec.data.texts).every((v) => v === null));
   // /seller/?name=… has no build-time title; match the static /seller/<name>/ route's.
   useTabTitle(`${name || "Sellers"} · Bellwether`);
+  // Open at the top. When this seller's ENS record is already cached (e.g. read on the home page), the full page
+  // renders at once and Chrome's scroll anchoring undoes Next's scroll-to-top, leaving a wide screen at the bottom.
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [name]);
   const tab = (s: string) => (
     <Link key={s} href={sellerHref(s)} aria-current={s === name ? "page" : undefined} className={`rounded border px-2.5 py-1 ${s === name ? "border-ink" : "border-line text-muted hover:text-ink"}`}>
       {s}
@@ -348,7 +353,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
   const show = (v: string | null) => (v === null ? <span className="text-muted">not set</span> : v);
   // auditBps is fixed when a vault is deployed (0 = never audited, 10000 = every epoch), so a "random audit" in the
   // seller's own wording gets a plain correction underneath. Only for a vault this site knows.
-  const auditNote = agentContextAuditNote(t["agent-context"], r.payee ? knownKlerosVault(r.payee)?.auditBps : null);
+  const auditNote = agentContextAuditNote(t["agent-context"], r.payee ? knownKlerosVault(r.payee)?.auditBps : null, isRetiredVault(r.payee));
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr),24rem]">

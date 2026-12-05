@@ -65,6 +65,10 @@ const ROLE_SET_TEXT = 1n << 4n;
 const ROLE_SET_ADDRESS = 1n << 0n;
 
 const net: EnsNetwork = networkFromArgs();
+if (!net.isFork && process.env.BELLWETHER_LIVE !== "1") {
+  console.error("refusing to touch real Sepolia without BELLWETHER_LIVE=1. Nothing was sent.");
+  process.exit(2);
+}
 const { pub, wallet } = clients(net);
 
 const added = ensureExtraKeys();

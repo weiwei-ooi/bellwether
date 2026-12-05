@@ -265,15 +265,24 @@ export function watchdogNoteFor(vault: string, epoch: number, data: WatchdogData
   return data.notes.find((n) => n.vault.toLowerCase() === v && n.epoch === epoch) ?? null;
 }
 
+/** Vaults retired on 5 Dec by packages/ops/scripts/harden.ts --send (final audit F1/F20): taken off the shared Chainlink
+ *  VRF subscription and their fee pools withdrawn, so requestRandomness reverts and no epoch of theirs can reach court;
+ *  an unruled one is refunded in full by expire() 7 days after its holdback. Lowercase addresses. Empty until the class D
+ *  runbook (section 6 item 4) fills it after a successful harden send. */
+export const RETIRED_VAULTS = new Set<string>([]);
+export const isRetiredVault = (addr: string | null | undefined): boolean => !!addr && RETIRED_VAULTS.has(addr.toLowerCase());
+
 /** A note under a seller's own ENS agent-context when it mentions a "random audit" its vault does not run (r6 #4). The
  *  sellers' record (written 5 Dec, packages/ens sellerAgentContext) says "if a buyer complains or a random audit picks
  *  the batch", but auditBps is fixed at deploy: 0 = never audited (vault A, Sage), 10000 = every epoch audited (vault B,
  *  Atlas; smoke), so no lottery decides it. Null when the wording does not mention a random audit, or the vault really
  *  audits a random share of epochs (0 < auditBps < 10000). Rewriting the record itself needs an owner-approved Sepolia
  *  transaction, so the site explains it instead. */
-export function agentContextAuditNote(text: string | null | undefined, auditBps: number | null | undefined): string | null {
-  if (!text || auditBps === null || auditBps === undefined || !/random audit/i.test(text)) return null;
+export function agentContextAuditNote(text: string | null | undefined, auditBps: number | null | undefined, retired = false): string | null {
   const own = "The seller’s own wording (its “batch” is what this site calls an epoch).";
+  if (text && retired)
+    return `${own} This vault was retired on 5 Dec: it was taken off the shared Chainlink VRF subscription (the random draw) and its court-fee pool was withdrawn, so none of its epochs can go to court any more, by a complaint or by its audit. A sale paid into it now would be refunded in full, 7 days after its holdback ends. Its earlier court results are unchanged.`;
+  if (!text || auditBps === null || auditBps === undefined || !/random audit/i.test(text)) return null;
   if (auditBps <= 0)
     return `${own} This vault is never audited: only a buyer’s claim (a formal complaint) sends an epoch to court, so no random audit applies here.`;
   if (auditBps >= 10000)

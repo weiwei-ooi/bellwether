@@ -127,7 +127,7 @@ export function SalePanel(p: Props) {
             </h3>
             {!p.external && (
               <p className="mt-1 text-xs text-muted">
-                The seller&rsquo;s promise: the cited passage below must itself say what the answer claims. A claim that is true but not in that passage is ruled
+                The seller&rsquo;s promise: the cited passage below must itself say what the answer states. A statement that is true but not in that passage is ruled
                 not as promised.
               </p>
             )}

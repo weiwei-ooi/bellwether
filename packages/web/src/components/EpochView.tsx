@@ -28,6 +28,7 @@ import {
   epochHref,
   ffwdVault,
   isNotAVault,
+  isRetiredVault,
   knownVault,
   sellerHref,
   vaultLabel,
@@ -215,7 +216,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
     [vault, state.n, state.status, ids.join(",")],
   );
   const labels = gt.data?.labels ?? new Map();
-  // Class D: how each ruled cheat cheated (wrong citation vs false claim), under the same ruled-only gate.
+  // Class D: how each ruled cheat cheated (wrong citation vs false statement), under the same ruled-only gate.
   const kinds: Map<string, CheatKind> = gt.data?.kinds ?? new Map();
   // Refunds a buyer later took in ETH through the Uniswap converter (read live; a failed read just shows none).
   // "refresh" retries this read itself (see refresh below), so the card stays on screen while it re-reads.
@@ -321,6 +322,17 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
           <p className="mt-1">
             <span className="font-mono">{vault}</span> is not one of the vaults deployed by Bellwether (packages/ops/deployments). Everything below is whatever
             that contract returns, including its name (&ldquo;{info.sellerName}&rdquo;) and any dispute ids.
+          </p>
+        </div>
+      )}
+
+      {isRetiredVault(vault) && (
+        <div role="note" className="mt-4 max-w-3xl rounded-md border border-line bg-surface p-3 text-sm">
+          <p className="font-semibold">Retired on 5 Dec: this vault can no longer send an epoch to court.</p>
+          <p className="mt-1">
+            Before the class D run it was taken off the shared Chainlink VRF subscription (the random draw) and its court-fee pool was withdrawn, so
+            outsiders could not force court cases on it. Results ruled before then are unchanged. For any other epoch, the random draw, audit and court
+            steps this page describes cannot happen: a sale paid into this vault now would be refunded in full, 7 days after its holdback ends.
           </p>
         </div>
       )}
@@ -666,7 +678,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                   ) : (
                     " Labels were published only after the rulings."
                   ))}
-                {kinds.size > 0 && " Cheats are of two kinds: a wrong citation (a true claim citing a section that does not state it) or a false claim (the right section cited for a claim it contradicts)."}
+                {kinds.size > 0 && " Cheats are of two kinds: a wrong citation (a true statement citing a section that does not say it) or a false statement (the right section cited for a statement it contradicts)."}
               </span>
             </p>
           )}

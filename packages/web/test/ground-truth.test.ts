@@ -94,7 +94,7 @@ describe("ground truth: keeper-run classes", () => {
   });
 });
 
-// ---- class D: the cheat kind (wrong citation vs false claim) rides on its label through the same gates ----
+// ---- class D: the cheat kind (wrong citation vs false statement) rides on its label through the same gates ----
 const keeperD: KeeperStatus = {
   network: "arbitrumSepolia",
   vaults: [
@@ -157,7 +157,7 @@ describe("ground truth: class D cheat kinds", () => {
     expect(truthFrom(file, A, 1, "Settled", [sale(0, 11, "900", 1)]).kinds.size).toBe(0); // slot mismatch
   });
   it("label text", () => {
-    expect(labelText("cheat", "falseClaim")).toBe("cheat (false claim)");
+    expect(labelText("cheat", "falseClaim")).toBe("cheat (false statement)");
     expect(labelText("cheat", "misattribution")).toBe("cheat (wrong citation)");
     expect(labelText("cheat")).toBe("cheat");
     expect(labelText("honest", "falseClaim")).toBe("honest");

@@ -129,6 +129,30 @@ export const claudeJudge: Judge = async (cd, cf) => {
 // ---------------------------------------------------------------- chain side
 
 const evidenceEvent = parseAbiItem("event Evidence(uint256 indexed _externalDisputeID, address indexed _party, string _evidence)");
+const disputeFiledEvent = parseAbiItem("event DisputeFiled(uint256 indexed epoch, uint256 indexed slot, uint256 saleIndex, uint256 indexed disputeId)");
+
+/** The two reads vaultDisputeIds needs (a viem public client, or a fake in tests). */
+export type DisputeLogReader = {
+  getBlockNumber(): Promise<bigint>;
+  getLogs(a: { address: Address; event: typeof disputeFiledEvent; fromBlock: bigint; toBlock: bigint }): Promise<readonly { args: { disputeId?: bigint } }[]>;
+};
+
+/**
+ * The dispute ids the ffwd vault itself filed, from its own DisputeFiled logs (primaries and spares), sorted and
+ * without repeats. Anyone can open disputes on MockArbitrator (it only asks for a 1 gwei fee), so the juror never
+ * walks MockArbitrator's whole list: a spammer could make that walk take hours and stall the live demo.
+ */
+export async function vaultDisputeIds(pub: DisputeLogReader, vault: Address, fromBlock: bigint): Promise<bigint[]> {
+  const latest = await pub.getBlockNumber();
+  const ids = new Set<bigint>();
+  const STEP = 500_000n;
+  for (let a = fromBlock; a <= latest; a += STEP) {
+    const b = a + STEP - 1n < latest ? a + STEP - 1n : latest;
+    const logs = await pub.getLogs({ address: vault, event: disputeFiledEvent, fromBlock: a, toBlock: b });
+    for (const l of logs) if (l.args.disputeId !== undefined) ids.add(l.args.disputeId);
+  }
+  return [...ids].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+}
 
 export type RulingRecord = {
   label: string;
@@ -163,7 +187,7 @@ export async function evidenceFor(net: Network, id: bigint, fromBlock: bigint, m
 }
 
 /**
- * One pass: every unruled MockArbitrator dispute of the ffwd vault gets a ruling, once its Case file is on
+ * One pass: every unruled MockArbitrator dispute the ffwd vault filed (its DisputeFiled logs) gets a ruling, once its Case file is on
  * chain (or after `evidenceWaitMs` without one, from the case page alone). Returns the rulings it gave and
  * how many disputes are still open.
  */
@@ -178,10 +202,10 @@ export async function jurorTick(
   const { pub } = clients(net);
   const M = { address: d.mockArbitrator.address, abi: MOCK.abi } as const;
   const owner = account("DEPLOYER_PK");
-  const count = (await pub.readContract({ ...M, functionName: "disputeCount" })) as bigint;
+  const ids = await vaultDisputeIds(pub as unknown as DisputeLogReader, d.vault.address, BigInt(d.vault.block));
   const given: RulingRecord[] = [];
   let open = 0;
-  for (let id = 0n; id < count; id++) {
+  for (const id of ids) {
     const [arbitrable, , , ruled] = (await pub.readContract({ ...M, functionName: "disputes", args: [id] })) as readonly [Address, bigint, bigint, boolean];
     if (ruled || lc(arbitrable) !== lc(d.vault.address)) continue;
     open++;

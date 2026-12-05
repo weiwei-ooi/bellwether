@@ -1,14 +1,14 @@
 // The planted honest/cheat labels (public/ground-truth.json), shown next to rulings ONLY for ruled epochs. The
 // generator checks the epoch is ruled on chain before publishing; the page checks again with the live status
 // and the live dispute ids, so a stale or wrong file can never put a label next to a case still in court.
-// Class D cheats also carry their kind (wrong citation vs false claim), which passes exactly the same checks.
+// Class D cheats also carry their kind (wrong citation vs false statement), which passes exactly the same checks.
 import { cached } from "./cache";
 import { withBase } from "./config";
 import { isRuled, type StatusName } from "./chain";
 import type { SampledSale } from "./sample";
 
 export type Label = "honest" | "cheat";
-/** misattribution: a true claim citing the wrong section; falseClaim: the right section cited for a claim it contradicts. */
+/** misattribution: a true statement citing the wrong section; falseClaim: the right section cited for a statement it contradicts. */
 export type CheatKind = "misattribution" | "falseClaim";
 export type GroundTruth = { labels: Map<string, Label>; kinds: Map<string, CheatKind> };
 type File = { epochs: { vault: string; epoch: number; cases: { disputeId: string; slot: number; saleIndex: number; label: string; kind?: string }[] }[] };
@@ -57,8 +57,8 @@ export async function groundTruthFor(vault: string, epoch: number, status: Statu
   }
 }
 
-/** "honest", "cheat", "cheat (wrong citation)" or "cheat (false claim)". */
+/** "honest", "cheat", "cheat (wrong citation)" or "cheat (false statement)". */
 export function labelText(label: Label, kind?: CheatKind): string {
   if (label !== "cheat" || !kind) return label;
-  return kind === "falseClaim" ? "cheat (false claim)" : "cheat (wrong citation)";
+  return kind === "falseClaim" ? "cheat (false statement)" : "cheat (wrong citation)";
 }
