@@ -40,11 +40,15 @@ describe("epoch page: our answer key next to the court's estimate (issue 0)", ()
   it("holds the real planted counts of the ruled Kleros epochs", () => {
     expect(PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1"]).toEqual({ cheats: 31, sales: 65 });
     expect(PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:0"]).toEqual({ cheats: 60, sales: 150 });
-    // Sage's two epochs: 91 of 215 (42%), the figure the seller note quotes.
+    expect(PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:3"]).toEqual({ cheats: 27, sales: 65 });
+    // Sage's first two epochs: 91 of 215; with class D (epoch 3) 118 of 280 (42%), the figure the seller note quotes.
     const a0 = PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:0"];
     const a1 = PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1"];
+    const a3 = PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:3"];
     expect(a0.cheats + a1.cheats).toBe(91);
     expect(a0.sales + a1.sales).toBe(215);
+    expect(a0.cheats + a1.cheats + a3.cheats).toBe(118);
+    expect(a0.sales + a1.sales + a3.sales).toBe(280);
   });
   it("class C: 31 of 65 (48%) lies inside the 4-of-5 interval 0.37-0.97", () => {
     const n = plantedNote({ cheats: 31, sales: 65 }, harmRate(4, 5), 65)!;
@@ -159,6 +163,11 @@ describe("r5: watchdog verdicts checked against the answer key", () => {
   it("agrees for vault A epoch 1 (4 flagged of 5, any address case)", () => {
     expect(WATCHDOG_KEY_CHECK["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1"]).toEqual({ purchases: 5, flagged: 4 });
     expect(watchdogKeyAgrees(note(A1, 1, ["unsupported", "unsupported", "unsupported", "supported", "unsupported"]))).toBe(true);
+  });
+  it("agrees for vault A epoch 3 (class D: 2 flagged of 5)", () => {
+    expect(WATCHDOG_KEY_CHECK["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:3"]).toEqual({ purchases: 5, flagged: 2 });
+    expect(watchdogKeyAgrees(note(A1, 3, ["supported", "unsupported", "supported", "unsupported", "supported"]))).toBe(true);
+    expect(watchdogKeyAgrees(note(A1, 3, ["supported", "unsupported", "supported", "supported", "supported"]))).toBe(false);
   });
   it("never claims agreement for another epoch, a changed note or no note", () => {
     expect(watchdogKeyAgrees(note(A1, 2, ["unsupported", "unsupported", "unsupported", "supported", "unsupported"]))).toBe(false);

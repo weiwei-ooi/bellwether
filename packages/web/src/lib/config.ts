@@ -100,7 +100,7 @@ export const AGENTS: SiteAgent[] = SITE.agents ?? [];
 /** "vault A", or "Smoke test vault" for the small first rehearsal vault (3 sales, 1 case) (its internal key is "smoke"). */
 export const vaultLabel = (key: string | null | undefined) => (key === "smoke" ? "Smoke test vault" : `vault ${key ?? "?"}`);
 
-/** The one testnet juror account that cast every vote in cases 226-239 (all three seats in each case). */
+/** The one testnet juror account that cast every vote in cases 226-244 (all three seats in each case). */
 export const TESTNET_JUROR = "0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" as const;
 /** The Bellwether deployer: owner() of every listed vault and the filer of every Case file. For a vault this site
  *  does not list, the Case-file filer is this address, never the contract's own owner() (final audit). */
@@ -269,7 +269,7 @@ export function watchdogNoteFor(vault: string, epoch: number, data: WatchdogData
  *  VRF subscription and their fee pools withdrawn, so requestRandomness reverts and no epoch of theirs can reach court;
  *  an unruled one is refunded in full by expire() 7 days after its holdback. Lowercase addresses. Empty until the class D
  *  runbook (section 6 item 4) fills it after a successful harden send. */
-export const RETIRED_VAULTS = new Set<string>([]);
+export const RETIRED_VAULTS = new Set<string>(["0x9d3e6724d53e875c08b9383958b5f6f05e97b7f9", "0x505dd72a254c5bd2d3375c558284b77b609b4734"]);
 export const isRetiredVault = (addr: string | null | undefined): boolean => !!addr && RETIRED_VAULTS.has(addr.toLowerCase());
 
 /** A note under a seller's own ENS agent-context when it mentions a "random audit" its vault does not run (r6 #4). The

@@ -625,7 +625,7 @@ function buildTimeline(x: {
     "close",
     "Close",
     !!closed,
-    closed ? "epoch closed; holdback starts" : state.sales === 0 ? "epoch still open; no buyer has paid into it yet, so nothing is waiting on it" : openEpochDetail(state.openedAt, x.info.epochDuration, Date.now()),
+    closed ? (state.sales === 0 ? "epoch closed with no sales" : "epoch closed; holdback starts") : state.sales === 0 ? "epoch still open; no buyer has paid into it yet, so nothing is waiting on it" : openEpochDetail(state.openedAt, x.info.epochDuration, Date.now()),
     closed ? [ref(closed)] : [],
     state.closedAt || null,
   );
@@ -709,7 +709,9 @@ function buildTimeline(x: {
   }
   // Final audit: an epoch closed with 0 sales is Settled at once: nothing after the close happens (no Released event).
   if (closed && state.sales === 0)
-    for (const st of steps) if (st.key !== "sales" && st.key !== "close") Object.assign(st, { state: "skipped", detail: "no sales: nothing to judge or pay", time: null, txs: [] });
+    for (const st of steps)
+      if (st.key === "sales") Object.assign(st, { state: "done", detail: "0 sales: the epoch opened at this time and no buyer paid into it before it closed" });
+      else if (st.key !== "close") Object.assign(st, { state: "skipped", detail: "no sales: nothing to judge or pay", time: null, txs: [] });
   // The first pending step is "now".
   const firstPending = steps.find((s) => s.state === "pending");
   if (firstPending && state.status !== "Settled") firstPending.state = "now";

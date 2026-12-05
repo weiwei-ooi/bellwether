@@ -142,6 +142,7 @@ export const PLANTED_TOTALS: Record<string, { cheats: number; sales: number }> =
   "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:0": { cheats: 60, sales: 150 },
   "0x505dd72a254c5bd2d3375c558284b77b609b4734:0": { cheats: 6, sales: 60 },
   "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1": { cheats: 31, sales: 65 },
+  "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:3": { cheats: 27, sales: 65 },
 };
 
 /** The answer-key line under the harm-rate gauge: the true planted share, whether it lies in the Wilson interval, and
@@ -276,6 +277,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   const selSlot = sel !== null ? sample[sel] : null;
   const pct = percentText(state.liable, state.decided);
   const badge = badgeOf(phase);
+  // Smoke and B were taken off the VRF subscription on 5 Dec (RETIRED_VAULTS): no epoch of theirs can reach court now.
+  const retired = isRetiredVault(vault);
   const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
   // Only an epoch the watchdog agent itself claimed has a published note; vault A epoch 0 was claimed from the same
   // wallet by the night-1 ops scripts, so it stays a "buyer claim".
@@ -336,11 +339,11 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
         </div>
       )}
 
-      {isRetiredVault(vault) && (
+      {retired && (
         <div role="note" className="mt-4 max-w-3xl rounded-md border border-line bg-surface p-3 text-sm">
           <p className="font-semibold">Retired on 5 Dec: this vault can no longer send an epoch to court.</p>
           <p className="mt-1">
-            Before the class D run it was taken off the shared Chainlink VRF subscription (the random draw) and its court-fee pool was withdrawn, so
+            Before our 5 Dec run on vault A (epoch 3), it was taken off the shared Chainlink VRF subscription (the random draw) and its court-fee pool was withdrawn, so
             outsiders could not force court cases on it. Results ruled before then are unchanged. For any other epoch, the random draw, audit and court
             steps this page describes cannot happen: a sale paid into this vault now would be refunded in full, 7 days after its holdback ends.
           </p>
@@ -404,6 +407,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                     : `audit lottery (this vault audits ${(info.auditBps / 100).toFixed(0)}% of epochs)`
               ) : d.origin === "none" ? (
                 <span className="text-muted">nobody: no claim, not audited</span>
+              ) : phase === "empty" ? (
+                <span className="text-muted">nobody: it closed with no sales</span>
               ) : (
                 <span className="text-muted">nobody yet</span>
               )}
@@ -466,7 +471,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
               <h2 id="grid-h" className="font-serif text-xl">
                 Every sale in the epoch.
               </h2>
-              <p className="mt-2 text-muted">No sales yet.</p>
+              <p className="mt-2 text-muted">{phase === "empty" ? "No sales: the epoch closed without any." : "No sales yet."}</p>
             </>
           )}
         </section>
@@ -516,6 +521,10 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 <p className="tnum mt-2 text-sm text-muted">
                   {phase === "released" || phase === "no-court"
                     ? "No court for this epoch, so no harm rate."
+                    : phase === "empty"
+                      ? "No sales, so no sample and no harm rate."
+                      : retired && !counting.length
+                        ? "Retired vault: no sample can be drawn, so no harm rate."
                     : counting.length
                       ? votedIn > 0
                         ? `Votes in on ${ruledSoFar + votedIn} of ${counting.length}${ruledSoFar ? ` (${ruledSoFar} ruled)` : ""} ${inAppeal ? " · appeal window open; the rate is final when Kleros executes the rulings." : " · appeal window closed; waiting for the rulings to be executed."}`
@@ -612,6 +621,13 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 No claim and not audited: {formatUsdc(state.revenue)} USDC goes to the seller once the holdback ends
                 {state.holdbackEnd ? ` (${fmtTime(state.holdbackEnd)})` : ""}.
               </p>
+            ) : phase === "empty" ? (
+              <p className="mt-2 text-sm">No sales, so nothing was held in the vault and nothing is refunded or paid out.</p>
+            ) : retired && (phase === "open" || phase === "holdback" || phase === "claims-closed") ? (
+              <p className="mt-2 text-sm text-muted">
+                Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. This vault is retired (see the note above), so no
+                court can rule on them: every buyer would be refunded in full, 7 days after the holdback ends.
+              </p>
             ) : phase === "open" ? (
               <p className="mt-2 text-sm text-muted">
                 Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. If {ff ? "the Claude juror (not Kleros)" : "a court"} later
@@ -707,7 +723,11 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
             not been sent to court, so it does not count toward the refund.
           </p>
         )}
-        {sample.length === 0 ? (
+        {sample.length === 0 && phase === "empty" ? (
+          <p className="mt-2 text-muted">No sample: the epoch closed with no sales, so there was nothing to draw.</p>
+        ) : sample.length === 0 && retired ? (
+          <p className="mt-2 text-muted">No sample drawn. This vault is retired (see the note above), so no sample can be drawn for this epoch.</p>
+        ) : sample.length === 0 ? (
           <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if{" "}
             {ff
               ? "the epoch is audited, which every fast-forward epoch is"

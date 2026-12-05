@@ -21,10 +21,12 @@ export function watchdogClaimNote(vault: string, epoch: number, claimant: string
 /** Our answer key checked by hand against the watchdog agent's own verdicts, for epochs whose claim it opened. From the
  *  seller's log (packages/seller/data/seller-arbitrumSepolia.jsonl, git-ignored, so not published; README class C): in
  *  vault A epoch 1 the 4 purchases it called unsupported (sales 61, 62, 63, 65) were exactly the 4 set to cheat, and the
- *  one it called supported (sale 64) was honest. Key `${vault lowercase}:${epoch}`. Add an epoch only after checking
+ *  one it called supported (sale 64) was honest; in vault A epoch 3 the 2 it called unsupported (sales 62, 64) were set to
+ *  cheat and the 3 it called supported (sales 61, 63, 65) were honest. Key `${vault lowercase}:${epoch}`. Add an epoch only after checking
  *  every verdict against the log, and only once it is ruled (the site shows labels only after rulings). */
 export const WATCHDOG_KEY_CHECK: Record<string, { purchases: number; flagged: number }> = {
   "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1": { purchases: 5, flagged: 4 },
+  "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:3": { purchases: 5, flagged: 2 },
 };
 
 /** True when our answer key agrees with every verdict in this note, and the note still has the counts we checked

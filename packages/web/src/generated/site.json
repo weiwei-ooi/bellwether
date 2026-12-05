@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T09:09:09.844Z",
+  "generatedAt": "2026-12-05T19:42:51.150Z",
   "chainId": 421614,
   "vaults": [
     {
@@ -30,7 +30,9 @@
       "epochs": [
         0,
         1,
-        2
+        2,
+        3,
+        4
       ]
     },
     {
@@ -60,7 +62,10 @@
       "address": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95"
     }
   ],
-  "featured": null,
+  "featured": {
+    "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+    "epoch": 1
+  },
   "uniswap": {
     "converter": "0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3",
     "converterTx": "0xccfbde0e0023d008f5cacf69edd80ad6dafe451e529b79f5c29ea0b1bbfa538c",

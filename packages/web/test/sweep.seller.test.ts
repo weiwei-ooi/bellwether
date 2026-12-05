@@ -39,4 +39,8 @@ describe("seller epoch rows (sweep #48)", () => {
   it("an unruled epoch shows its status", () => {
     expect(epochRowOutcome({ ...base, status: "InCourt", decided: 0, liable: 0 })).toBe("In court");
   });
+  it("an epoch closed with 0 sales reads Empty, like its epoch page badge, not Settled", () => {
+    expect(epochRowOutcome({ status: "Settled", decided: 0, liable: 0, claimant: null, sampledAt: 0, sales: 0 })).toBe("Empty");
+    expect(epochRowOutcome({ status: "Settled", decided: 0, liable: 0, claimant: null, sampledAt: 0, sales: 3 })).toBe("Settled");
+  });
 });

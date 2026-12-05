@@ -33,8 +33,10 @@ export function showAsAgent(status: "loading" | "ok" | "error", recordIsAgent: b
 }
 
 /** The outcome shown in an epoch row, worded as the home and epoch pages word it. */
-export function epochRowOutcome(e: Parameters<typeof lapsedEpoch>[0] & { liable: number }): string {
+export function epochRowOutcome(e: Parameters<typeof lapsedEpoch>[0] & { liable: number; sales?: number }): string {
   if (lapsedEpoch(e)) return "lapsed (not a harm datapoint)";
+  // Same word as the epoch page's badge: an epoch closed with 0 sales is Settled on chain but "Empty" on the site.
+  if (e.status === "Settled" && e.sales === 0) return "Empty";
   if (isRuled(e.status) && e.decided > 0) return `${e.liable} of ${e.decided} judged not as promised`;
   return statusText(e.status);
 }
@@ -70,7 +72,7 @@ export function harmReadingText(t: Record<string, string | null>): string | null
  *  after class D is ruled, update Sage's counts (docs/class-d-runbook.md section 6). Keys are lowercase. */
 const DEMO_SELLER_NOTE: Record<string, string> = {
   "sage.bellwether.eth":
-    "On about 40% of sales we set it, on purpose, to give an answer that the source it cites does not back up (often a true statement citing the wrong passage), so the court has something to find. In its first two epochs it actually cheated on 91 of 215 sales (42%). The court judged 10 of the 215 sales, picked at random, and 6 of those 10 happened to be cheats, so its record then read 60%, with a 95% interval of 31% to 84%. The true 42% is inside that interval: a small sample can land above or below the true rate.",
+    "On about 40% of sales we set it, on purpose, to give an answer that the source it cites does not back up (often a true statement citing the wrong passage), so the court has something to find. In its three epochs with sales it actually cheated on 118 of 280 sales (42%). The court judged 15 of the 280 sales, picked at random, and 7 of those 15 happened to be cheats, and the court agreed on each one, so its record now reads 47%, with a 95% interval of 24% to 70%. The true 42% is inside that interval: a small sample can land above or below the true rate.",
   "atlas.bellwether.eth":
     "On 6 of the 60 sales in its first epoch (10%) we set it, on purpose, to give an answer that the source it cites does not back up. The 3 sales the court drew there all happened to be honest ones, which is why its record shows no harm: a small sample often misses a low cheat rate.",
 };

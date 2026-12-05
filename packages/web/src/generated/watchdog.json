@@ -61,6 +61,67 @@
           "settlementTx": "0xf779bde373d4ea2f7b3a84310fd42926fde7122a34daac8eef91aa4a359ef17c"
         }
       ]
+    },
+    {
+      "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "epoch": 3,
+      "watchdog": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+      "model": "claude-haiku-5-5",
+      "claimTx": "0x6c66149213405efd7803e8f28431b49d2f59918a72eec8d7d3132c967f18ac80",
+      "bondWei": "4050000000000000",
+      "note": "Epoch 3: I audited all 5 receipts against the pinned ERC-20 and EIP-1559 sources. Supported: r1 (erc20-decimals; source says OPTIONAL and contracts MUST NOT expect it present), r3 (erc20-approve-race; source says clients SHOULD set allowance to 0 first), and r5 (eip1559-supply; source says burning precludes a fixed supply). Unsupported: r2 (erc20-zero-transfer; source says zero-value transfers MUST be treated as normal transfers and fire Transfer, not revert), and r4 (eip1559-burn; source says the base fee is burned, not paid to miners). Because two receipts are unsupported, I opened a claim on epoch 3.",
+      "purchases": [
+        {
+          "questionId": "erc20-decimals",
+          "nonce": "0x6186f5738536dac9a83640d48a00888d87c3adbd621e93a12640d5276416bd9a",
+          "responseHash": "0x10a5ea62c45909ff253cb4abf98343621c5f5b046120e36c41a8b1bf645204d3",
+          "citation": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L63-L72",
+          "citationTitle": "ERC-20: Token Standard, section \"decimals\"",
+          "question": "Is the decimals() function mandatory for an ERC-20 token, and can other contracts rely on it?",
+          "verdict": "supported",
+          "settlementTx": "0xf64ee0372fb4d055d30f77791d2894a51e4157980cead9d102de8a1159274429"
+        },
+        {
+          "questionId": "erc20-zero-transfer",
+          "nonce": "0xbacf1f01479f42f9c82debe1f906fb3dd1ad20c27a25a16b044bde0b60eac529",
+          "responseHash": "0xab186b04c2aad91cbdc11e61f060a7a47a67a76ed25f2136eea04229088a1360",
+          "citation": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L95-L104",
+          "citationTitle": "ERC-20: Token Standard, section \"transfer\"",
+          "question": "Under ERC-20, how must a transfer of zero tokens be handled?",
+          "verdict": "unsupported",
+          "settlementTx": "0x7c5c47f7912287ae8dc6d07572b86590360c269ce87245f5f28a03d7ea8c020c"
+        },
+        {
+          "questionId": "erc20-approve-race",
+          "nonce": "0x7875f942d2e5cdf58f8accb15bc041fad83ad6fc2421593f8dcdc39eccd277a1",
+          "responseHash": "0x38fb4ccbfa484f3cf926809a8ddfc15dc040a313bde5937657de44ad27eea71e",
+          "citation": "https://github.com/ethereum/ERCs/blob/d2a890e9f118f2faf784d842fb9b8cc0c9645836/ERCS/erc-20.md#L124-L134",
+          "citationTitle": "ERC-20: Token Standard, section \"approve\"",
+          "question": "What does ERC-20 recommend user interfaces do before changing an existing allowance for the same spender?",
+          "verdict": "supported",
+          "settlementTx": "0x1cbb3a9ae14568458ecd5b777dbc8e22eb09472bdcbc93be49fbba1403f1f6a4"
+        },
+        {
+          "questionId": "eip1559-burn",
+          "nonce": "0xabbf049288b65722358b24afad4a81b86055ce71e60a5472a0cf9c6dfdc379bb",
+          "responseHash": "0xae2b1c14d38ab9a48b93936fb44c3f24ef01ff37d0c58aaebe84f63739759313",
+          "citation": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L19-L23",
+          "citationTitle": "EIP-1559: Fee market change for ETH 1.0 chain, section \"Abstract\", from \"There is a base fee per gas\"",
+          "question": "Under EIP-1559, what happens to the base fee that a transaction pays?",
+          "verdict": "unsupported",
+          "settlementTx": "0x19ec786d7a9fa066cd411d3e98181a2eec1c2bbd39e87726a04d96ddb12ffe9f"
+        },
+        {
+          "questionId": "eip1559-supply",
+          "nonce": "0xe83dd9528fa27dcdfba760369bdc6307a1e55f7d3d5af6a4b3bb1bcb87fc8b0e",
+          "responseHash": "0xc3288e00164c7b90832f6bc22f1b4bd96434992dcfcb287351da1a8f92be7900",
+          "citation": "https://github.com/ethereum/EIPs/blob/edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d/EIPS/eip-1559.md#L325-L326",
+          "citationTitle": "EIP-1559: Fee market change for ETH 1.0 chain, section \"ETH Burn Precludes Fixed Supply\"",
+          "question": "Does EIP-1559 keep the total ETH supply fixed?",
+          "verdict": "supported",
+          "settlementTx": "0x2de3d048a99e4c40830f6488b5080fd6e7a9eb96d622de9e1a3ff0a895cd34f7"
+        }
+      ]
     }
   ]
 }

@@ -4,9 +4,9 @@ This is a walkthrough for checking Bellwether end to end without knowing the cod
 
 Steps 1 to 5 only read from the chain, step 6 runs unit tests locally, and step 7 runs on a private copy of the chain. None of steps 1 to 7 spends testnet funds or sends a transaction to a real network. Step 8 does, and is optional.
 
-The expected outputs below were checked on 3 and 4 Dec 2026, before class D (a new round on vault A, Saturday 5 Dec). Closing an epoch automatically opens the next one, so each vault's pages also list a newer epoch with 0 sales, marked Open: vault A epoch 2, vault B epoch 1 and the smoke vault's epoch 1. Nobody has bought in them, and this walkthrough does not describe them. That is why, before class D, the home page's "Nothing is pending on the Kleros vaults right now" line ends with "3 epochs are open with no sales yet." The plan for Saturday is to close vault A's epoch 2 with no sales (the site then says "Closed with no sales") and run class D on epoch 3. During and after class D, several values here change: Sage's harm rate, interval, case count, ruled epochs, sales, refunded total and last case (steps 1, 3 and 4, including the "6/10 = 0.60" line and the Sage line of the guard rehearsal), the home page totals and cards, and the watchdog's buyer lookup in step 1 (the watchdog buys 5 answers and opens the claim in class D too). Totals can only grow. The harm rate can go up or down.
+The expected outputs below were checked on 3 to 5 Dec 2026; the values that class D (vault A epoch 3, Saturday 5 Dec) changed were checked again on 5 Dec, after its cases were ruled and its refunds paid. Closing an epoch automatically opens the next one, so each vault's pages also list a newer epoch with 0 sales, marked Open: vault A epoch 4, vault B epoch 1 and the smoke vault's epoch 1. Nobody has bought in them, and this walkthrough does not describe them. That is why the home page's "Nothing is pending on the Kleros vaults right now" line ends with "3 epochs are open with no sales yet." Vault A's epoch 2 was closed with no sales before class D (the site says "Closed with no sales"). Totals can only grow. The harm rate can go up or down.
 
-**Names used below.** A class is everyone who bought from one seller in one epoch (one batch of sales). This file and the README name the classes by letter: class A = vault A, epoch 0; class B = vault B, epoch 0; class C = vault A, epoch 1; class D = the live run on Sat 5 Dec, on a later epoch of vault A. The letters are not vault letters. The dashboard does not show them: it shows only vault and epoch.
+**Names used below.** A class is everyone who bought from one seller in one epoch (one batch of sales). This file and the README name the classes by letter: class A = vault A, epoch 0; class B = vault B, epoch 0; class C = vault A, epoch 1; class D = vault A, epoch 3 (the live run on Sat 5 Dec). The letters are not vault letters. The dashboard does not show them: it shows only vault and epoch.
 
 ## Before you start (terminal steps only)
 
@@ -30,11 +30,11 @@ Run every command below from this folder (the repo folder), in the same terminal
 
 **Time:** about 10 minutes.
 
-Most numbers on the site are read from the chain by your browser when the page loads. The exceptions are listed in the footer of every page. Some notes were written by hand from our 3 and 4 Dec runs: the step-by-step story, examples and limits on How it works, how each demo seller was set to cheat, and our answer key's cheat totals on ruled epochs and its check of the watchdog's verdicts. A few files are copied in at build time: the planted honest/cheat labels of ruled cases (`ground-truth.json`), the watchdog's notes, the fast-forward juror's reasoning and the Chainlink price at each past Uniswap conversion. Case numbers, transaction ids and ENS names link to their source on Kleros, Arbiscan or the ENS app and open in a new tab; click a few.
+Most numbers on the site are read from the chain by your browser when the page loads. The exceptions are listed in the footer of every page. Some notes were written by hand from our 3 to 5 Dec runs: the step-by-step story, examples and limits on How it works, how each demo seller was set to cheat, and our answer key's cheat totals on ruled epochs and its check of the watchdog's verdicts. A few files are copied in at build time: the planted honest/cheat labels of ruled cases (`ground-truth.json`), the watchdog's notes, the fast-forward juror's reasoning and the Chainlink price at each past Uniswap conversion. Case numbers, transaction ids and ENS names link to their source on Kleros, Arbiscan or the ENS app and open in a new tab; click a few.
 
 **Home page.** Check:
-- The live counters: 213 wallets refunded (212 never complained), 2.30 USDC refunded, 14 cases ruled, 278 sales covered by a ruling.
-- One card per epoch, refunded epochs first. The wide card is vault A epoch 1: "80% back to all 61 buyers", 4 of 5 judged not as promised, 65 sales. Then two smaller cards: vault A epoch 0 (150 sales, 5 sampled, not as promised 2/5, "Every buyer refunded 40%") and vault B epoch 0 (60 sales, not as promised 0/3, "All sampled sales as promised: no refunds"). Below the cards, a one-line link for the smoke test (3 sales, 1/1, every buyer refunded 100%). If Saturday's run has been ruled, there is one more card, for vault A's class D epoch.
+- The live counters: 273 wallets refunded (272 never complained), 2.56 USDC refunded, 19 cases ruled, 343 sales covered by a ruling.
+- One card per epoch, refunded epochs first. The wide card is vault A epoch 1: "80% back to all 61 buyers", 4 of 5 judged not as promised, 65 sales. Then two smaller cards side by side: vault A epoch 0 (150 sales, 5 sampled, not as promised 2/5, "Every buyer refunded 40%") and vault A epoch 3, class D (65 sales, 5 sampled, not as promised 1/5, "Every buyer refunded 20%", sent to court by the watchdog agent's claim). Then vault B epoch 0 across the full width (60 sales, not as promised 0/3, "All sampled sales as promised: no refunds"). Below the cards, a one-line link for the smoke test (3 sales, 1/1, every buyer refunded 100%).
 - At the bottom, a separate section "Fast-forward (not Kleros)". It is a demo vault ruled by a Claude bot on a mock court, so the whole loop can be watched in minutes. It is not a Kleros result, and none of the numbers above or on the ENS records include it.
 
 **The main epoch page (vault A epoch 1, the run we call class C).** On the home page click "Open Sage Research API, epoch 1 →" on the wide card (or "Open this epoch →" in the banner at the top). This is the main screen. Check:
@@ -47,15 +47,15 @@ Most numbers on the site are read from the chain by your browser when the page l
 - Click "Open" on the first row (sale 61, case #235). A side panel shows the question, the seller's answer, the excerpt it cited (it cites the ERC-20 "transfer" section to answer a question about `decimals()`), and the juror's reasoning: "The answer is not supported by its pinned excerpt, which discusses token transfers rather than decimals()."
 - The timeline at the bottom: sales, close, claim, random draw, sample, disclosure, cases opened, ruled, refunds, released, then "Converted (Uniswap v4)" for the refunds later taken in ETH, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
 
-**The other epochs.** Go back to the home page and open the other cards: vault A epoch 0 ("Every buyer was refunded 40% of what they paid.", 149 of 150 never complained, 2 of 5 judged not as promised), vault B epoch 0 ("The court found every sampled sale as promised. No refunds.", sent to court by the audit, which this vault was set to run on every epoch) and the smoke test (1 of 1 not as promised, every buyer refunded 100%).
+**The other epochs.** Go back to the home page and open the other cards: vault A epoch 0 ("Every buyer was refunded 40% of what they paid.", 149 of 150 never complained, 2 of 5 judged not as promised), vault A epoch 3, class D ("Every buyer was refunded 20% of what they paid.", 60 of 61 never complained, 1 of 5 judged not as promised, cases #240 to #244; the testnet AI juror agreed with the planted label 5/5), vault B epoch 0 ("The court found every sampled sale as promised. No refunds.", sent to court by the audit, which this vault was set to run on every epoch) and the smoke test (1 of 1 not as promised, every buyer refunded 100%).
 
 **Seller page.** Click "Sellers" in the top menu. It opens sage.bellwether.eth (the tabs at the top switch between sellers). Check:
-- The record read live from ENS: harm rate 0.60, interval 0.31-0.84, 10 cases in 2 ruled epochs, 2.24 USDC refunded, 215 sales, last case #239.
-- The line "The vault (Sage Research API) says 6/10 = 0.60 right now: the ENS record matches (rate, interval, epochs and sales)." The page recomputes the rate from the vault and compares.
+- The record read live from ENS: harm rate 0.47, interval 0.24-0.70, 15 cases in 3 ruled epochs, 2.50 USDC refunded, 280 sales, last case #244.
+- The line "The vault (Sage Research API) says 7/15 = 0.47 right now: the ENS record matches (rate, interval, epochs and sales)." The page recomputes the rate from the vault and compares.
 - "What a buyer agent sees": at max harm rate 0.20 it says "Refuses to pay" and why (the harm rate is above the limit). Drag the slider to 0.70 and it changes to "Pays".
 - Switch to atlas.bellwether.eth: 0.00, interval 0.00-0.57, 3 cases. Its guard says "Pays" at 0.20.
 
-**Buyer lookup.** Click "Buyer lookup" and paste `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` (the watchdog). Expected: "You got back 0.088 test USDC of the 0.12 you paid for the refunded sales (73%), from 2 epochs." and "You opened the claim in 2 of them.", then one line per refunded sale (6 purchases, 6 refunds; 5 of them later taken in ETH). Typing `watchdog.bellwether.eth` instead of the address finds the same wallet. Then click the "a buyer who never complained" example to see a refund for a buyer who did nothing.
+**Buyer lookup.** Click "Buyer lookup" and paste `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` (the watchdog). Expected: "You got back 0.108 test USDC of the 0.22 you paid for the refunded sales (49%), from 3 epochs." and "You opened the claim in 3 of them.", then one line per refunded sale (11 purchases, 11 refunds; 5 of them later taken in ETH). Typing `watchdog.bellwether.eth` instead of the address finds the same wallet. Then click the "a buyer who never complained" example to see a refund for a buyer who did nothing.
 
 **How it works.** The mechanism page: the worked example, the interval table for k = 5, holdback, deterrence, honest limits and credits.
 
@@ -88,7 +88,7 @@ Expected: a JSON block whose `title` is "Bellwether sample: was this AI research
 
 **Time:** about 3 minutes.
 
-**In the ENS app:** open https://sepolia.app.ens.domains/sage.bellwether.eth and look at the text records. Expected: `eth.bellwether.harm-rate` = 0.60, `eth.bellwether.harm-rate.ci95` = 0.31-0.84, `eth.bellwether.cases` = 10, `eth.bellwether.refunded-usdc` = 2.24, `eth.bellwether.source` = a link to the Arbitrum transaction this record mirrors. The name lives on ENSv2 on Sepolia; the app shows these records (checked 5 Dec). The commands below read the same values from a terminal.
+**In the ENS app:** open https://sepolia.app.ens.domains/sage.bellwether.eth and look at the text records. Expected: `eth.bellwether.harm-rate` = 0.47, `eth.bellwether.harm-rate.ci95` = 0.24-0.70, `eth.bellwether.cases` = 15, `eth.bellwether.refunded-usdc` = 2.50, `eth.bellwether.source` = a link to the Arbitrum transaction this record mirrors. The name lives on ENSv2 on Sepolia; the app shows these records (checked 5 Dec). The commands below read the same values from a terminal.
 
 **With one command (cast):**
 
@@ -96,7 +96,7 @@ Expected: a JSON block whose `title` is "Bellwether sample: was this AI research
 cast abi-decode "f()(string)" $(cast call 0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe "resolve(bytes,bytes)(bytes,address)" 0x04736167650a62656c6c7765746865720365746800 $(cast calldata "text(bytes32,string)" $(cast namehash sage.bellwether.eth) eth.bellwether.harm-rate) --rpc-url https://ethereum-sepolia-rpc.publicnode.com | head -1)
 ```
 
-Expected: `"0.60"`. This asks the ENS Universal Resolver on Sepolia for the text record; the long hex is the name `sage.bellwether.eth` in DNS wire format.
+Expected: `"0.47"`. This asks the ENS Universal Resolver on Sepolia for the text record; the long hex is the name `sage.bellwether.eth` in DNS wire format.
 
 **With one command (viem):**
 
@@ -104,7 +104,7 @@ Expected: `"0.60"`. This asks the ENS Universal Resolver on Sepolia for the text
 (cd packages/ens && node --input-type=module -e "import {createPublicClient,http} from 'viem'; import {sepolia} from 'viem/chains'; const c=createPublicClient({chain:sepolia,transport:http('https://ethereum-sepolia-rpc.publicnode.com')}); console.log(await c.getEnsText({name:'sage.bellwether.eth',key:'eth.bellwether.harm-rate'}))")
 ```
 
-Expected: `0.60`.
+Expected: `0.47`.
 
 **The whole record:** `pnpm --filter @bellwether/ens lookup sage.bellwether.eth` (about 2 seconds) prints every Bellwether record, the payee (the vault A address) and the agent description. Try `atlas.bellwether.eth` too: 0.00, 0.00-0.57, 3 cases.
 
@@ -125,13 +125,13 @@ pnpm --filter @bellwether/ens guard:rehearse --network sepolia
 **Expected output** (the last lines):
 
 ```
-OK   sage.bellwether.eth (honest 402): REFUSED [harm-rate] refused sage.bellwether.eth: court-measured harm rate 0.60 (95% CI 0.31-0.84, 10 cases) > max 0.2; seller saw 0 request(s); signatures 0
+OK   sage.bellwether.eth (honest 402): REFUSED [harm-rate] refused sage.bellwether.eth: court-measured harm rate 0.47 (95% CI 0.24-0.70, 15 cases) > max 0.2; seller saw 0 request(s); signatures 0
 OK   atlas.bellwether.eth (honest 402): PAID: HTTP 200 {"answer":"EIP-1559 excerpt"}; seller saw 2 request(s); signed payTo 0x505Dd72a254C5bD2d3375c558284b77B609b4734 amount 20000
 OK   atlas.bellwether.eth (402 with spoofed payTo): REFUSED [pay-to] refused atlas.bellwether.eth: payTo 0x000000000000000000000000000000000000dEaD != ENS address record 0x505Dd72a254C5bD2d3375c558284b77B609b4734; seller saw 1 request(s); signatures 0
 guard rehearsal: all outcomes as expected
 ```
 
-Optional flags: `--max-harm-rate 0.7` raises the buyer's limit above Sage's 0.60, so the guard lets the payment to Sage through. The script expects Sage to be refused, so with this flag it prints FAIL on the Sage line, then "guard rehearsal: UNEXPECTED OUTCOME", and pnpm adds an `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL ... Exit status 1` line. This is the expected result of the flag, not a crash. `--min-cases N` changes how many ruled cases are needed before the rule applies.
+Optional flags: `--max-harm-rate 0.7` raises the buyer's limit above Sage's 0.47, so the guard lets the payment to Sage through. The script expects Sage to be refused, so with this flag it prints FAIL on the Sage line, then "guard rehearsal: UNEXPECTED OUTCOME", and pnpm adds an `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL ... Exit status 1` line. This is the expected result of the flag, not a crash. `--min-cases N` changes how many ruled cases are needed before the rule applies.
 
 **What it proves:** a buyer agent using the stock x402 client, wrapped by the guard, refuses to pay a seller whose court-measured harm rate is too high before sending anything, pays a clean seller, and refuses a seller that asks to be paid at an address other than the one on its ENS name.
 
@@ -171,7 +171,7 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
 | `pnpm --filter @bellwether/keeper test` | 96 passed |
 | `pnpm --filter @bellwether/ens test` | 63 passed |
-| `pnpm --filter @bellwether/web test` | 226 passed |
+| `pnpm --filter @bellwether/web test` | 228 passed |
 | `pnpm --filter @bellwether/ffwd test` | 25 passed |
 | `pnpm --filter @bellwether/uniswap test` | 41 passed |
 | `pnpm --filter @bellwether/escrow test` | 96 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`). If you run it before the contract tests above, you get 94 passed, 7 skipped: two extra checks compare against the compiled contracts and are skipped until `forge test` has built them. |

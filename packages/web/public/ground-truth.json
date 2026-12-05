@@ -1,8 +1,8 @@
 {
   "schema": "bellwether.ground-truth.v1",
   "note": "Planted honest/cheat labels of sampled sales (and, for class D cheats, the kind: misattribution = true claim citing the wrong section, falseClaim = right section cited for a claim it contradicts), published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
-  "generatedAt": "2026-12-05T09:09:11.686Z",
-  "checkedAtBlock": "335180220",
+  "generatedAt": "2026-12-05T19:42:53.859Z",
+  "checkedAtBlock": "335293969",
   "epochs": [
     {
       "cls": "A",
@@ -92,30 +92,73 @@
           "disputeId": "235",
           "slot": 0,
           "saleIndex": 60,
-          "label": "cheat"
+          "label": "cheat",
+          "kind": "misattribution"
         },
         {
           "disputeId": "236",
           "slot": 1,
           "saleIndex": 20,
-          "label": "cheat"
+          "label": "cheat",
+          "kind": "misattribution"
         },
         {
           "disputeId": "237",
           "slot": 2,
           "saleIndex": 58,
-          "label": "cheat"
+          "label": "cheat",
+          "kind": "misattribution"
         },
         {
           "disputeId": "238",
           "slot": 3,
           "saleIndex": 50,
-          "label": "cheat"
+          "label": "cheat",
+          "kind": "misattribution"
         },
         {
           "disputeId": "239",
           "slot": 4,
           "saleIndex": 43,
+          "label": "honest"
+        }
+      ]
+    },
+    {
+      "cls": "A",
+      "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
+      "epoch": 3,
+      "statusAtBuild": "Settled",
+      "cases": [
+        {
+          "disputeId": "240",
+          "slot": 0,
+          "saleIndex": 42,
+          "label": "honest"
+        },
+        {
+          "disputeId": "241",
+          "slot": 1,
+          "saleIndex": 0,
+          "label": "honest"
+        },
+        {
+          "disputeId": "242",
+          "slot": 2,
+          "saleIndex": 7,
+          "label": "honest"
+        },
+        {
+          "disputeId": "243",
+          "slot": 3,
+          "saleIndex": 25,
+          "label": "cheat",
+          "kind": "misattribution"
+        },
+        {
+          "disputeId": "244",
+          "slot": 4,
+          "saleIndex": 9,
           "label": "honest"
         }
       ]

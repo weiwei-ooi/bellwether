@@ -337,7 +337,7 @@ export default function Page() {
           an epoch early) need the seller&rsquo;s key, and in this demo the operator&rsquo;s keeper (the program that runs each step automatically) holds that key.
         </li>
         <li id="one-juror" className="scroll-mt-4">
-          <strong>One testnet juror.</strong> Every vote in cases 226 to 239 (our runs on 3 Dec, UTC) was cast by a single AI juror account on the Kleros v2 testnet (
+          <strong>One testnet juror.</strong> Every vote in cases 226 to 244 (our runs on 3 and 5 Dec, UTC) was cast by a single AI juror account on the Kleros v2 testnet (
           <a className="link font-mono" href="https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6" target="_blank" rel="noopener noreferrer">
             0x2453…d8C6<span className="sr-only"> (opens in a new tab)</span>
           </a>
