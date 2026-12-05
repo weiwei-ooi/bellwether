@@ -58,6 +58,26 @@ export function indexEpoch(records: StoreRecord[], vault: Address, epoch: bigint
   return { bySale, missing, orphans, tree, root: tree ? (tree.root as Hex) : null };
 }
 
+/** verify-epoch's receipt check. A sale counts when a buyer-held receipt (same buyer and nonce) carries the matched store
+ *  record's responseHash. A sale charged but not served (class D runbook section 4, "If the sales stop short": the settle
+ *  landed but the buyer got an error) has no receipt and only the seller's unserved record; it is listed apart instead
+ *  of failing. A served record with no receipt, or a receipt with another hash, is neither, so the check still fails. */
+export function receiptCoverage(
+  sales: readonly Pick<SaleView, "buyer" | "nonce">[],
+  bySale: Map<number, StoreRecord>,
+  receipts: readonly { buyer: string; nonce: string; responseHash: string }[],
+): { withReceipt: number; unservedNoReceipt: number[] } {
+  let withReceipt = 0;
+  const unservedNoReceipt: number[] = [];
+  sales.forEach((s, i) => {
+    const rec = bySale.get(i);
+    const rc = receipts.find((r) => r.buyer.toLowerCase() === s.buyer.toLowerCase() && r.nonce.toLowerCase() === s.nonce.toLowerCase());
+    if (rc && rec && rc.responseHash.toLowerCase() === rec.responseHash.toLowerCase()) withReceipt++;
+    else if (!rc && rec?.served === false) unservedNoReceipt.push(i);
+  });
+  return { withReceipt, unservedNoReceipt };
+}
+
 /** Planted-mode counts of a set of store records ("honest", "cheat/misattribution", "cheat/falseClaim"); records written
  *  before class D have no cheatKind and count as misattributions. verify-epoch prints it for an epoch's matched sales. */
 export function storeModes(records: Iterable<StoreRecord>): Record<string, number> {

@@ -18,6 +18,23 @@ export function watchdogClaimNote(vault: string, epoch: number, claimant: string
   return data.notes.find((n) => n.vault.toLowerCase() === v && n.epoch === epoch && n.watchdog.toLowerCase() === c) ?? null;
 }
 
+/** Our answer key checked by hand against the watchdog agent's own verdicts, for epochs whose claim it opened. From the
+ *  seller's log (packages/seller/data/seller-arbitrumSepolia.jsonl, git-ignored, so not published; README class C): in
+ *  vault A epoch 1 the 4 purchases it called unsupported (sales 61, 62, 63, 65) were exactly the 4 set to cheat, and the
+ *  one it called supported (sale 64) was honest. Key `${vault lowercase}:${epoch}`. Add an epoch only after checking
+ *  every verdict against the log, and only once it is ruled (the site shows labels only after rulings). */
+export const WATCHDOG_KEY_CHECK: Record<string, { purchases: number; flagged: number }> = {
+  "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1": { purchases: 5, flagged: 4 },
+};
+
+/** True when our answer key agrees with every verdict in this note, and the note still has the counts we checked
+ *  (a changed note never inherits the check). */
+export function watchdogKeyAgrees(note: Pick<WatchdogNote, "vault" | "epoch" | "purchases"> | null | undefined): boolean {
+  if (!note) return false;
+  const k = WATCHDOG_KEY_CHECK[`${note.vault.toLowerCase()}:${note.epoch}`];
+  return !!k && k.purchases === note.purchases.length && k.flagged === note.purchases.filter((p) => p.verdict === "unsupported").length;
+}
+
 /** The epoch the home hero shows.
  *  1. A pinned epoch (FEATURED_EPOCH at build time), if it is among the candidates.
  *  2. Else the latest refunded epoch whose claim the watchdog agent opened: one with a published watchdog note whose

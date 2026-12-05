@@ -128,3 +128,42 @@ describe("theme toggle keeps the phone toolbar colour in step (issue 53)", () =>
     expect(themeColorFor("system", null)).toBe("#f7f6f2");
   });
 });
+
+// Round 5: the home hero shows the answer key next to its refund share (r2 #90 on the home page), and the watchdog's
+// verdicts are checked against the answer key on the site, not only in the README.
+import { answerKeyLine } from "../src/components/EpochView";
+import { WATCHDOG_KEY_CHECK, watchdogKeyAgrees } from "../src/lib/watchdog";
+
+describe("r5: home hero answer key line", () => {
+  it("states the epoch's true cheat share next to the refund and why they differ", () => {
+    const s = answerKeyLine(PLANTED_TOTALS["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1"], 4, 5, 65)!;
+    expect(s).toContain("31 of these 65 sales (48%) were set to cheat.");
+    expect(s).toContain("The 80% refund follows what the court found in its 5 cases, not our answer key");
+    expect(s).toContain("above or below the true share");
+  });
+  it("shows nothing for an unknown epoch, a sale-count mismatch or nothing decided", () => {
+    expect(answerKeyLine(undefined, 4, 5, 65)).toBeNull();
+    expect(answerKeyLine({ cheats: 31, sales: 65 }, 4, 5, 66)).toBeNull();
+    expect(answerKeyLine({ cheats: 31, sales: 65 }, 0, 0, 65)).toBeNull();
+    expect(answerKeyLine({ cheats: 0, sales: 0 }, 1, 1, 0)).toBeNull();
+  });
+  it("uses the singular for one case", () => {
+    expect(answerKeyLine({ cheats: 1, sales: 3 }, 1, 1, 3)).toContain("in its 1 case,");
+  });
+});
+
+describe("r5: watchdog verdicts checked against the answer key", () => {
+  const A1 = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179";
+  const v = (s: string) => ({ verdict: s }) as never;
+  const note = (vault: string, epoch: number, verdicts: string[]) => ({ vault, epoch, purchases: verdicts.map(v) });
+  it("agrees for vault A epoch 1 (4 flagged of 5, any address case)", () => {
+    expect(WATCHDOG_KEY_CHECK["0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:1"]).toEqual({ purchases: 5, flagged: 4 });
+    expect(watchdogKeyAgrees(note(A1, 1, ["unsupported", "unsupported", "unsupported", "supported", "unsupported"]))).toBe(true);
+  });
+  it("never claims agreement for another epoch, a changed note or no note", () => {
+    expect(watchdogKeyAgrees(note(A1, 2, ["unsupported", "unsupported", "unsupported", "supported", "unsupported"]))).toBe(false);
+    expect(watchdogKeyAgrees(note(A1, 1, ["unsupported", "supported", "unsupported", "supported", "unsupported"]))).toBe(false);
+    expect(watchdogKeyAgrees(note(A1, 1, ["unsupported", "unsupported", "unsupported", "unsupported"]))).toBe(false);
+    expect(watchdogKeyAgrees(null)).toBe(false);
+  });
+});

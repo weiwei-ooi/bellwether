@@ -16,10 +16,11 @@ Keys are loaded only by `packages/ops/lib/keys.ts` from `/mnt/project-files/hack
 ## 1. Rehearse on a fork (one command, about 1-2 minutes, sends nothing to a real network)
 
 ```
-bash packages/keeper/scripts/e2e-agents-fork.sh          # E2E_PORT=8560, E2E_BUYERS=12, E2E_REFUSE=<disputeId> optional
+E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
+  bash packages/keeper/scripts/e2e-agents-fork.sh        # E2E_PORT=8560, E2E_BUYERS=12, E2E_REFUSE=<disputeId> optional
 ```
 
-The script starts a fresh anvil fork of Arbitrum Sepolia and runs against the **live** deployments: the real KlerosCore, template registry, EvidenceModule, USDC, VRF coordinator, and vault A's open epoch. It runs fund-fees, then buyer funding, then the facilitator and seller. Twelve stock-client buyers pay. The watchdog buys five answers and judges them. The keeper commits and closes, and the watchdog then claims. The script warps 10 minutes. The keeper then runs VRF (it plays the coordinator), drawSample, 7 discloses, fileDisputes on KlerosCore with one Case file each, and simulated rulings (it impersonates KlerosCore; `E2E_REFUSE` makes the court refuse one dispute first, which exercises `replaceRefused`). Finalize, distribute and release follow. Then comes the `verify-epoch.ts` audit, then the ffwd loop on the same fork. All state goes to `E2E_DIR`, which defaults to a temp dir. The script never writes the real stores or the ops state.
+The script starts a fresh anvil fork of Arbitrum Sepolia and runs against the **live** deployments: the real KlerosCore, template registry, EvidenceModule, USDC, VRF coordinator, and vault A's open epoch. It runs fund-fees, then buyer funding, then the facilitator and seller. Twelve stock-client buyers pay. The watchdog buys five answers and judges them. The keeper commits and closes, and the watchdog then claims. The script warps 10 minutes. The keeper then runs VRF (it plays the coordinator), drawSample, 7 discloses, fileDisputes on KlerosCore with one Case file each, and simulated rulings (it impersonates KlerosCore; `E2E_REFUSE` makes the court refuse one dispute first, which exercises `replaceRefused`). Finalize, distribute and release follow. Then comes the `verify-epoch.ts` audit, then the ffwd loop on the same fork. All state goes to `E2E_DIR`, which defaults to a temp dir. The script never writes the real stores or the ops state. The two settings in front of the command (one buyer at a time, anvil retries) avoid the RPC stalls seen with the defaults on 4 Dec; see docs/class-d-runbook.md 3a.
 
 Runs on 3 Dec on anvil port 8560, each forked at the live block:
 - **20:42 UTC, `E2E_REFUSE=236`:**

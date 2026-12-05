@@ -44,7 +44,8 @@ FORK_RPC_URL=http://127.0.0.1:8552 tsx src/main.ts --network fork --deployments 
 FORK_RPC_URL=http://127.0.0.1:8552 tsx scripts/fake-store.ts --network fork --deployments arbitrumSepolia --class A --count 10
 FORK_RPC_URL=http://127.0.0.1:8552 tsx scripts/fork-e2e.ts --fresh     # full state machine, asserts, ~4 min
 pnpm test                                                               # planner + store/Case-file unit tests
-bash scripts/e2e-agents-fork.sh     # ALL agents on one fresh fork (facilitator, seller, buyers, watchdog, keeper, ffwd)
+E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
+  bash scripts/e2e-agents-fork.sh   # ALL agents on one fresh fork (facilitator, seller, buyers, watchdog, keeper, ffwd); the settings avoid RPC stalls
 tsx scripts/verify-epoch.ts --network X [--deployments arbitrumSepolia] --class A --epoch 1 \
   [--store-dir DIR] [--receipts-dir D1,D2] [--from-block N]          # read-only audit: sales/store/receipts, Case files, refunds
 ```

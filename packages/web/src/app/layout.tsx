@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto max-w-page px-4 py-6 text-xs text-muted">
             Read-only. The vault, court, price and ENS figures in the cards and tables are read live from Arbitrum Sepolia and Sepolia ENS each time a page
             loads. Written by hand from our 3 and 4 Dec runs: How it works, the notes on how each demo seller was set to cheat, and our answer key&rsquo;s
-            totals. Copied from the repo when the site was built: planted labels (our answer key), the fast-forward juror&rsquo;s reasoning, the
+            totals and its check of the watchdog&rsquo;s verdicts. Copied from the repo when the site was built: planted labels (our answer key), the fast-forward juror&rsquo;s reasoning, the
             watchdog&rsquo;s notes and past Chainlink prices. The buyers are our test wallets and the USDC is test money. Built for ETHGlobal Agentic Markets.
             Code, README and security reviews:{" "}
             <a className="link whitespace-nowrap" href="https://github.com/weiwei-ooi/bellwether" target="_blank" rel="noopener noreferrer">

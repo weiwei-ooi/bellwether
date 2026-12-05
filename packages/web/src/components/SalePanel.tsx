@@ -16,7 +16,7 @@ import { FFWD_RULINGS_URL, ffwdNoReasoningText } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { ipfsGatewayUrl, safeCitationUrl } from "@/lib/safe";
 import { formatUsdc } from "@/lib/stats";
-import { AddrLink, Badge, CaseLink, Skeleton, SourceLink, TxLink } from "./ui";
+import { AddrLink, Badge, CaseLink, Skeleton, SourceLink, TxLink, parkFocus } from "./ui";
 import { RulingBadge } from "./RulingBadge";
 import { ConversionLine } from "./Uniswap";
 
@@ -276,7 +276,11 @@ export function SalePanel(p: Props) {
             ) : p.votes.status === "error" ? (
               <p className="mt-1">
                 Could not read the votes.{" "}
-                <button type="button" className="link underline" onClick={p.onRetry}>
+                <button type="button" className="link underline" onClick={(e) => {
+                  // The votes block turns back into a skeleton and this button unmounts: keep focus in this section of the dialog (parkFocus in ui.tsx).
+                  parkFocus(e.currentTarget);
+                  p.onRetry();
+                }}>
                   Retry
                 </button>
               </p>

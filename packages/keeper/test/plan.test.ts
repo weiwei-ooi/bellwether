@@ -124,7 +124,9 @@ describe("after filing", () => {
     expect(what(facts({ ep: { status: 3, sampledAt: 7000n, wordSet: true } }))).toBe("court");
     expect(what(facts({ ep: { status: 4, liable: 2, decided: 5 } }))).toBe("distribute");
     expect(what(facts({ ep: { status: 5, paidOut: 80_000n } }))).toBe("release");
-    expect(what(facts({ ep: { status: 5, paidOut: 200_000n } }))).toMatch(/^done/); // fully refunded: nothing to release
+    expect(what(facts({ ep: { status: 5, paidOut: 200_000n } }))).toBe("release"); // fully refunded: release(0) marks it released
+    expect(what(facts({ ep: { status: 5, revenue: 0n, paidOut: 0n } }))).toMatch(/^done/); // closed with no sales: nothing to do
+    expect(what(facts({ ep: { status: 5, paidOut: 200_000n, released: true } }))).toMatch(/^done/);
     expect(what(facts({ ep: { status: 5, paidOut: 80_000n, released: true } }))).toMatch(/^done/);
   });
   it("expires after COURT_TIMEOUT or VRF_TIMEOUT", () => {

@@ -150,6 +150,18 @@ export function plantedNote(
   );
 }
 
+/** The same answer-key fact for the home hero card, next to its refund share: the true planted share of this epoch,
+ *  and why a refund from a handful of cases can land above or below it (r2 #90). Null when the epoch has no entry,
+ *  its sale count does not match, or nothing was decided. Pure (tested in test/r2-fixes.test.ts). */
+export function answerKeyLine(planted: { cheats: number; sales: number } | undefined, liable: number, decided: number, sales: number): string | null {
+  if (!planted || planted.sales === 0 || planted.sales !== sales || decided <= 0) return null;
+  return (
+    `Our answer key: ${planted.cheats} of these ${planted.sales} sales (${Math.round((100 * planted.cheats) / planted.sales)}%) were set to cheat. ` +
+    `The ${percentText(liable, decided)} refund follows what the court found in its ${decided} case${decided === 1 ? "" : "s"}, not our answer key; ` +
+    `a sample that small can land above or below the true share.`
+  );
+}
+
 function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensName: string | null; onRefresh: () => void; refreshing: boolean }) {
   const { state, info, sample } = d;
   const vault = info.address;

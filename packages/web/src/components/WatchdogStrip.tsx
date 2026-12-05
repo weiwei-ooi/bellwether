@@ -7,7 +7,7 @@ import type { KlerosStatus, SaleRow } from "@/lib/chain";
 import type { SampledSale } from "@/lib/sample";
 import { WATCHDOG_NOTES_URL, sellerHref, type WatchdogNote } from "@/lib/config";
 import { formatEth } from "@/lib/uniswap";
-import { shortCitation, unusedSpareRows, watchdogStrip } from "@/lib/watchdog";
+import { shortCitation, unusedSpareRows, watchdogKeyAgrees, watchdogStrip } from "@/lib/watchdog";
 import { RulingBadge } from "./RulingBadge";
 import { Badge, CaseLink, TxLink } from "./ui";
 
@@ -34,6 +34,10 @@ export function WatchdogStrip({
   const sampled = st.rows.filter((r) => r.slot);
   // Purchases the sample drew only as a backup (spare) that was not sent to court: say so, not "not in the sample".
   const spares = unusedSpareRows(st.rows, sample);
+  // Our answer key checked against its verdicts (src/lib/watchdog.ts WATCHDOG_KEY_CHECK), shown only once the epoch is ruled.
+  const keyAgrees = ruled && watchdogKeyAgrees(note);
+  const passed = st.rows.filter((r) => r.purchase.verdict !== "unsupported");
+  const passedSales = passed.filter((r) => r.saleIndex !== null).map((r) => r.saleIndex! + 1);
   return (
     <section aria-labelledby="wd-h" className="mt-10">
       <h2 id="wd-h" className="font-serif text-2xl">
@@ -60,7 +64,7 @@ export function WatchdogStrip({
       </p>
       {sampled.length > 0 && (
         <p className="tnum mt-1 max-w-3xl text-sm">
-          The random sample drew {sampled.length === 1 ? "one of its purchases" : `${sampled.length} of its purchases`}:{" "}
+          {sampled.length === 1 ? "One of its purchases was" : `${sampled.length} of its purchases were`} picked for a court case:{" "}
           {sampled.map((r, i) => (
             <span key={r.purchase.nonce}>
               {i > 0 && "; "}
@@ -73,6 +77,19 @@ export function WatchdogStrip({
             ? ` ${spares.length === 1 ? "Sale" : "Sales"} ${spares.map((r) => r.saleIndex! + 1).join(", ")} ${spares.length === 1 ? "was" : "were"} also drawn, as a backup (spare) that was not used.`
             : ""}{" "}
           The other sampled sales were bought by other buyers.
+        </p>
+      )}
+      {keyAgrees && (
+        <p className="tnum mt-1 max-w-3xl text-sm">
+          Were its verdicts right? Our answer key agrees with all {n}: the {st.flagged} answers it flagged are exactly the {st.flagged} we had set to cheat among
+          its purchases
+          {passed.length > 0
+            ? `, and the ${passed.length === 1 ? "one" : passed.length} it called supported${passedSales.length ? ` (sale ${passedSales.join(", ")})` : ""} ${passed.length === 1 ? "was" : "were"} honest`
+            : ""}
+          . The answer key comes from our seller&rsquo;s own log, which is not published. A planted label is shown only for sales that went to court, so
+          {sampled.length > 0
+            ? ` only ${sampled.length === 1 ? `sale ${sampled[0].saleIndex! + 1}'s label appears` : `the labels of sales ${sampled.map((r) => r.saleIndex! + 1).join(", ")} appear`} on this page, in the sample table further down.`
+            : " none of these labels appears on this page."}
         </p>
       )}
 

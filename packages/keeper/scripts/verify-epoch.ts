@@ -13,7 +13,7 @@ import { account } from "../../ops/lib/keys.js";
 import { caseFileOk } from "../../ops/lib/lookalike.js";
 import { STATUS, type SaleView } from "../../ops/lib/lifecycle.js";
 import { SellerStore } from "../../seller/src/store.js";
-import { indexEpoch, storeModes } from "../src/store.js";
+import { indexEpoch, receiptCoverage, storeModes } from "../src/store.js";
 
 const net = networkFromArgs();
 const dnet = NETWORKS[(arg("deployments") ?? net.name) as NetworkName];
@@ -47,16 +47,18 @@ const store = new SellerStore(net.name, arg("store-dir"));
 const idx = indexEpoch(store.records(), vault, epoch, sales);
 const dirs = (arg("receipts-dir") ?? DEFAULT_RECEIPTS_DIR).split(",");
 const receipts = dirs.flatMap((d) => allReceipts(d)).filter((r) => getAddress(r.vault) === vault);
-let matched = 0;
-let withReceipt = 0;
-for (const [i, s] of sales.entries()) {
-  const rec = idx.bySale.get(i);
-  if (rec) matched++;
-  const rc = receipts.find((r) => getAddress(r.buyer) === getAddress(s.buyer) && r.nonce.toLowerCase() === s.nonce.toLowerCase());
-  if (rc && rec && rc.responseHash === rec.responseHash) withReceipt++;
-}
+const matched = idx.bySale.size;
+// Charged but not served (class D runbook section 4, "If the sales stop short"): the buyer holds no receipt and the
+// seller kept only its unserved record. It is listed on the receipt line instead of failing it (receiptCoverage).
+const { withReceipt, unservedNoReceipt } = receiptCoverage(sales, idx.bySale, receipts);
 check(matched === sales.length, `every on-chain sale is in the seller store (${matched}/${sales.length})`);
-check(withReceipt === sales.length, `every sale has a buyer-held verified receipt with the store's responseHash (${withReceipt}/${sales.length})`);
+check(
+  withReceipt + unservedNoReceipt.length === sales.length,
+  `every sale has a buyer-held verified receipt with the store's responseHash (${withReceipt}/${sales.length})` +
+    (unservedNoReceipt.length
+      ? `; the other ${unservedNoReceipt.length} ${unservedNoReceipt.length === 1 ? "was" : "were"} charged but not served (the buyer got an error; seller's unserved record only): sale index ${unservedNoReceipt.join(", ")}`
+      : ""),
+);
 // Counted over exactly the epoch's on-chain sales that the store matched (the counts add up to the matched sales).
 console.log(`      store modes: ${JSON.stringify(storeModes([...idx.bySale.values()]))} (over ${idx.bySale.size} matched sales)`);
 check(ep.claimant === account("WATCHDOG_PK").address, `claimant is the watchdog (${ep.claimant})`);

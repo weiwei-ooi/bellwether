@@ -133,7 +133,10 @@ function rawNextStep(f: Facts): Step {
     case 4:
       return { do: "distribute", why: `liable ${ep.liable}/${ep.decided}` };
     case 5:
-      if (!ep.released && ep.revenue > ep.paidOut) return { do: "release", why: "seller remainder after refunds" };
+      // A fully refunded epoch is released too (amount 0: release() then only marks it released and emits Released(0)),
+      // so verify-epoch, the runbooks' "released" gates and the dashboard's Released step all hold. Empty epochs stay done.
+      if (!ep.released && ep.revenue > 0n)
+        return { do: "release", why: ep.revenue > ep.paidOut ? "seller remainder after refunds" : "mark released: every sale was refunded in full, nothing left for the seller" };
       return { done: `${st}${ep.released ? ", released" : ""}` };
     default:
       return { wait: `unknown status ${ep.status}` };

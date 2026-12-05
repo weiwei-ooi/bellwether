@@ -3,11 +3,12 @@ import Link from "next/link";
 import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, displaySellerName, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
-import { pickFeatured, watchdogClaimNote, watchdogStrip } from "@/lib/watchdog";
+import { pickFeatured, watchdogClaimNote, watchdogKeyAgrees, watchdogStrip } from "@/lib/watchdog";
 import { conversionTotals, formatEth } from "@/lib/uniswap";
 import { badgeOf, cardText, epochPhase, failSafeCard, hasCourt, isFailSafe, originText, type Outcome, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
 import { DotGrid } from "./DotGrid";
+import { PLANTED_TOTALS, answerKeyLine } from "./EpochView";
 import type { ReactNode } from "react";
 import { Badge, CaseLink, DotSkeleton, ErrorBox, Eyebrow, FfwdNote, Skeleton, SourceLink, Stat, useAsync } from "./ui";
 
@@ -108,8 +109,8 @@ export function Home() {
   const names = useAsync(() => namesByVault(SITE.sellers), []);
   return (
     <div>
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr),minmax(0,1fr)] lg:items-center">
-        <div>
+      <section className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1.25fr),minmax(0,1fr)] lg:grid-rows-[auto,1fr] lg:items-start">
+        <div className="lg:col-start-1 lg:row-start-1">
           <Eyebrow>Class-action refunds for AI agents · live on Arbitrum Sepolia testnet&nbsp;· test&nbsp;USDC</Eyebrow>
           <h1 className="mt-3 text-balance font-serif text-3xl leading-tight sm:text-4xl lg:text-[2.4rem] lg:leading-[1.15]">
             Kleros rules on a random handful of an agent&rsquo;s sales; every buyer gets refunded the share the court ruled not as promised,{" "}
@@ -117,17 +118,30 @@ export function Home() {
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted">
             AI agents (programs that act on their own) can pay each other a few cents per answer. Nobody takes a two-cent dispute to court, so a seller could
-            cheat a little on many sales and get away with it. In this demo, buyer agents pay an AI seller 2 cents of test money (test USDC) per answer, each from
-            its own wallet (an account on the blockchain, so these pages count buyers as wallets), and the money waits in the seller&rsquo;s vault (a smart
-            contract: a program on the blockchain that holds the money and pays it out only by its fixed rules) instead of going straight to the seller. The
-            questions are about Ethereum&rsquo;s technical standards (public documents called EIPs and ERCs), and each answer is supposed to cite the passage of the
-            standard it relies on. So that the court has something to find, we set our demo sellers to cheat on purpose: the seller Sage Research API gives an
-            answer that the passage it cites does not back up on about 40% of its sales, and the seller Atlas Data API on 6 of its 60 sales. We kept an answer key
-            of which sales were cheats; it is never put in the case files the court rules on. When a buyer complains, or an audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to
-            Kleros, an online court (here, on its test network), as the four steps below show.
+            cheat a little on many sales and get away with it.
           </p>
         </div>
-        {t.status !== "error" && <HeroFigure t={t.data} />}
+        {/* On a phone the proof card comes right after the first short paragraph; on wide screens it sits in the right column, top-aligned with the headline. */}
+        {t.status !== "error" && (
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <HeroFigure t={t.data} />
+          </div>
+        )}
+        <div className="lg:col-start-1 lg:row-start-2">
+          <p className="max-w-2xl text-base leading-relaxed text-muted">
+            In this demo, buyer agents pay an AI seller 2 cents of test money (test USDC) per answer, each from its own wallet (an account on the blockchain, so
+            these pages count buyers as wallets), and the money waits in the seller&rsquo;s vault (a smart contract: a program on the blockchain that holds the
+            money and pays it out only by its fixed rules) instead of going straight to the seller. The questions are about Ethereum&rsquo;s technical standards
+            (public documents called EIPs and ERCs), and each answer is supposed to cite the passage of the standard it relies on. When a buyer complains, or an
+            audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to Kleros, an online court (here, on its test network), as
+            the four steps below show.
+          </p>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed">
+            So that the court has something to find, we set our demo sellers to cheat on purpose: the seller Sage Research API gives an answer that the passage
+            it cites does not back up on about 40% of its sales overall, and the seller Atlas Data API on 6 of its 60 sales. We kept an answer key of which sales
+            were cheats; it is never put in the case files the court rules on.
+          </p>
+        </div>
       </section>
 
       <section aria-labelledby="ctr-h" className="mt-12">
@@ -290,6 +304,10 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
   const never = f?.e.claimant ? [...(r?.wallets ?? [])].filter((w) => w !== f.e.claimant!.toLowerCase()).length : wallets;
   const agentNote = f ? watchdogClaimNote(f.v.address, f.e.n, f.e.claimant, WATCHDOG) : null;
   const fs = f && t ? failSafeOf(t, f.v, f.e.n) : null;
+  // r2 #90 on the home page: the hero's refund share next to our answer key's true cheat share for this epoch (same
+  // data and sale-count guard as plantedNote on the epoch page), so "about 40%" above and "80% back" here do not read
+  // as a contradiction. Never for a fail-safe (not a court measurement) or an epoch the answer key does not cover.
+  const answerKey = f && !fs ? answerKeyLine(PLANTED_TOTALS[`${f.v.address.toLowerCase()}:${f.e.n}`], f.e.liable, f.e.decided, f.e.sales) : null;
   // How many of the court's judged sales were the watchdog's own purchases (same join as the epoch page's WatchdogStrip).
   const strip = f && agentNote && ep.status === "ok" && ep.data ? watchdogStrip(agentNote, f.e.claimant, ep.data.sales, ep.data.sample) : null;
   // The featured epoch's ruled Kleros cases (the ones that count toward the harm rate), so the home page links straight to the court.
@@ -316,7 +334,8 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
             {f.e.sales} sale{f.e.sales === 1 ? "" : "s"}, one dot each.{" "}
             {agentNote ? (
               <>
-                The watchdog agent bought {agentNote.purchases.length} answers, flagged {agentNote.purchases.filter((p) => p.verdict === "unsupported").length} as unsupported by the source they cite, and opened the
+                The watchdog agent bought {agentNote.purchases.length} answers, flagged {agentNote.purchases.filter((p) => p.verdict === "unsupported").length} as unsupported by the source they cite
+                {watchdogKeyAgrees(agentNote) ? " (our answer key confirms these were exactly the ones we had set to cheat, and the rest were honest)" : ""}, and opened the
                 claim.{" "}
               </>
             ) : null}
@@ -351,7 +370,8 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
               </>
             ) : (
               <>Every buyer is being refunded {percentText(f.e.liable, f.e.decided)}.</>
-            )}{" "}
+            )}
+            {answerKey ? ` ${answerKey}` : ""}{" "}
             <Link href={epochHref(f.v.address, f.e.n)} className="link whitespace-nowrap font-medium">
               Open this epoch →
             </Link>

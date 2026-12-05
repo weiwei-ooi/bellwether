@@ -1,14 +1,14 @@
 "use client";
 // /mechanism: the break-even card. The court fee per case is read live from KlerosCore (testnet court 8, 3 jurors)
 // and the ETH price from Chainlink; the reader can change every input. Pure math in src/lib/stats.ts breakEven.
-import { useId, useState } from "react";
+import { useId, useState, type MouseEvent } from "react";
 import { encodeAbiParameters, formatEther, parseAbi } from "viem";
 import { arbClient } from "@/lib/chain";
 import { cached, isBig } from "@/lib/cache";
 import { KLEROS_CORE, KLEROS_COURT_ID, arbiscanAddress } from "@/lib/config";
 import { BREAK_EVEN_MAX_K, breakEven } from "@/lib/stats";
 import { chainlinkNow, usd } from "@/lib/uniswap";
-import { SourceLink, useAsync } from "./ui";
+import { SourceLink, parkFocus, useAsync } from "./ui";
 
 const costAbi = parseAbi(["function arbitrationCost(bytes extraData) view returns (uint256)"]);
 const JURORS = 3n;
@@ -54,6 +54,11 @@ function Num({ id, label, value, onChange, step, min, max, hint }: { id: string;
 
 export function BreakEvenCard() {
   const live = useAsync(() => liveInputs(), [], "econ:");
+  // The retry text unmounts while the read runs again: park keyboard focus on the card first (parkFocus in ui.tsx), as ErrorBox does.
+  const retryLive = (e: MouseEvent<HTMLButtonElement>) => {
+    parkFocus(e.currentTarget);
+    live.retry();
+  };
   const id = useId();
   const [k, setK] = useState("5");
   const [fee, setFee] = useState<string | null>(null);
@@ -78,7 +83,7 @@ export function BreakEvenCard() {
               <>
                 The court fee and the ETH price could not be read live (public RPCs rate-limit). Type a fee per case (ETH) and an ETH price (USD) to use the
                 card, or{" "}
-                <button type="button" className="link underline" onClick={live.retry}>
+                <button type="button" className="link underline" onClick={retryLive}>
                   retry
                 </button>
                 .
@@ -95,7 +100,7 @@ export function BreakEvenCard() {
                 ) : (
                   <>
                     ; the ETH price could not be read from Chainlink, so type one in USD (
-                    <button type="button" className="link underline" onClick={live.retry}>
+                    <button type="button" className="link underline" onClick={retryLive}>
                       retry
                     </button>
                     )
