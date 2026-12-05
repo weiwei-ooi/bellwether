@@ -13,7 +13,7 @@ import { account } from "../../ops/lib/keys.js";
 import { caseFileOk } from "../../ops/lib/lookalike.js";
 import { STATUS, type SaleView } from "../../ops/lib/lifecycle.js";
 import { SellerStore } from "../../seller/src/store.js";
-import { indexEpoch, receiptCoverage, storeModes } from "../src/store.js";
+import { indexEpoch, receiptCoverage, refundsAllPushed, storeModes } from "../src/store.js";
 
 const net = networkFromArgs();
 const dnet = NETWORKS[(arg("deployments") ?? net.name) as NetworkName];
@@ -105,7 +105,12 @@ if (ep.status >= STATUS.indexOf("Ruled")) {
   console.log(`      harm rate ${ep.liable}/${ep.decided}, refund per sale ${fmtUsdc(per)}, paidOut ${fmtUsdc(ep.paidOut)}`);
   check(refunds.length === sales.length || per === 0n, `one Refund event per sale (${refunds.length}/${sales.length})`);
   check(refunds.every((r) => r.args.amount === per), `every refund is ${fmtUsdc(per)}`);
-  check(refunds.every((r) => r.args.pushed === true), `every refund was pushed (none left owed)`);
+  // A 0 refund (epoch ruled 0 liable) is emitted with pushed = false and is not owed; the line above already checked
+  // every amount equals per, so `?? 0n` cannot hide a missing amount.
+  check(
+    refundsAllPushed(refunds.map((r) => ({ amount: r.args.amount ?? 0n, pushed: r.args.pushed === true }))),
+    `every refund was pushed (none left owed${per === 0n ? "; every refund is 0, and a 0 refund is never sent" : ""})`,
+  );
   check(ep.paidOut === per * BigInt(sales.length), `paidOut = per x sales`);
   check(ep.released, `seller remainder released`);
 }

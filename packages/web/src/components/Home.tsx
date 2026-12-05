@@ -3,7 +3,7 @@ import Link from "next/link";
 import { epochKey, loadEpoch, totals, vaultSummary, type EpochSummary, type Totals, type VaultSummary } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { FFWD, FFWD_LABEL, SITE, WATCHDOG, arbiscanEvents, displaySellerName, epochHref, sellerHref, vaultLabel, type FfwdVault } from "@/lib/config";
-import { pickFeatured, watchdogClaimNote, watchdogKeyAgrees, watchdogStrip } from "@/lib/watchdog";
+import { pickFeatured, watchdogClaimNote, watchdogKeyAside, watchdogStrip } from "@/lib/watchdog";
 import { conversionTotals, formatEth } from "@/lib/uniswap";
 import { badgeOf, cardText, epochPhase, failSafeCard, hasCourt, isFailSafe, originText, type Outcome, type Origin, type Phase } from "@/lib/epochText";
 import { formatUsdc, percentText } from "@/lib/stats";
@@ -335,7 +335,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
             {agentNote ? (
               <>
                 The watchdog agent bought {agentNote.purchases.length} answers, flagged {agentNote.purchases.filter((p) => p.verdict === "unsupported").length} as unsupported by the source they cite
-                {watchdogKeyAgrees(agentNote) ? " (our answer key confirms these were exactly the ones we had set to cheat, and the rest were honest)" : ""}, and opened the
+                {watchdogKeyAside(agentNote)}, and opened the
                 claim.{" "}
               </>
             ) : null}

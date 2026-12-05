@@ -264,3 +264,19 @@ export function watchdogNoteFor(vault: string, epoch: number, data: WatchdogData
   const v = vault.toLowerCase();
   return data.notes.find((n) => n.vault.toLowerCase() === v && n.epoch === epoch) ?? null;
 }
+
+/** A note under a seller's own ENS agent-context when it mentions a "random audit" its vault does not run (r6 #4). The
+ *  sellers' record (written 5 Dec, packages/ens sellerAgentContext) says "if a buyer complains or a random audit picks
+ *  the batch", but auditBps is fixed at deploy: 0 = never audited (vault A, Sage), 10000 = every epoch audited (vault B,
+ *  Atlas; smoke), so no lottery decides it. Null when the wording does not mention a random audit, or the vault really
+ *  audits a random share of epochs (0 < auditBps < 10000). Rewriting the record itself needs an owner-approved Sepolia
+ *  transaction, so the site explains it instead. */
+export function agentContextAuditNote(text: string | null | undefined, auditBps: number | null | undefined): string | null {
+  if (!text || auditBps === null || auditBps === undefined || !/random audit/i.test(text)) return null;
+  const own = "The seller’s own wording (its “batch” is what this site calls an epoch).";
+  if (auditBps <= 0)
+    return `${own} This vault is never audited: only a buyer’s claim (a formal complaint) sends an epoch to court, so no random audit applies here.`;
+  if (auditBps >= 10000)
+    return `${own} This vault audits every epoch, so no random draw decides whether an epoch goes to court; only the sales sent there are picked at random.`;
+  return null;
+}

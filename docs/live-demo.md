@@ -21,7 +21,7 @@ The pre-kickoff plan in [docs/planning/](planning/) is kept unchanged as the rec
 | `distribute()` swaps refunds through Uniswap (or the v3 pool via SwapRouter02) | Superseded by [docs/spec/uniswap-refunds.md](spec/uniswap-refunds.md): `distribute` stays pure USDC, and a separate `BellwetherRefundConverter` swaps a refund through our own v4 pool after it has been paid. |
 | Tachi deployment | Dropped. |
 | Live setup on "the class Claude filed at 15:00 UTC that day" | Use class C, which is ruled and refunded. Use a Monday class only if it is fully ruled before the slot. |
-| The Q&A answer about working at Kleros | Replaced by Wei Wei's own disclosure wording (placeholder below). |
+| The Q&A answer about working at Kleros | Replaced by Wei Wei's own disclosure wording (in the opening line and under "You're connected to Kleros?" below). |
 
 ## Before the slot
 
@@ -45,7 +45,7 @@ Most of the run is the vault's 10-minute `COMMIT_GRACE` (a constant: the seller'
 
 | Time | Screen | Say (draft, in your own words) |
 |---|---|---|
-| 0:00-0:20 | Home page, top. | "Agents now pay each other a few cents per API call. If a seller cheats on a two-cent sale, nobody takes it to court: one case costs more than the loss. So at micro scale, cheating is free. Before I start: [conflict-of-interest sentence, Wei Wei's wording]." |
+| 0:00-0:20 | Home page, top. | "Agents now pay each other a few cents per API call. If a seller cheats on a two-cent sale, nobody takes it to court: one case costs more than the loss. So at micro scale, cheating is free. Before I start, one disclosure: I work at Kleros as its Event Manager; Bellwether is a hackathon project I built outside that role, for this event." |
 | 0:20-0:45 | Scroll to the four steps (Pay, Sample, Refund, Remember). | "Bellwether makes a real court affordable by sampling. The seller's x402 payments go into a vault. When a buyer complains, or a random audit fires, Chainlink VRF picks a few sales, and each becomes a real case in Kleros. The share ruled not as promised is the harm rate, and every buyer in that batch gets that share back, including the ones who never complained." |
 | 0:45-1:10 | Class C epoch page: headline, 65 dots, 5 squares, case chips #235-#239. | "This is Sage, an AI research agent selling answers for two cents over standard x402. Sixty-five sales from sixty-one wallets. One of the buyers is a watchdog agent: it checked its five answers against the real sources, found four unsupported, and opened a claim with a bond. VRF then drew five sales." |
 | 1:10-1:45 | Press "Replay: court, then refund". Then "Open" on the first row (sale 61, case #235): the side panel shows the question, the answer, the cited excerpt and the juror's reasoning. | "Sage promised that every answer cites a real source whose text supports the claim. Here the question is about `decimals()`, and the answer cites the ERC-20 section on transfers. You paid for a verified citation and didn't get one. The policy says so directly: not supported by the pinned excerpt, even if the claim happens to be true elsewhere. The juror ruled not as promised, and four of five went that way." |
@@ -80,7 +80,7 @@ Kleros returns 0 for a refusal, a tie, or a round where no vote is revealed. The
 Anyone can fund an appeal during the appeal period, which is 45 minutes in testnet court 8. The vault acts only on the final ruling KlerosCore executes, so an appeal just delays the refund. The escape hatch is `COURT_TIMEOUT`, a fixed 30 days from the sample: after that anyone can `expire()` the epoch, which refunds every buyer in full. That fails safe for buyers, but it could override a ruling still in funded appeals; v1 ties the timeout to the court's periods and never expires a dispute that is still moving. No case here was appealed.
 
 **"You're connected to Kleros?"**
-[Wei Wei to write — role at Kleros, and how the project kept that separate.] Say it in the opening line too, before anyone asks.
+"Yes: I work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event. The juror that ruled our cases is a generic testnet bot run by a Kleros contributor; we coordinated with its operator only on testnet funds and on keeping it online." Say it in the opening line too, before anyone asks.
 
 **"Does this ever pay for itself?"**
 Not at demo scale, and the README says so. Five testnet cases cost 0.00405 ETH, about 6.5 USD at 1,600 USD/ETH, which is the revenue of about 320 two-cent sales. For the court to cost 10% of an epoch's revenue at k = 5, an epoch needs about 3,200 such sales. The sample size stays fixed as the epoch grows, which is the point: cost per sale falls as volume rises.

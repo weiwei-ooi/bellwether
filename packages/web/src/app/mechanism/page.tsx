@@ -342,7 +342,7 @@ export default function Page() {
             0x2453…d8C6<span className="sr-only"> (opens in a new tab)</span>
           </a>
           ), holding all three seats. It is a generic bot that rules on every court-8 testnet case, run by a Kleros contributor, not by the Bellwether team; we
-          coordinated with its operator only on testnet funds and on keeping it online during our runs. Our planted labels (our answer key: which answers the
+          coordinated with its operator only on testnet funds and on keeping it online during our runs. Disclosure: Bellwether&rsquo;s builder, Wei Wei, works at Kleros as its Event Manager. Our planted labels (our answer key: which answers the
           demo seller gave, on purpose, that the source it cites does not back up) were never in the case files it ruled on, though for cases 227 to 234 they were in our public repo by
           mistake 20 to 32 minutes before it voted (security review item N2-M5). So a ruling that matches a planted
           label shows the pipeline ran end to end, not how accurate a court is. A mainnet Kleros court for agent commerce would draw its

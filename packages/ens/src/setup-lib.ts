@@ -193,13 +193,24 @@ export const SELLERS: SellerSpec[] = [
   { id: "sage", label: "sage", name: "sage.bellwether.eth", vaultClass: "A", sellerKey: "SELLER_A_PK" },
   { id: "atlas", label: "atlas", name: "atlas.bellwether.eth", vaultClass: "B", sellerKey: "SELLER_B_PK" },
 ];
-/** ENSIP-26 agent-context a seller writes on its own name (setup.ts 6e; scripts/update-context.ts rewrites it). */
-export function sellerAgentContext(sellerName: string): string {
+/** ENSIP-26 agent-context a seller writes on its own name (setup.ts 6e; scripts/update-context.ts rewrites it).
+ *  What sends a batch to court depends on the vault's auditBps (fixed at deploy): 0 = only a buyer's complaint (vault A),
+ *  10000 = every batch is audited (vault B). Pass it to get the exact wording; without it the text names both triggers
+ *  without claiming a random audit. The 5 Dec on-chain record still says "a random audit picks the batch", which no
+ *  Kleros vault does (the dashboard notes this under the record); rewriting it needs an owner-approved transaction. */
+export function sellerAgentContext(sellerName: string, auditBps?: number): string {
+  const trigger =
+    auditBps === undefined
+      ? "If a buyer complains, or the vault's fixed audit rule sends the batch to court, a random sample of its answers goes to a Kleros court"
+      : auditBps <= 0
+        ? "If a buyer complains, a random sample of that batch's answers goes to a Kleros court"
+        : auditBps >= 10000
+          ? "Every batch is audited: a random sample of its answers goes to a Kleros court"
+          : `If a buyer complains, or a random audit picks the batch (${auditBps / 100}% of batches), a random sample of its answers goes to a Kleros court`;
   return (
     `${sellerName}: answers questions about Ethereum EIPs with verbatim excerpts, paid per call over x402 ` +
-    `(0.02 USDC on Arbitrum Sepolia, eip155:${VAULT_CHAIN_ID}). Every sale is paid into a Bellwether vault. If a buyer ` +
-    `complains or a random audit picks the batch, a random sample of its answers goes to a Kleros court, and every ` +
-    `buyer in that batch is refunded the share ruled not as promised. The court-measured harm rate is in ` +
+    `(0.02 USDC on Arbitrum Sepolia, eip155:${VAULT_CHAIN_ID}). Every sale is paid into a Bellwether vault. ${trigger}, ` +
+    `and every buyer in that batch is refunded the share ruled not as promised. The court-measured harm rate is in ` +
     `eth.bellwether.* on this name, written only by the Bellwether writer.`
   );
 }
@@ -207,7 +218,7 @@ export const PARENT_LABEL = "bellwether";
 export const PARENT_NAME = "bellwether.eth";
 
 /** Vaults on Arbitrum Sepolia, from packages/ops/deployments (the live v0.1 deploy). */
-export function arbVaults(): Record<string, { address: Address; seller: Address; config: { sellerName: string } }> {
+export function arbVaults(): Record<string, { address: Address; seller: Address; config: { sellerName: string; auditBps?: number } }> {
   const j = JSON.parse(readFileSync(join(REPO_DIR, "packages", "ops", "deployments", "arbitrumSepolia.json"), "utf8"));
   return j.vaults;
 }

@@ -89,6 +89,11 @@ export function storeModes(records: Iterable<StoreRecord>): Record<string, numbe
   return m;
 }
 
+/** verify-epoch's push check. distribute() emits Refund(..., 0, false) for every sale when nothing is owed (all cases
+ *  ruled as promised): a 0 refund is never pushed and never owed. A real refund (amount > 0) whose push failed was
+ *  credited to `owed` instead, and still fails the check. */
+export const refundsAllPushed = (refunds: readonly { amount: bigint; pushed: boolean }[]) => refunds.every((r) => r.pushed || r.amount === 0n);
+
 /** The exact tree the keeper committed on chain (W2-R3), saved in its state before commitResponses is sent. */
 export type CommittedTree = { root: Hex; tree: ReturnType<StandardMerkleTree<Leaf>["dump"]> };
 

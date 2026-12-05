@@ -35,6 +35,19 @@ export function watchdogKeyAgrees(note: Pick<WatchdogNote, "vault" | "epoch" | "
   return !!k && k.purchases === note.purchases.length && k.flagged === note.purchases.filter((p) => p.verdict === "unsupported").length;
 }
 
+/** The home hero's answer-key aside on the watchdog's verdicts, or "" when the key does not cover this note. Scoped to
+ *  the watchdog's own purchases ("among its 5 purchases"): unscoped, "exactly the ones we had set to cheat" read as
+ *  every cheat in the epoch, next to a line saying 31 of 65 sales were set to cheat (r6 #2). Same claim as the epoch
+ *  page's WatchdogStrip. Starts with a space and has no trailing comma. */
+export function watchdogKeyAside(note: Pick<WatchdogNote, "vault" | "epoch" | "purchases"> | null | undefined): string {
+  if (!note || !watchdogKeyAgrees(note)) return "";
+  const n = note.purchases.length;
+  const flagged = note.purchases.filter((p) => p.verdict === "unsupported").length;
+  const passed = n - flagged;
+  const rest = passed > 0 ? `, and the ${passed === 1 ? "one" : passed} it passed ${passed === 1 ? "was" : "were"} honest` : "";
+  return ` (our answer key confirms ${flagged === 1 ? "this one was the one" : `these ${flagged} were exactly the ones`} we had set to cheat among its ${n} purchases${rest})`;
+}
+
 /** The epoch the home hero shows.
  *  1. A pinned epoch (FEATURED_EPOCH at build time), if it is among the candidates.
  *  2. Else the latest refunded epoch whose claim the watchdog agent opened: one with a published watchdog note whose

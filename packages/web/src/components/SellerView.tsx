@@ -9,7 +9,7 @@ import { guardDecision } from "@/lib/guard";
 import { lapsedEpoch } from "@/lib/epochText";
 import { formatUsdc } from "@/lib/stats";
 import { conversionsForBuyer, formatEth } from "@/lib/uniswap";
-import { AGENTS, SITE, arbiscanAddress, ensAppName, epochHref, knownKlerosVault, sellerHref, vaultLabel, knownVault, watchdogNoteFor } from "@/lib/config";
+import { AGENTS, SITE, agentContextAuditNote, arbiscanAddress, ensAppName, epochHref, knownKlerosVault, sellerHref, vaultLabel, knownVault, watchdogNoteFor } from "@/lib/config";
 import { arbiscanTxLabel, hostPath, isLocalUrl, klerosCaseLabel, safeSourceUrl } from "@/lib/safe";
 import { AddrLink, Ago, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLink, fmtTime, useAsync, useTabTitle } from "./ui";
 import { ConversionLine } from "./Uniswap";
@@ -209,7 +209,7 @@ function AgentBody({ r }: { r: EnsRecord }) {
             {t["description"] ?? <span className="text-muted">not set</span>}
             {known?.role === "watchdog" && /audit|class action/i.test(t["description"] ?? "") && (
               <span className="mt-1 block font-sans text-xs text-muted">
-                This site calls a &ldquo;class action&rdquo; a claim, and uses &ldquo;audit&rdquo; only for the random audit lottery, which this agent does not run.
+                This site calls a &ldquo;class action&rdquo; a claim. Here the agent&rsquo;s &ldquo;audits&rdquo; means it checks the answers it buys. On this site an audit is a vault&rsquo;s own rule for sending an epoch to court with no complaint, which this agent does not run.
               </span>
             )}
           </Row>
@@ -346,6 +346,9 @@ function SellerBody({ r }: { r: EnsRecord }) {
   const source = r.trusted ? safeSourceUrl(t["eth.bellwether.source"]) : null;
   const endpoint = t["agent-endpoint[x402]"] ?? t["agent-endpoint[web]"];
   const show = (v: string | null) => (v === null ? <span className="text-muted">not set</span> : v);
+  // auditBps is fixed when a vault is deployed (0 = never audited, 10000 = every epoch), so a "random audit" in the
+  // seller's own wording gets a plain correction underneath. Only for a vault this site knows.
+  const auditNote = agentContextAuditNote(t["agent-context"], r.payee ? knownKlerosVault(r.payee)?.auditBps : null);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr),24rem]">
@@ -407,6 +410,7 @@ function SellerBody({ r }: { r: EnsRecord }) {
           {t["agent-context"] && (
             <Row k="agent-context" hint="The seller's own description for agents">
               {t["agent-context"]}
+              {auditNote && <span className="mt-1 block font-sans text-xs text-muted">{auditNote}</span>}
             </Row>
           )}
           <Row k="resolver" hint="Contract that serves this record" mono>

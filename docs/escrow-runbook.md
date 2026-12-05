@@ -23,7 +23,7 @@ deployment, x402 auth-capture patch, collect-only custom operator), Coinbase (co
 Start only when **all** of these hold:
 
 1. **Class D is done:** vault A epoch 3's rulings are executed (read class D's epoch: the number the class D runbook's 3b' check printed for `currentEpoch` after harden, normally 3. It is the same N as harden's `class D now runs on A epoch N` line (when it printed one) and the class D keeper's `A epoch N` status lines, and the number given to verify-epoch as `--epoch` (class D runbook 6.1). The keeper command itself takes no epoch flag. Earlier epochs closed empty do not count. If 3b' was not run, it is epoch 2), the keeper's line for that epoch reads `done: Settled, released` (also when all 5 cases were ruled not as promised: the seller is then released 0, class D runbook section 6), and the class D keeper is idle. Class D's publish step (its runbook, section 6) may still be going on, because it uses other keys.
-2. **Outside class D's window,** Sat 5 Dec 12:00-15:30 UTC. As a guard, every sending command of `scripts/live.ts`, and `scripts/deploy.ts --live`, refuses inside it. `src/serve.ts` and `src/keeper.ts` have no such guard. They only work once the live deploy exists, so never start them before this go/no-go has passed.
+2. **Outside class D's window,** Sat 5 Dec 12:00-15:30 UTC. As a guard, every sending command of `scripts/live.ts`, and `scripts/deploy.ts --live`, refuses inside it. `src/serve.ts` and `src/keeper.ts` have no such guard. They only work once the live deploy exists, so never start them before this go/no-go has passed. Wei Wei's go (decisions log, 5 Dec 04:15 UTC) names 15:15 UTC. From 15:15 only the fork gate (step 4.1) may run, because it sends nothing real. Everything else waits until 15:30 (section 3).
 3. **Wei Wei's explicit go for this live run.** `scripts/live.ts` (sending commands) and `scripts/deploy.ts` refuse without `ESCROW_LIVE=go`. `src/serve.ts` and `src/keeper.ts` do not check it. They are covered because they need the live deployment, and only a deploy with the go can create it.
 4. **The fork gate (step 4.1) is green** on a fresh fork of the current block.
 5. **There is time:** the run takes about 4 h from the first sale (section 3). The latest start is **Sun 6 Dec 10:00 UTC**, which leaves 3 h of slack before the 17:00 deadline.
@@ -81,9 +81,12 @@ The estimate comes from `scripts/estimate-live.ts` and is saved in `packages/esc
 
 The long step is the **claim window**. Nobody opens a claim on this vault, so the VRF request waits for the 2 h holdback after the close (`randomnessNotBefore`). The fork confirmed this: the keeper reported `wait: claim window (holdback): randomness in 6534s` right after the close. Kleros then takes about 60-75 min after filing, as class C did.
 
+**Start time.** Wei Wei's go names 15:15 UTC, but only the fork gate (4.1) can run that early: it sends nothing real. Every step that sends (fund, deploy, add-consumer) refuses until 15:30, the end of class D's window (go/no-go item 2). If one prints `refused: inside class D's window` before 15:30, nothing was sent: wait until 15:30 and run it again. Run the preflight (4.2) at 15:30 too, so that its `class D window` line ends `not now`. Whatever the clock says, start nothing that sends until class D's keeper reads `done: Settled, released` (go/no-go item 1).
+
 | plan A: Sat 5 Dec | plan B: Sun 6 Dec | step |
 |---|---|---|
-| 15:30 | 05:00 | Go/no-go (section 0), fork gate (4.1), preflight (4.2) |
+| 15:15 | 04:45 | Fork gate (4.1). It sends nothing real, so it may run before 15:30 |
+| 15:30 | 05:00 | Go/no-go (section 0), preflight (4.2) |
 | 15:40 | 05:10 | fund (4.3), deploy (4.4), add-consumer (4.5). Epoch 0 opens at deploy, and its hour starts then |
 | 15:50 | 05:20 | Facilitator and seller up (4.6). 1 test buy, then 8 more, about 1 min (4.7). Seller down |
 | 15:55 | 05:25 | Keeper up (4.8). Its first tick commits and closes epoch 0 |

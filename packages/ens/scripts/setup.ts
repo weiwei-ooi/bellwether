@@ -368,7 +368,7 @@ for (const sl of SELLERS) {
   const sw = wallet(seller);
   const endpoint =
     arg(`${sl.id}-x402`) ?? process.env[`${sl.id.toUpperCase()}_X402_URL`] ?? `http://127.0.0.1:4021/answer`;
-  const context = sellerAgentContext(vault.config.sellerName);
+  const context = sellerAgentContext(vault.config.sellerName, vault.config.auditBps);
   await step(net, s, `seller-records:${sl.id}`, seller, () =>
     sw.writeContract({
       address: resolver,

@@ -169,9 +169,9 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/seller test` | 30 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/buyers test` | 13 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
-| `pnpm --filter @bellwether/keeper test` | 76 passed |
-| `pnpm --filter @bellwether/ens test` | 59 passed |
-| `pnpm --filter @bellwether/web test` | 196 passed |
+| `pnpm --filter @bellwether/keeper test` | 87 passed |
+| `pnpm --filter @bellwether/ens test` | 63 passed |
+| `pnpm --filter @bellwether/web test` | 216 passed |
 | `pnpm --filter @bellwether/ffwd test` | 22 passed |
 | `pnpm --filter @bellwether/uniswap test` | 41 passed |
 | `pnpm --filter @bellwether/escrow test` | 92 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`). If you run it before the contract tests above, you get 90 passed, 7 skipped: two extra checks compare against the compiled contracts and are skipped until `forge test` has built them. |

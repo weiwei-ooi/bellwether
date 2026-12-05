@@ -3,7 +3,7 @@
 // failed); verify-epoch must still count them, and its "store modes" line must count exactly the epoch's sales.
 import { describe, expect, it } from "vitest";
 import { keccak256, toHex, type Address, type Hex } from "viem";
-import { indexEpoch, receiptCoverage, storeModes, type StoreRecord } from "../src/store.js";
+import { indexEpoch, receiptCoverage, refundsAllPushed, storeModes, type StoreRecord } from "../src/store.js";
 
 const VAULT = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179" as Address;
 const addr = (i: number) => `0x${(i + 1).toString(16).padStart(40, "0")}` as Address;
@@ -106,5 +106,17 @@ describe("verify-epoch receipt check (receiptCoverage)", () => {
     // An unserved record with a receipt whose hash differs is not excused either.
     const by2 = new Map([[0, rec(7, "honest", { served: false })]]);
     expect(receiptCoverage(two.slice(0, 1), by2, [rcpt(7, keccak256(toHex("other")))])).toEqual({ withReceipt: 0, unservedNoReceipt: [] });
+  });
+});
+
+describe("verify-epoch push check (refundsAllPushed)", () => {
+  it("passes an epoch ruled 0 liable: every Refund is 0 and not pushed (vault B epoch 0 shape)", () => {
+    expect(refundsAllPushed(Array.from({ length: 60 }, () => ({ amount: 0n, pushed: false })))).toBe(true);
+  });
+  it("fails when a real refund was not pushed (left owed)", () => {
+    expect(refundsAllPushed([{ amount: 8000n, pushed: true }, { amount: 8000n, pushed: false }, { amount: 8000n, pushed: true }])).toBe(false);
+  });
+  it("passes when every real refund was pushed", () => {
+    expect(refundsAllPushed(Array.from({ length: 65 }, () => ({ amount: 16000n, pushed: true })))).toBe(true);
   });
 });

@@ -52,7 +52,7 @@ Everything is live on testnets (as of 3 Dec 2026):
 - The demo is scaled down: five court fees cost more than the refunds they produce. At these fees an epoch needs thousands of sales to pay for its own court.
 - Court fees for audited epochs are paid by the operator (there is no audit levy in v0), and a claimant's bond is not returned even when the claim is upheld.
 
-**Conflict of interest:** [Wei Wei to write — role at Kleros]
+**Conflict of interest:** I (Wei Wei) work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event.
 
 ## Partner prize: ENS (draft)
 
@@ -110,6 +110,6 @@ Rules to keep (ETHGlobal): 2 to 4 minutes, at least 720p, not sped up, real voic
 | 2:05-2:20 | Scroll to the sample table and its planted-label column. | "We planted the cheats ourselves. On the testnet, one AI juror account holds all three seats; it's a generic bot that rules on every case in this court, and our labels were never in the case files it ruled on. It matched our label in all fourteen cases. That tells you the pipeline works end to end, not how accurate a real jury would be." |
 | 2:20-2:45 | Sellers, sage.bellwether.eth: harm rate 0.60, 10 cases, 2.24 USDC refunded, "the ENS record matches". Then "What a buyer agent sees": "Refuses to pay" at 0.20. Optional cut: the terminal running the guard rehearsal (TESTING.md step 4). | "The verdict doesn't disappear. It's written to Sage's ENS name, in records only Bellwether can write, so Sage can't scrub it or start over with a new vault. A guarded buyer agent reads the name before it pays. This one has a limit of 20%, so it walks away." |
 | 2:45-3:00 | Back on the class C epoch page: the diamonds on converted refunds and the conversion list with prices against Chainlink. | "One more thing: a refund lands in USDC, but a buyer agent can take it in ETH instead. Ten of these refunds went through our own Uniswap v4 pool with one gasless signature each, and one order we made unfillable on purpose went straight back as USDC, in the same transaction." |
-| 3:00-3:15 | How it works page: the interval table and honest limits, then back to the home counters. | "It's on testnet, the sample is small, and the limits are on this page. [Conflict-of-interest sentence, Wei Wei's wording.] But every case and every refund you saw is real. Bellwether turns Kleros from a court for single disputes into a court for whole markets." |
+| 3:00-3:15 | How it works page: the interval table and honest limits, then back to the home counters. | "It's on testnet, the sample is small, and the limits are on this page. One disclosure: I work at Kleros as its Event Manager; Bellwether is a hackathon project I built outside that role, for this event. But every case and every refund you saw is real. Bellwether turns Kleros from a court for single disputes into a court for whole markets." |
 
 Shots to avoid: the fast-forward demo (unless clearly labelled "not Kleros" on screen), and any number that is not on the live page at recording time.

@@ -23,7 +23,7 @@ const vaults = arbVaults();
 for (const sl of SELLERS) {
   const resolver = s.resolvers[sl.id];
   if (!resolver) throw new Error(`no resolver for ${sl.id} in the ENS state file`);
-  const want = sellerAgentContext(vaults[sl.vaultClass].config.sellerName);
+  const want = sellerAgentContext(vaults[sl.vaultClass].config.sellerName, vaults[sl.vaultClass].config.auditBps);
   const have = await pub.getEnsText({ name: sl.name, key: "agent-context" });
   console.log(`\n${sl.name} (resolver ${resolver})\n  current: ${have}\n  new:     ${want}`);
   if (have === want) {
