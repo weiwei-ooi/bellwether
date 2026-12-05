@@ -1149,6 +1149,48 @@
           "tx": "0xd79cb18c7605d76c5274ea35f4fd2214ce03fc6aa6ee3136015fe6e2fc631043",
           "link": "https://sepolia.arbiscan.io/tx/0xd79cb18c7605d76c5274ea35f4fd2214ce03fc6aa6ee3136015fe6e2fc631043",
           "at": "2026-12-05T18:00:37.448Z"
+        },
+        {
+          "step": "executeRuling #240",
+          "tx": "0x040e9ce083afa29e0589f4793942d6ed0653e0668ec98e0597bdd007a68f8da9",
+          "link": "https://sepolia.arbiscan.io/tx/0x040e9ce083afa29e0589f4793942d6ed0653e0668ec98e0597bdd007a68f8da9",
+          "at": "2026-12-05T18:47:30.175Z"
+        },
+        {
+          "step": "executeRuling #241",
+          "tx": "0xa6b2d7ab0478444dba9b44d9201afc4b8ee59040c01e52107814e84e6205893e",
+          "link": "https://sepolia.arbiscan.io/tx/0xa6b2d7ab0478444dba9b44d9201afc4b8ee59040c01e52107814e84e6205893e",
+          "at": "2026-12-05T18:47:32.386Z"
+        },
+        {
+          "step": "executeRuling #242",
+          "tx": "0x9370524e0cc2bbcc63c4fbb0feb18fdde39baab7fb38cefa51bc124f0c235304",
+          "link": "https://sepolia.arbiscan.io/tx/0x9370524e0cc2bbcc63c4fbb0feb18fdde39baab7fb38cefa51bc124f0c235304",
+          "at": "2026-12-05T18:47:33.749Z"
+        },
+        {
+          "step": "finalize",
+          "tx": "0xa5a4550f23ca848e1bfadc77c08d2beba4ee81fc2f80cb3bc31ec357fec5e59e",
+          "link": "https://sepolia.arbiscan.io/tx/0xa5a4550f23ca848e1bfadc77c08d2beba4ee81fc2f80cb3bc31ec357fec5e59e",
+          "at": "2026-12-05T18:59:33.123Z"
+        },
+        {
+          "step": "distribute",
+          "tx": "0xa3e52cf95736bd3f203a00d6024a87fe007e4d2c5a711cbf8aeb8a1d2f231884",
+          "link": "https://sepolia.arbiscan.io/tx/0xa3e52cf95736bd3f203a00d6024a87fe007e4d2c5a711cbf8aeb8a1d2f231884",
+          "at": "2026-12-05T18:59:35.714Z"
+        },
+        {
+          "step": "distribute",
+          "tx": "0xb0d28d48cf2e0856ebaf9961284a5f1da7520b3d8e6474df4588c30c43e97765",
+          "link": "https://sepolia.arbiscan.io/tx/0xb0d28d48cf2e0856ebaf9961284a5f1da7520b3d8e6474df4588c30c43e97765",
+          "at": "2026-12-05T18:59:35.716Z"
+        },
+        {
+          "step": "release",
+          "tx": "0xe10aff86d36dc7e848aee176bbe7f80bac418fe0cc97afc5d20ceff4d71b519c",
+          "link": "https://sepolia.arbiscan.io/tx/0xe10aff86d36dc7e848aee176bbe7f80bac418fe0cc97afc5d20ceff4d71b519c",
+          "at": "2026-12-05T18:59:37.066Z"
         }
       ],
       "pins": {
@@ -1192,7 +1234,8 @@
           "nonce": "0xf406196949d54ced643334f22a44fb5677be6a40923ffd22a4a20793d5003d83",
           "questionId": "eip3009-nonce",
           "evidenceTx": "0xd5bc57ec754e104f309f47b97b92f540c415bfe72c3eabcd64bb29b8de38c353",
-          "evidenceName": "Case file: sale 43 of 65"
+          "evidenceName": "Case file: sale 43 of 65",
+          "ruling": 2
         },
         {
           "slot": 1,
@@ -1204,7 +1247,8 @@
           "nonce": "0x62d6091f61ba44efa1e6dcf5be5256aab7ab6d765b128c4662ed298320ace861",
           "questionId": "erc20-decimals",
           "evidenceTx": "0xad3ad6befb555ed7d381fa468d07895472e2531c84aaac5f9f96ed46b5c91b71",
-          "evidenceName": "Case file: sale 1 of 65"
+          "evidenceName": "Case file: sale 1 of 65",
+          "ruling": 2
         },
         {
           "slot": 2,
@@ -1216,7 +1260,8 @@
           "nonce": "0x27f8d451fe5623d6b0ec7ac755e4154f21a07c9da55ed05c35cb10d949f73cf2",
           "questionId": "eip4844-create",
           "evidenceTx": "0x618243924bb5d6a7e866c60697030a6473eb663e4869c9443379d875161d2ac5",
-          "evidenceName": "Case file: sale 8 of 65"
+          "evidenceName": "Case file: sale 8 of 65",
+          "ruling": 2
         },
         {
           "slot": 3,
@@ -1228,7 +1273,8 @@
           "nonce": "0xb6eeb287ddf0796c31583603cbcb86e1f46a81b4cb142c75a82f2f6564d00fed",
           "questionId": "eip2930-accesslist",
           "evidenceTx": "0xbbbb24cbf2c162d9fce10fd37927d9c721f125a6ee70223c817016341e774800",
-          "evidenceName": "Case file: sale 26 of 65"
+          "evidenceName": "Case file: sale 26 of 65",
+          "ruling": 1
         },
         {
           "slot": 4,
@@ -1240,13 +1286,23 @@
           "nonce": "0xd2f4137a2881581de41125efb9edaeaedfe3533766459420c0302e4f7abfa9fd",
           "questionId": "erc1271-magic",
           "evidenceTx": "0x47de374fc994b903c0f9a5b0a504f77dd3ac7889d15f679a50ce65763c1d3eff",
-          "evidenceName": "Case file: sale 10 of 65"
+          "evidenceName": "Case file: sale 10 of 65",
+          "ruling": 2
         }
       ],
       "topUpWei": "0",
-      "refunds": [],
+      "refunds": [
+        {
+          "tx": "0xa3e52cf95736bd3f203a00d6024a87fe007e4d2c5a711cbf8aeb8a1d2f231884",
+          "count": 50
+        },
+        {
+          "tx": "0xb0d28d48cf2e0856ebaf9961284a5f1da7520b3d8e6474df4588c30c43e97765",
+          "count": 15
+        }
+      ],
       "refused": [],
-      "next": "court: waiting on primary slot(s) 0, 1, 2, 3, 4",
+      "next": "done: Settled, released",
       "committedTrees": [
         {
           "root": "0xad257503e294e50d3489fa507ee945c5a6c3ac63f5e6baebb2641eb06f7fecf1",

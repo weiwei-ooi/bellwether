@@ -7278,5 +7278,75 @@
     "gasPrice": "20052000",
     "costWei": "1467365256000",
     "at": "2026-12-05T18:00:37.446Z"
+  },
+  {
+    "step": "watch",
+    "label": "executeRuling(240)",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x040e9ce083afa29e0589f4793942d6ed0653e0668ec98e0597bdd007a68f8da9",
+    "gasUsed": "86827",
+    "gasPrice": "20012000",
+    "costWei": "1737581924000",
+    "at": "2026-12-05T18:47:30.173Z"
+  },
+  {
+    "step": "watch",
+    "label": "executeRuling(241)",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa6b2d7ab0478444dba9b44d9201afc4b8ee59040c01e52107814e84e6205893e",
+    "gasUsed": "86827",
+    "gasPrice": "20012000",
+    "costWei": "1737581924000",
+    "at": "2026-12-05T18:47:32.384Z"
+  },
+  {
+    "step": "watch",
+    "label": "executeRuling(242)",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x9370524e0cc2bbcc63c4fbb0feb18fdde39baab7fb38cefa51bc124f0c235304",
+    "gasUsed": "86827",
+    "gasPrice": "20024000",
+    "costWei": "1738623848000",
+    "at": "2026-12-05T18:47:33.747Z"
+  },
+  {
+    "step": "payout",
+    "label": "finalize A epoch 3",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa5a4550f23ca848e1bfadc77c08d2beba4ee81fc2f80cb3bc31ec357fec5e59e",
+    "gasUsed": "75671",
+    "gasPrice": "20000000",
+    "costWei": "1513420000000",
+    "at": "2026-12-05T18:59:33.120Z"
+  },
+  {
+    "step": "payout",
+    "label": "distribute A epoch 3",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa3e52cf95736bd3f203a00d6024a87fe007e4d2c5a711cbf8aeb8a1d2f231884",
+    "gasUsed": "1778646",
+    "gasPrice": "20000000",
+    "costWei": "35572920000000",
+    "at": "2026-12-05T18:59:34.460Z"
+  },
+  {
+    "step": "payout",
+    "label": "distribute A epoch 3",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xb0d28d48cf2e0856ebaf9961284a5f1da7520b3d8e6474df4588c30c43e97765",
+    "gasUsed": "483013",
+    "gasPrice": "20006000",
+    "costWei": "9663158078000",
+    "at": "2026-12-05T18:59:35.660Z"
+  },
+  {
+    "step": "payout",
+    "label": "release A epoch 3",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xe10aff86d36dc7e848aee176bbe7f80bac418fe0cc97afc5d20ceff4d71b519c",
+    "gasUsed": "62152",
+    "gasPrice": "20000000",
+    "costWei": "1243040000000",
+    "at": "2026-12-05T18:59:37.064Z"
   }
 ]
