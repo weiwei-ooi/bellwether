@@ -15,3 +15,5 @@
 - 2026-12-04 04:35 UTC (Wei Wei): class D (Sat) mixes cheat types: about half keep the misattributed citation (true claim, wrong section), about half state something false about the cited section, so judges see the court catch both. Raised by the judges'-eye review (case 235 read as a technicality).
 - 2026-12-04 07:07 UTC (Wei Wei): build the escrow rail (Diogo's kleros-x402 auth-capture) as the planned second rail and strong backup, even though Fortunato notes current demand is for direct payment; and quadruple-check/test everything for security and stability.
 - 2026-12-04 08:47 UTC (Wei Wei): escrow rail is a small extra; direct x402 payment stays the headline. Finish escrow with one small live run and a 'also works with Kleros escrow (Diogo's kleros-x402)' line.
+
+- **5 Dec 2026, 04:15 UTC (Wei Wei, decision card):** go ahead with both live test-network runs today: class D (harden at ~12:50 UTC, then 65 sales and 5 Kleros cases on vault A) and the one escrow run at 15:15 UTC.
