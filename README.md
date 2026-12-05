@@ -210,21 +210,36 @@ Conflict of interest: I (Wei Wei) work at Kleros as its Event Manager. Outside t
 <!-- DRAFT: Wei Wei to confirm every line of this section before submitting. Remove a line rather than soften it if it is not exactly right. -->
 > **DRAFT: Wei Wei to confirm every line.**
 
-Bellwether is Wei Wei's project, built with an AI coding agent. Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs, under Wei Wei's direction. The choices that shaped what was built, and the parts that need a person, were Wei Wei's. Dated entries are in [docs/planning/decisions-log.md](docs/planning/decisions-log.md).
+Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they set the direction, made the product and design calls, ran the real-network side and the partner coordination, tested it as a user, and present it. Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs under that direction. Dated entries are in [docs/planning/decisions-log.md](docs/planning/decisions-log.md).
 
-What Wei Wei did:
+**Product direction**
 
-- **Chose the project.** Picked Bellwether from the round-3 shortlist (decisions log, 1 Dec).
-  <!-- Wei Wei: an earlier draft added "from about 100 scored ideas over three rounds, after rejecting the first shortlist as too neutral". The decisions log does not record this; add it back only if it is exact. -->
-- **Made ENS a core part of the design**, not a prize add-on, with Manmeet Brar's input, and adopted the "objective work is checked by code, subjective work needs a court" positioning (decisions log, 2 Dec).
-- **Approved the seller's cheat design and the demo audit probability**: the cheat is a real citation to the wrong section, with the cited excerpt pinned so the AI juror can judge without browsing, and showcase audits use a disclosed audit probability of p = 1 (decisions log, 2 Dec 11:28 UTC).
-- **Chose the payment rail**: the hybrid design, with the stock x402 `exact` scheme first (decisions log, 2 Dec 11:44 UTC).
-- **Chose the track and the partner prizes**: From Scratch, ENS and Uniswap; Hedera was skipped (decisions log, 2 Dec).
-  <!-- Wei Wei: an earlier draft added "and Tachi was dropped". The log does not mention Tachi (docs/planning/research/CRITIC.md says it was out unless Signet funds arrived); add it back only if it was your call. -->
-- **Chose the Uniswap pitch**: the refund is taken in ETH after payout through a separate converter, leaving the court vaults unchanged (decisions log, 4 Dec).
-- **Arranged the testnet funds** and coordinated the testnet AI juror's availability with its operator, Fortunato (decisions log, 2 Dec). That coordination covered funds and uptime only; the operator was not given the labels.
-  <!-- Wei Wei: the log records the funds and the coordination only. Confirm "funds and uptime only" and "not given the labels" in your own words. An earlier draft also said you created the public repo; add it back if true. -->
-- **Tests the system** by following [TESTING.md](TESTING.md).
+- **Set the bar for the idea.** Rejected the first shortlist as too neutral, asked for about 100 ideas scored on usability, scalability, visibility, usefulness and security, and pushed past ideas Kleros already ships (x402 escrow, Verified Agents, agentkit). Chose Bellwether from the round-3 shortlist (1 Dec).
+- **Made ENS a core part of the design**, not a prize add-on, with Manmeet Brar's input, and adopted the "objective work is checked by code, subjective work needs a court" positioning (2 Dec).
+- **Chose the track and the partner prizes**: From Scratch, ENS and Uniswap; Hedera was skipped (2 Dec).
+- **Chose the Uniswap pitch**: the refund is taken in ETH after payout through a separate converter, leaving the court vaults unchanged, over swapping inside the payout or dropping the prize (4 Dec).
+- **Set the scope of the escrow rail**: built as the planned second rail with Diogo's kleros-x402, then kept as a small extra so direct x402 payment stays the headline (4 Dec).
+
+**Design calls**
+
+- **Approved the seller's cheat design and the demo audit probability**: the cheat is a real citation to the wrong section, with the cited excerpt pinned so the AI juror can judge without browsing, and showcase audits use a disclosed audit probability of p = 1 (2 Dec).
+- **Chose the payment rail**: the hybrid design, with the stock x402 `exact` scheme first (2 Dec).
+- **Changed Saturday's live class** to mix two kinds of cheating (a wrong section, and a false statement about the cited section), so judges see the court catch both (4 Dec).
+
+**Running it on real networks**
+
+- **Created the public repository and turned on the GitHub Pages dashboard** (3 Dec).
+- **Arranged the testnet funds** (faucets, and approving the bridges to Arbitrum Sepolia) and set up the API key the demo agents use.
+- **Coordinated the testnet AI juror's availability with its operator, Fortunato** (2 Dec). That coordination covered funds and uptime only; the operator was not given the labels.
+- **Approved every live run and on-chain change**, including Saturday's class and the escrow run, and the ENS record updates (5 Dec).
+
+**Testing it as a user**
+
+- **Tested the system by hand**: checked the case pages and the ENS records in the ENS app, and walked through the dashboard as a first-time visitor (4 and 5 Dec). Where the walkthrough lost them, that became a defect: it started repeated rounds of newcomer-clarity reviews and fixes on the dashboard.
+- **Required repeated security and stability audits** before every live run, and the review rounds that followed (4 and 5 Dec).
+
+**Presenting**
+
 - **Records the video in their own voice and presents the live demo.**
 
 Planning written before kickoff (text only, no code) is in [docs/planning/](docs/planning/), as the event rules require; it has not been edited since kickoff except for the decisions log. The build specs written during the event are in [docs/spec/](docs/spec/).
