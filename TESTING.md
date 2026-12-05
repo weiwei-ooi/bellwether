@@ -88,7 +88,7 @@ Expected: a JSON block whose `title` is "Bellwether sample: was this AI research
 
 **Time:** about 3 minutes.
 
-**In the ENS app:** open https://sepolia.app.ens.domains/sage.bellwether.eth and look at the text records. Expected: `eth.bellwether.harm-rate` = 0.60, `eth.bellwether.harm-rate.ci95` = 0.31-0.84, `eth.bellwether.cases` = 10, `eth.bellwether.refunded-usdc` = 2.24, `eth.bellwether.source` = a link to the Arbitrum transaction this record mirrors. The name lives on ENSv2 on Sepolia; if the app does not show its records, use the commands below.
+**In the ENS app:** open https://sepolia.app.ens.domains/sage.bellwether.eth and look at the text records. Expected: `eth.bellwether.harm-rate` = 0.60, `eth.bellwether.harm-rate.ci95` = 0.31-0.84, `eth.bellwether.cases` = 10, `eth.bellwether.refunded-usdc` = 2.24, `eth.bellwether.source` = a link to the Arbitrum transaction this record mirrors. The name lives on ENSv2 on Sepolia; the app shows these records (checked 5 Dec). The commands below read the same values from a terminal.
 
 **With one command (cast):**
 

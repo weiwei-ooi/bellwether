@@ -17,3 +17,4 @@
 - 2026-12-04 08:47 UTC (Wei Wei): escrow rail is a small extra; direct x402 payment stays the headline. Finish escrow with one small live run and a 'also works with Kleros escrow (Diogo's kleros-x402)' line.
 
 - **5 Dec 2026, 04:15 UTC (Wei Wei, decision card):** go ahead with both live test-network runs today: class D (harden at ~12:50 UTC, then 65 sales and 5 Kleros cases on vault A) and the one escrow run at 15:15 UTC.
+- **5 Dec 2026, 04:19 UTC (Wei Wei):** approved rewriting the sellers' ENS agent-context (it said "liable sales are refunded"). Sent with each seller's key by packages/ens/scripts/update-context.ts: sage 0x344cf585be2256578408c87659ef6ced5e4522f5c485e83159ede2288197b2c6, atlas 0x8ff1a55c51810dc53dfe1d387f543d1bba3d97a2befa53814800d106231aff18 (Sepolia). Also confirmed the ENS app shows the eth.bellwether.* records, and gave the conflict-of-interest sentence (Event Manager at Kleros).

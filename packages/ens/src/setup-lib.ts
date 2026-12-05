@@ -193,6 +193,16 @@ export const SELLERS: SellerSpec[] = [
   { id: "sage", label: "sage", name: "sage.bellwether.eth", vaultClass: "A", sellerKey: "SELLER_A_PK" },
   { id: "atlas", label: "atlas", name: "atlas.bellwether.eth", vaultClass: "B", sellerKey: "SELLER_B_PK" },
 ];
+/** ENSIP-26 agent-context a seller writes on its own name (setup.ts 6e; scripts/update-context.ts rewrites it). */
+export function sellerAgentContext(sellerName: string): string {
+  return (
+    `${sellerName}: answers questions about Ethereum EIPs with verbatim excerpts, paid per call over x402 ` +
+    `(0.02 USDC on Arbitrum Sepolia, eip155:${VAULT_CHAIN_ID}). Every sale is paid into a Bellwether vault. If a buyer ` +
+    `complains or a random audit picks the batch, a random sample of its answers goes to a Kleros court, and every ` +
+    `buyer in that batch is refunded the share ruled not as promised. The court-measured harm rate is in ` +
+    `eth.bellwether.* on this name, written only by the Bellwether writer.`
+  );
+}
 export const PARENT_LABEL = "bellwether";
 export const PARENT_NAME = "bellwether.eth";
 
