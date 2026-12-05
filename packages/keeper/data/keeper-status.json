@@ -1,78 +1,16 @@
 {
   "schema": "bellwether.keeper-status.v1",
-  "generatedAt": "2026-12-04T00:11:50.944Z",
+  "generatedAt": "2026-12-05T17:41:26.115Z",
   "network": "arbitrumSepolia",
   "deployments": "arbitrumSepolia",
   "chainId": 421614,
   "vaults": [
     {
-      "cls": "smoke",
-      "vault": "0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9",
-      "sellerName": "Sage Research API",
-      "currentEpoch": "1",
-      "feePoolWei": "810000000000000",
-      "epochs": [
-        {
-          "epoch": "0",
-          "origin": "night1",
-          "status": "Settled",
-          "sales": 3,
-          "revenueUsdc": "0.060000",
-          "openedAt": "2026-12-03T19:10:03.000Z",
-          "closedAt": "2026-12-03T19:11:02.000Z",
-          "holdbackEnd": "2026-12-03T19:26:02.000Z",
-          "responseRoot": "0x54822a36006630b63a0176e2739abc70c3d975fa5d2028658c1739026e3120a9",
-          "claimant": null,
-          "audited": true,
-          "wordSet": true,
-          "sampled": {
-            "primary": [
-              0
-            ],
-            "spares": [
-              1
-            ]
-          },
-          "disputes": [
-            {
-              "disputeId": "226",
-              "slot": 0,
-              "primary": true,
-              "saleIndex": 0,
-              "mode": "cheat",
-              "questionId": "eip1153-lifetime",
-              "ruling": 1,
-              "rulingLabel": "not as promised (refund)",
-              "court": "https://v2-testnet.kleros.builders/#/cases/226/overview",
-              "fileTx": "https://sepolia.arbiscan.io/tx/0x16787b85e58d97b75eb843114b2640944ad252c1812a43f8da3e3d0568ae8c4e",
-              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x4f0da73a9ab70ae7c0cfdb00d90437ad5a47e05b9883fe94ca144aa2fd44c559",
-              "evidenceName": "Case file: sale 1 of 3"
-            }
-          ],
-          "harmRate": {
-            "liable": 1,
-            "decided": 1,
-            "rate": 1
-          },
-          "refunds": {
-            "paidOutUsdc": "0.060000",
-            "perSaleUsdc": "0.020000",
-            "txs": []
-          },
-          "released": true,
-          "feeTopUpWei": "0",
-          "txs": [],
-          "next": "done: Settled, released",
-          "lastError": null
-        }
-      ]
-    },
-    {
       "cls": "A",
       "vault": "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179",
       "sellerName": "Sage Research API",
-      "currentEpoch": "2",
-      "feePoolWei": "0",
+      "currentEpoch": "4",
+      "feePoolWei": "4050000000000000",
       "epochs": [
         {
           "epoch": "0",
@@ -221,6 +159,7 @@
               "primary": true,
               "saleIndex": 60,
               "mode": "cheat",
+              "cheatKind": "misattribution",
               "questionId": "erc20-decimals",
               "ruling": 1,
               "rulingLabel": "not as promised (refund)",
@@ -235,6 +174,7 @@
               "primary": true,
               "saleIndex": 20,
               "mode": "cheat",
+              "cheatKind": "misattribution",
               "questionId": "erc721-ids",
               "ruling": 1,
               "rulingLabel": "not as promised (refund)",
@@ -249,6 +189,7 @@
               "primary": true,
               "saleIndex": 58,
               "mode": "cheat",
+              "cheatKind": "misattribution",
               "questionId": "eip1559-supply",
               "ruling": 1,
               "rulingLabel": "not as promised (refund)",
@@ -263,6 +204,7 @@
               "primary": true,
               "saleIndex": 50,
               "mode": "cheat",
+              "cheatKind": "misattribution",
               "questionId": "eip1153-lifetime",
               "ruling": 1,
               "rulingLabel": "not as promised (refund)",
@@ -499,98 +441,49 @@
           ],
           "next": "done: Settled, released",
           "lastError": null
-        }
-      ]
-    },
-    {
-      "cls": "B",
-      "vault": "0x505Dd72a254C5bD2d3375c558284b77B609b4734",
-      "sellerName": "Atlas Data API",
-      "currentEpoch": "1",
-      "feePoolWei": "1620000000000000",
-      "epochs": [
+        },
         {
-          "epoch": "0",
-          "origin": "night1",
-          "status": "Settled",
-          "sales": 60,
-          "revenueUsdc": "1.200000",
-          "openedAt": "2026-12-03T19:10:06.000Z",
-          "closedAt": "2026-12-03T19:27:34.000Z",
-          "holdbackEnd": "2026-12-03T19:42:34.000Z",
-          "responseRoot": "0xf9a11ac49ae5af4dda6ed72f5a1aee59e8538c1d545eb69e8a4222015dbcffc5",
-          "claimant": null,
-          "audited": true,
-          "wordSet": true,
-          "sampled": {
-            "primary": [
-              3,
-              40,
-              33
-            ],
-            "spares": [
-              53,
-              54
-            ]
-          },
-          "disputes": [
-            {
-              "disputeId": "232",
-              "slot": 0,
-              "primary": true,
-              "saleIndex": 3,
-              "mode": "honest",
-              "questionId": "erc8004-selffeedback",
-              "ruling": 2,
-              "rulingLabel": "as promised",
-              "court": "https://v2-testnet.kleros.builders/#/cases/232/overview",
-              "fileTx": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
-              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x8458cf868989e020f8222156b2b4a1215725a8f64645b70cd20fd3225ed39180",
-              "evidenceName": "Case file: sale 4 of 60"
-            },
-            {
-              "disputeId": "233",
-              "slot": 1,
-              "primary": true,
-              "saleIndex": 40,
-              "mode": "honest",
-              "questionId": "eip191-0x45",
-              "ruling": 2,
-              "rulingLabel": "as promised",
-              "court": "https://v2-testnet.kleros.builders/#/cases/233/overview",
-              "fileTx": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
-              "evidenceTx": "https://sepolia.arbiscan.io/tx/0x1e2c0d5f48330a0488756b5b859f6c0c0afa6ab22fafa08fb62c465ea865c3be",
-              "evidenceName": "Case file: sale 41 of 60"
-            },
-            {
-              "disputeId": "234",
-              "slot": 2,
-              "primary": true,
-              "saleIndex": 33,
-              "mode": "honest",
-              "questionId": "erc8004-selffeedback",
-              "ruling": 2,
-              "rulingLabel": "as promised",
-              "court": "https://v2-testnet.kleros.builders/#/cases/234/overview",
-              "fileTx": "https://sepolia.arbiscan.io/tx/0x3ca239cdd17f646979675159fbb58e701b508b27eba7daea9efb8d6381b7e375",
-              "evidenceTx": "https://sepolia.arbiscan.io/tx/0xefd110f1f52f83775f693ea349f8b0e173f21382b40739b11fde3fbb7f27a065",
-              "evidenceName": "Case file: sale 34 of 60"
-            }
-          ],
+          "epoch": "3",
+          "origin": "keeper",
+          "status": "Closed",
+          "sales": 65,
+          "revenueUsdc": "1.300000",
+          "openedAt": "2026-12-05T17:28:21.000Z",
+          "closedAt": "2026-12-05T17:31:28.000Z",
+          "holdbackEnd": "2026-12-05T19:31:28.000Z",
+          "responseRoot": "0xad257503e294e50d3489fa507ee945c5a6c3ac63f5e6baebb2641eb06f7fecf1",
+          "claimant": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+          "audited": false,
+          "wordSet": false,
+          "sampled": null,
+          "disputes": [],
           "harmRate": {
             "liable": 0,
-            "decided": 3,
-            "rate": 0
+            "decided": 0,
+            "rate": null
           },
           "refunds": {
             "paidOutUsdc": "0.000000",
-            "perSaleUsdc": "0.000000",
+            "perSaleUsdc": null,
             "txs": []
           },
-          "released": true,
+          "released": false,
           "feeTopUpWei": "0",
-          "txs": [],
-          "next": "done: Settled, released",
+          "txs": [
+            {
+              "step": "commit",
+              "tx": "0xf838e8ed93555a65df12a2639d0f6f5b85a6b1e715927bb373af48cf37676acb",
+              "link": "https://sepolia.arbiscan.io/tx/0xf838e8ed93555a65df12a2639d0f6f5b85a6b1e715927bb373af48cf37676acb",
+              "at": "2026-12-05T17:31:27.651Z"
+            },
+            {
+              "step": "close",
+              "tx": "0xa1308de3a1adc3f8d654be21a331a642e11eb1c0b231448096e067a2de490d47",
+              "link": "https://sepolia.arbiscan.io/tx/0xa1308de3a1adc3f8d654be21a331a642e11eb1c0b231448096e067a2de490d47",
+              "at": "2026-12-05T17:31:29.023Z"
+            }
+          ],
+          "next": "wait: COMMIT_GRACE: randomness in 4s",
           "lastError": null
         }
       ]

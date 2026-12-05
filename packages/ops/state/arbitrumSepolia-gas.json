@@ -6368,5 +6368,715 @@
     "gasPrice": "20002000",
     "costWei": "1722492232000",
     "at": "2026-12-03T23:36:42.696Z"
+  },
+  {
+    "step": "harden",
+    "label": "removeConsumer smoke",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xc582f7f06629b1cc1ee920d32af074fe6b900b9b4b9bd9e96c03835446a2193f",
+    "gasUsed": "59096",
+    "gasPrice": "20002000",
+    "costWei": "1182038192000",
+    "at": "2026-12-05T17:27:43.318Z"
+  },
+  {
+    "step": "harden",
+    "label": "removeConsumer B",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xc12173ca73667684f3ffc03bd100db920976540318c3b887dc13de4cd1e50669",
+    "gasUsed": "51823",
+    "gasPrice": "20012000",
+    "costWei": "1037081876000",
+    "at": "2026-12-05T17:27:45.329Z"
+  },
+  {
+    "step": "harden",
+    "label": "removeConsumer ffwd",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xcb4d338ddc40c9be496fbf9230aeca0b0732a4dbcdab1fcc89c0fa8ca38f1fa9",
+    "gasUsed": "49282",
+    "gasPrice": "20000000",
+    "costWei": "985640000000",
+    "at": "2026-12-05T17:27:47.302Z"
+  },
+  {
+    "step": "harden",
+    "label": "withdrawFees smoke 0.000810 ETH",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xf6961680092167e560096d366dae9f4de822245348b9927d1561699476b214fd",
+    "gasUsed": "36472",
+    "gasPrice": "20012000",
+    "costWei": "729877664000",
+    "at": "2026-12-05T17:27:49.274Z"
+  },
+  {
+    "step": "harden",
+    "label": "withdrawFees B 0.001620 ETH",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xdb8cc8aa1b1235378d0b603c1f35299f451c56c5c639abe68a3cdf5d8bbaa6c7",
+    "gasUsed": "36472",
+    "gasPrice": "20006000",
+    "costWei": "729658832000",
+    "at": "2026-12-05T17:27:50.397Z"
+  },
+  {
+    "step": "fund-fees",
+    "label": "gas WATCHDOG",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x0dc3d4c8346e6e47d51983f20723afa97c1258d1230d130fb75fc9232b2f2b15",
+    "gasUsed": "21000",
+    "gasPrice": "20010000",
+    "costWei": "420210000000",
+    "at": "2026-12-05T17:28:01.531Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3100 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x40cf9d39ea40a9e25675fca7674e6d0a0665425f2f51651e58989a546746ea5f",
+    "gasUsed": "62147",
+    "gasPrice": "20068000",
+    "costWei": "1247165996000",
+    "at": "2026-12-05T17:28:07.548Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3101 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x6af83132423bda126d06a8045e25c6f4694dabab54f6457c92df7a81c9711da7",
+    "gasUsed": "62147",
+    "gasPrice": "20068000",
+    "costWei": "1247165996000",
+    "at": "2026-12-05T17:28:07.551Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3102 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2e7501680c3a08c3ff80732e12cb190b06c73d3850d3bbe17a03de0bcf026c24",
+    "gasUsed": "62147",
+    "gasPrice": "20072000",
+    "costWei": "1247414584000",
+    "at": "2026-12-05T17:28:07.553Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3103 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x787f3756d59dd3cb8d1aa60c29d2289ce37851b2d57e988a62aa73004b964843",
+    "gasUsed": "62147",
+    "gasPrice": "20072000",
+    "costWei": "1247414584000",
+    "at": "2026-12-05T17:28:07.555Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3104 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x986eb0949334c4b84a3179835918d4c5fe0462b65d9fce83d39a2e6b2edd240c",
+    "gasUsed": "62147",
+    "gasPrice": "20072000",
+    "costWei": "1247414584000",
+    "at": "2026-12-05T17:28:07.560Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3105 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x30a54e55797e9982c0c6349623e27513c95d82e8fabfe72791cedae862d90e8e",
+    "gasUsed": "62147",
+    "gasPrice": "20072000",
+    "costWei": "1247414584000",
+    "at": "2026-12-05T17:28:07.565Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3106 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xc43c11e7c1b776fb4a299f05cacc9cdf4666e4089c32b91b37f90160b16c3944",
+    "gasUsed": "62147",
+    "gasPrice": "20072000",
+    "costWei": "1247414584000",
+    "at": "2026-12-05T17:28:07.569Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3107 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x56c98a0adacf07c023230f1ee025e7c7e6e3aadb8ab0e468d941fed877ce78c8",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:07.574Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3108 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa1c166ce5a7607c2bf6102142d5a16eb44e49ee3bad2d7374be1ba49c6908373",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:07.579Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3109 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2fadd0e381491f4415952ac33c563e5fd8d525c71c0cd66b9e5bd6b73f665437",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:07.584Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3110 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xc949f13fe49e366c4b74c812b64b35e5c625530e76d051bbe4541c513ff6a326",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:07.588Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3111 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xff935ab81a2553b63d51610768e40010c19e3a0bc1fc1397d57b7dd690c54ed0",
+    "gasUsed": "62135",
+    "gasPrice": "20016000",
+    "costWei": "1243694160000",
+    "at": "2026-12-05T17:28:07.593Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3112 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x1c967e7c101b256da2dd4a8c3fa0e6800a47f7386c64f73d20204d3bada64167",
+    "gasUsed": "62147",
+    "gasPrice": "20016000",
+    "costWei": "1243934352000",
+    "at": "2026-12-05T17:28:07.597Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3113 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x1aaf5b1f6fbb35828353b10bda451906b2007922411968c5737fa6ebd7bd72ef",
+    "gasUsed": "62147",
+    "gasPrice": "20016000",
+    "costWei": "1243934352000",
+    "at": "2026-12-05T17:28:07.602Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3114 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xeb36b0a58a2de2181a8cb85b5e857e0c6099c5bb20316fb9728300f762c7291a",
+    "gasUsed": "62147",
+    "gasPrice": "20016000",
+    "costWei": "1243934352000",
+    "at": "2026-12-05T17:28:07.607Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3115 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x78c967bf38ea68e51123a865aac8585141f53560af7532b33083b4a9a414da69",
+    "gasUsed": "62147",
+    "gasPrice": "20016000",
+    "costWei": "1243934352000",
+    "at": "2026-12-05T17:28:07.612Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3116 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x177fb391569feadca3d40e75f88c80d38b10903044a8c322ae9d092226da1af6",
+    "gasUsed": "62147",
+    "gasPrice": "20016000",
+    "costWei": "1243934352000",
+    "at": "2026-12-05T17:28:07.617Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3117 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x1b37656a6576926f82ceddc253a38fa0666f2df7a5abf3e652316cb06113878c",
+    "gasUsed": "62147",
+    "gasPrice": "20030000",
+    "costWei": "1244804410000",
+    "at": "2026-12-05T17:28:07.622Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3118 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2fe14d7c28b5af8795b1d7f782a5a9f1249ec2d3d2d00880735a1b2c726be2f9",
+    "gasUsed": "62147",
+    "gasPrice": "20030000",
+    "costWei": "1244804410000",
+    "at": "2026-12-05T17:28:07.627Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3119 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xbbe4a8af61d3cb8599b089a61fa202e7c4e1d9f8b74801b370e6a9eb226eb18c",
+    "gasUsed": "62147",
+    "gasPrice": "20030000",
+    "costWei": "1244804410000",
+    "at": "2026-12-05T17:28:07.632Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3120 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xbf6e957399c64b433ac640e283646303b237beb95e80addbcee96c9a965331d4",
+    "gasUsed": "62147",
+    "gasPrice": "20030000",
+    "costWei": "1244804410000",
+    "at": "2026-12-05T17:28:07.637Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3121 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x7a0198b5e33f1c32af5469d62b7e91413d6855ef414cbe737bd6fb826978eecb",
+    "gasUsed": "62147",
+    "gasPrice": "20030000",
+    "costWei": "1244804410000",
+    "at": "2026-12-05T17:28:07.641Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3122 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x342f4c39d80e4fa1cdded5e2f7378906baee0111c73334d6215744023793f5fb",
+    "gasUsed": "62147",
+    "gasPrice": "20054000",
+    "costWei": "1246295938000",
+    "at": "2026-12-05T17:28:07.646Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3123 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xf763195227d9040f632f8b688fbbc7f2dad768a3d6b9a86e65cc1dffd337288e",
+    "gasUsed": "62147",
+    "gasPrice": "20054000",
+    "costWei": "1246295938000",
+    "at": "2026-12-05T17:28:07.651Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3124 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xf8a1ab774712719e058cca685bbd7d45a2e8b13246a1ead80e7374c8785f5148",
+    "gasUsed": "62147",
+    "gasPrice": "20054000",
+    "costWei": "1246295938000",
+    "at": "2026-12-05T17:28:07.655Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3125 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x6273b5f1b92c6822d6ddf8b136fb3b9696fa5c0621c6c57d2b9814f8edc93ab7",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.678Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3126 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x71f61a2f8a33b5ae42090c13188fa1dff9867721d5a57f786dd3222685744807",
+    "gasUsed": "62135",
+    "gasPrice": "20000000",
+    "costWei": "1242700000000",
+    "at": "2026-12-05T17:28:10.680Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3127 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x4346eca18ff39e199d09da4ebbb196d9f50165d6dbea3679ea8715449e5761be",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.682Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3128 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x27ced3e5ec8ba29ded8321d337f27d3ab3c3fdb59e8252f17ded31113a02508d",
+    "gasUsed": "62147",
+    "gasPrice": "20002000",
+    "costWei": "1243064294000",
+    "at": "2026-12-05T17:28:10.683Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3129 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x23d2b6dd447e649a97b3f57d833223c718aa6a5b8add9ef99c6b58aabdb7e1a7",
+    "gasUsed": "62147",
+    "gasPrice": "20002000",
+    "costWei": "1243064294000",
+    "at": "2026-12-05T17:28:10.685Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3130 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa73066cf129a1204fbd51131cdffb0a91c2b46db308214b8f0c9b5ebaea892c3",
+    "gasUsed": "62147",
+    "gasPrice": "20002000",
+    "costWei": "1243064294000",
+    "at": "2026-12-05T17:28:10.687Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3131 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x076f731050858e79608b433aaaaab37d86027b9b97d8b37199fb2953256010dd",
+    "gasUsed": "62147",
+    "gasPrice": "20002000",
+    "costWei": "1243064294000",
+    "at": "2026-12-05T17:28:10.688Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3132 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2efb5b4155c28e76227aaa270abefa42e414075d361e1b47a43d46cdc486caf9",
+    "gasUsed": "62135",
+    "gasPrice": "20002000",
+    "costWei": "1242824270000",
+    "at": "2026-12-05T17:28:10.690Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3133 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x9cf156636cfe640be1ef652ec3e1691f7f9e444cc85d58335f7cb6173c6b061c",
+    "gasUsed": "62147",
+    "gasPrice": "20014000",
+    "costWei": "1243810058000",
+    "at": "2026-12-05T17:28:10.692Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3134 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2b29c99a35df732e780d7e99e8c89ec155277fa471328cf17757198bd2a58e8e",
+    "gasUsed": "62147",
+    "gasPrice": "20014000",
+    "costWei": "1243810058000",
+    "at": "2026-12-05T17:28:10.694Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3135 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2f9b7fba8134929d833ef045a3d923d69daa2ae27a2ef2a69cd7157600dc4a75",
+    "gasUsed": "62147",
+    "gasPrice": "20014000",
+    "costWei": "1243810058000",
+    "at": "2026-12-05T17:28:10.695Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3136 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x7267309cf85d996714b534ee9e7f55636af7ead0cc439562ce4da2018aceb7f0",
+    "gasUsed": "62147",
+    "gasPrice": "20014000",
+    "costWei": "1243810058000",
+    "at": "2026-12-05T17:28:10.697Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3137 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x239e4a3fe9c676cfdadf9b1e9acbc06669bd60bea284c7a1a514884b23d560d6",
+    "gasUsed": "62147",
+    "gasPrice": "20014000",
+    "costWei": "1243810058000",
+    "at": "2026-12-05T17:28:10.699Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3138 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xf604215bf66190dcd0a920582e354a3adc55feef5a4e97c7797efd180726e840",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.700Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3139 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x962e50d73dfa51465f07e6911e1a505375b1c215eebd9fd25a0591bd5cd11135",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.703Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3140 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x29446f7f2be2358e32376af5641a35626eda934a0cd310dffc8322674c8b20d0",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.705Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3141 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x2da29ec3a3d241637666fd1dfc72d59317307b6320bf325885b2334cbd67f27b",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.708Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3142 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xd7b0dd83c7bafbd3a9de56e2be6951c1c0a6d649c1ebbe846d4a3b8bc05936cd",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:10.712Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3143 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xbbe64688373a28c2c196ccec21eb83d3e75bf9fd5cda45a88974bbb4a2b78bcf",
+    "gasUsed": "62147",
+    "gasPrice": "20012000",
+    "costWei": "1243685764000",
+    "at": "2026-12-05T17:28:10.717Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3144 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xba81fb00176928fbc10654049e8d49c843bae4d88ffd1ea2d997850071d3e527",
+    "gasUsed": "62147",
+    "gasPrice": "20012000",
+    "costWei": "1243685764000",
+    "at": "2026-12-05T17:28:10.719Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3145 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x1b7f826aae03e026fcda8faea0e7221fac4a99640e61fb0e5b0e71de51d54db2",
+    "gasUsed": "62147",
+    "gasPrice": "20012000",
+    "costWei": "1243685764000",
+    "at": "2026-12-05T17:28:10.720Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3146 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xea7524f2495a255f216c6541ec82d0365694f1b602312df0c2c3dbf2c9ca88fb",
+    "gasUsed": "62147",
+    "gasPrice": "20012000",
+    "costWei": "1243685764000",
+    "at": "2026-12-05T17:28:10.722Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3147 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xdbf76c146a1800d2e3b22e80438033d6e565121275bb7c05cdf2c7f1480ddd8a",
+    "gasUsed": "62147",
+    "gasPrice": "20012000",
+    "costWei": "1243685764000",
+    "at": "2026-12-05T17:28:10.724Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3148 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x7abc108129009657a08a4d6d9cfb112574c3ad4806dff5c5227c0d0d31d2f48a",
+    "gasUsed": "62147",
+    "gasPrice": "20066000",
+    "costWei": "1247041702000",
+    "at": "2026-12-05T17:28:10.725Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3149 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xcc5ee46b0222c255328f48e02b2c255d6f8cc00640996410afe45a16d9340bd5",
+    "gasUsed": "62147",
+    "gasPrice": "20066000",
+    "costWei": "1247041702000",
+    "at": "2026-12-05T17:28:10.727Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3150 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x41f0f0538a6092abb4c07f68b43c0c5c5a853bdf72c7002f7b42747845a2dc5b",
+    "gasUsed": "62147",
+    "gasPrice": "20084000",
+    "costWei": "1248160348000",
+    "at": "2026-12-05T17:28:12.184Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3151 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x6daaaf6054bee8850743f220a65b48d2ca73ed2f96dbecdc4ed8869ea43ec0b9",
+    "gasUsed": "62147",
+    "gasPrice": "20084000",
+    "costWei": "1248160348000",
+    "at": "2026-12-05T17:28:12.187Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3152 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x0becba5bad98cae2d56767d27ce2322a4c7910e263a36deb7ebb178ffa81a6a3",
+    "gasUsed": "62147",
+    "gasPrice": "20100000",
+    "costWei": "1249154700000",
+    "at": "2026-12-05T17:28:12.189Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3153 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xa02a982ce3fdd6ccfb1c9ef87b4dc2d53838c64bfc985130084d16936571dd5c",
+    "gasUsed": "62147",
+    "gasPrice": "20100000",
+    "costWei": "1249154700000",
+    "at": "2026-12-05T17:28:12.192Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3154 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x11132d4e00433114e0b5dea5d7f1ee1ffe75f9dc48408e6247279ef06d801e68",
+    "gasUsed": "62147",
+    "gasPrice": "20100000",
+    "costWei": "1249154700000",
+    "at": "2026-12-05T17:28:12.194Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3155 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xdb2ebad1d3d0bdb02e6989e2535dc93c5998773311649b2092fb28626b244cda",
+    "gasUsed": "62147",
+    "gasPrice": "20100000",
+    "costWei": "1249154700000",
+    "at": "2026-12-05T17:28:12.196Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3156 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xe47d3635b2888bd8c4538d860dbe770f8264ac5d384e7d2769fc089926bec093",
+    "gasUsed": "62147",
+    "gasPrice": "20100000",
+    "costWei": "1249154700000",
+    "at": "2026-12-05T17:28:12.199Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3157 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0xe86f1841c90ad524c3bdd4451d2d31d027095ee4110d455598d94e83e8f9202a",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:12.201Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3158 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x70bf401db71477507a95f958233069c4e4ae36ba088cec7667a1a1fc616f93f9",
+    "gasUsed": "62135",
+    "gasPrice": "20000000",
+    "costWei": "1242700000000",
+    "at": "2026-12-05T17:28:12.203Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund buyer#3159 0.020000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x0391191b4903aedb518263d4f5af01eba842d6f81cacd7cd8ba0764babf7b0a0",
+    "gasUsed": "62147",
+    "gasPrice": "20000000",
+    "costWei": "1242940000000",
+    "at": "2026-12-05T17:28:12.206Z"
+  },
+  {
+    "step": "fund-buyers-C",
+    "label": "fund watchdog 0.100000 USDC",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x3afd155b33d78e8860ac810a2d71e1b3fa189b914475e7553f9547f961ff268a",
+    "gasUsed": "62159",
+    "gasPrice": "20000000",
+    "costWei": "1243180000000",
+    "at": "2026-12-05T17:28:12.208Z"
+  },
+  {
+    "step": "harden",
+    "label": "closeEpoch A epoch 2 (empty, re-checked just before sending)",
+    "from": "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9",
+    "tx": "0x4e2b7abc5a20a33434b451ab764d7544df45896a42b3dc3b46f2345172445471",
+    "gasUsed": "112989",
+    "gasPrice": "20012000",
+    "costWei": "2261135868000",
+    "at": "2026-12-05T17:28:22.805Z"
+  },
+  {
+    "step": "commit",
+    "label": "commitResponses A epoch 3 (65 leaves)",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0xf838e8ed93555a65df12a2639d0f6f5b85a6b1e715927bb373af48cf37676acb",
+    "gasUsed": "51098",
+    "gasPrice": "20010000",
+    "costWei": "1022470980000",
+    "at": "2026-12-05T17:31:27.648Z"
+  },
+  {
+    "step": "close",
+    "label": "closeEpoch A epoch 3",
+    "from": "0x822b55d937592D4F46d226f7d64851194FF53fC7",
+    "tx": "0xa1308de3a1adc3f8d654be21a331a642e11eb1c0b231448096e067a2de490d47",
+    "gasUsed": "90635",
+    "gasPrice": "20088000",
+    "costWei": "1820675880000",
+    "at": "2026-12-05T17:31:29.020Z"
+  },
+  {
+    "step": "watchdog-claim",
+    "label": "openClaim epoch 3",
+    "from": "0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95",
+    "tx": "0x6c66149213405efd7803e8f28431b49d2f59918a72eec8d7d3132c967f18ac80",
+    "gasUsed": "125816",
+    "gasPrice": "20000000",
+    "costWei": "2516320000000",
+    "at": "2026-12-05T17:31:37.293Z"
   }
 ]
