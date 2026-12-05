@@ -207,9 +207,6 @@ Conflict of interest: I (Wei Wei) work at Kleros as its Event Manager. Outside t
 
 ## How it was built
 
-<!-- DRAFT: Wei Wei to confirm every line of this section before submitting. Remove a line rather than soften it if it is not exactly right. -->
-> **DRAFT: Wei Wei to confirm every line.**
-
 Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they set the direction, made the product and design calls, ran the real-network side and the partner coordination, tested it as a user, and present it. Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs under that direction. Dated entries are in [docs/planning/decisions-log.md](docs/planning/decisions-log.md).
 
 **Product direction**

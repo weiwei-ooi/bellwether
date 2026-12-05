@@ -2,7 +2,7 @@
 
 From the Bellwether team, ETHGlobal Agentic Markets (3 to 6 Dec 2026), for the "Build with Uniswap" prize. Everything below was hit while building one feature on Arbitrum Sepolia (421614): a refunded buyer takes its USDC refund in ETH through a contract that drives the v4 PoolManager directly. What we built and where: [README.md § Uniswap](README.md#uniswap). The live run: [docs/uniswap-demo.md](docs/uniswap-demo.md).
 
-Feedback form: _(Wei Wei: add the link to the submitted feedback form here.)_
+Feedback form: submitted through the [Uniswap hackathon feedback form](https://developers.uniswap.org/hackathon-feedback) on 5 Dec 2026, summarizing this file.
 
 ## What we used
 

@@ -22,3 +22,4 @@
 - **3 Dec 2026, 17:55 UTC (Wei Wei):** created the public repository weiwei-ooi/bellwether and later enabled GitHub Pages for the dashboard.
 - **4 Dec 2026, ~18:15 UTC (Wei Wei):** first guided walkthrough of the live dashboard as a first-time visitor; got lost at the epoch case panel and asked for overnight multi-round scrutiny "from every single direction". This started the newcomer-clarity review rounds.
 - **5 Dec 2026, ~04:30 UTC (Wei Wei):** got more Sepolia ETH from the Google faucet and approved bridging it to Arbitrum Sepolia (0.04 ETH, L1 tx 0x5c4f4c6cd089859d9dffdc3608676a6fc5d8c7e1f022daca953475a4a7e8546b). Asked for the README credits to show their involvement in full, truthfully.
+- **5 Dec 2026, 04:52 UTC (Wei Wei):** approved the README "How it was built" section (DRAFT markers removed) and submitted the Uniswap developer feedback form.
