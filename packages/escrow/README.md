@@ -31,7 +31,7 @@ pattern), Coinbase (commerce-payments), x402 Foundation (`@x402/*`).
 | `scripts/estimate-live.ts` | Live cost estimate from a finished fork rehearsal: fork L2 gas plus the live L1 data component (NodeInterface `eth_call`); writes `data/escrow-live-estimate.json`. |
 | `vendor/x402-evm-kleros/` | `@x402/evm` 2.33.0 dist with Diogo's resolver patch only (see `BELLWETHER-PATCH.md`). |
 
-## Run (fork only until the live go)
+## Run
 
 ```sh
 pnpm --filter @bellwether/escrow test                  # vitest (vendor checksums, hashes, policies, keeper)
@@ -41,6 +41,12 @@ ANVIL=$(which anvil) bash scripts/e2e-fork.sh          # fresh fork on :8743, de
 Live mode is refused by `scripts/deploy.ts`, `scripts/demo.ts` and every sending command of `scripts/live.ts` unless
 `ESCROW_LIVE=go` (spec §11: after class D's rulings and Wei Wei's go). The live run, step by step, with costs and
 timing: [`docs/escrow-runbook.md`](../../docs/escrow-runbook.md).
+
+The one live run (Arbitrum Sepolia, 5 Dec 2026: 9 buyers, Kleros cases 245-247 all ruled as promised, r̂ = 0/3, so
+every payment was captured in full and no refund was due) is written up in
+[`docs/live-demo.md`](../../docs/live-demo.md#escrow-class). Its report and deployment file are in
+`data/escrow-report-arbitrumSepolia.json` and `data/escrow-deployment-arbitrumSepolia.json`. A nonzero refund by
+`void` and a buyer's `reclaim` are exercised on forks only (`data/escrow-report-fork.json`).
 
 ## Keys and state
 

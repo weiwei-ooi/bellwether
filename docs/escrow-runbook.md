@@ -16,7 +16,7 @@ deployment, x402 auth-capture patch, collect-only custom operator), Coinbase (co
 
 **Who runs it and what has run so far:**
 - The **conductor** runs every command below from `packages/escrow`, on the machine that holds the secrets dir. The scripts load the keys themselves and print addresses only.
-- Claude has rehearsed this on forks only (section 7). Nothing in this file has been sent to the real network.
+- Claude rehearsed this on forks (section 7), then ran it once live on Arbitrum Sepolia on Sat 5 Dec 2026 (cases 245-247, r̂ = 0/3; docs/live-demo.md, Escrow class).
 
 ## 0. Go / no-go
 

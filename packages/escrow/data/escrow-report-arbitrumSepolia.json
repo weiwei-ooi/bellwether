@@ -1,0 +1,346 @@
+{
+  "v": 1,
+  "rail": "escrow",
+  "network": "arbitrumSepolia",
+  "generatedAt": "2026-12-05T22:29:38.696Z",
+  "credits": "Kleros x402 escrow deployment and auth-capture patch by Diogo (kleros-x402); escrow contracts: Coinbase commerce-payments v1.1 (AuthCaptureEscrow, ERC3009PaymentCollector)",
+  "deployment": {
+    "network": "arbitrumSepolia",
+    "chainId": 421614,
+    "vault": "0xbBC214d8aD2DEABBe301bf55D20a42EDcB6Fa16A",
+    "operator": "0x19f280cAbE6439DdD64663d95F3be7d85939b82a",
+    "tokenStore": "0x89db8Fa1EA19EC23C812A736f49aD918b7E46153",
+    "owner": "0x9e461c9766B8694Fdb943292d606ea618A0160Bd",
+    "seller": "0xE75bFc1Fb5DB18022B7Be6b73A569875A886E396",
+    "signer": "0xCC3e49cF329404a41600D8D58FCC3cE4973C3495",
+    "arbitrator": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+    "vrfCoordinator": "0x5CE8D5A2BC84beb22a398CCA51996F7930313D61",
+    "vrfSubId": "51303945332969936018202199920133407561493878239523391368113686902525713857674",
+    "templateId": "205",
+    "price": "20000",
+    "minHold": "3467400",
+    "maxHold": "3553800",
+    "deployBlock": "335286804",
+    "txs": {
+      "BellwetherEscrowVault": "0x2ee700537b34bd74cdb0291ad4fd30c3538f1bc99d4872ceba1c4eda852f984c",
+      "BellwetherEscrowOperator": "0xb49008e2911e0ad809e3a82812ebe1d45920fec840abb87a8af1ea848dc3f886",
+      "setTemplateId": "0xbf78fa8f0767c800e93a82858072287d65cf8302a66f85ff1867dd30be115beb",
+      "fundFees": "0x30602a6fa47b296f4931098df51bf12866c60cfb66468080182d7ec9ff307b39"
+    },
+    "config": {
+      "sellerName": "Sage Research API - escrow",
+      "k": 3,
+      "spares": 1,
+      "auditBps": 10000,
+      "epochDuration": 3600,
+      "holdback": 7200,
+      "disclosureWindow": 600
+    }
+  },
+  "epochs": [
+    {
+      "epoch": "0",
+      "final": true,
+      "liable": "0",
+      "decided": "3",
+      "sales": 9,
+      "uncoveredSales": [],
+      "disputes": [
+        {
+          "disputeId": "245",
+          "slot": 0,
+          "saleIndex": 8,
+          "ruled": true,
+          "ruling": 2,
+          "corePeriod": 4,
+          "coreRuled": true,
+          "overridden": false,
+          "appealDefence": [],
+          "fileTx": "0xf2fa3f84bac774e4614f70ba5a7f62311669fc5089d13c9fc237e6a02b683f09",
+          "evidenceTx": "0x31c47ed41d8b8a9f344c2f0e21b8a90090beb437fd8f3cb7467fc400c6a5d638",
+          "ruledBy": "kleros",
+          "page": "https://v2-testnet.kleros.builders/#/cases/245/overview"
+        },
+        {
+          "disputeId": "246",
+          "slot": 1,
+          "saleIndex": 0,
+          "ruled": true,
+          "ruling": 2,
+          "corePeriod": 4,
+          "coreRuled": true,
+          "overridden": false,
+          "appealDefence": [],
+          "fileTx": "0xf2fa3f84bac774e4614f70ba5a7f62311669fc5089d13c9fc237e6a02b683f09",
+          "evidenceTx": "0x01fc391b4b295df1ba5171b15f7bfbde752e2558f96e77e321a37471d8e486ae",
+          "ruledBy": "kleros",
+          "page": "https://v2-testnet.kleros.builders/#/cases/246/overview"
+        },
+        {
+          "disputeId": "247",
+          "slot": 2,
+          "saleIndex": 2,
+          "ruled": true,
+          "ruling": 2,
+          "corePeriod": 4,
+          "coreRuled": true,
+          "overridden": false,
+          "appealDefence": [],
+          "fileTx": "0xf2fa3f84bac774e4614f70ba5a7f62311669fc5089d13c9fc237e6a02b683f09",
+          "evidenceTx": "0x256d69d7d96e861be6f5ee9d19cf6f50f39faf423eaa0729c419a6ac8ff4cf76",
+          "ruledBy": "kleros",
+          "page": "https://v2-testnet.kleros.builders/#/cases/247/overview"
+        }
+      ],
+      "appealAlerts": [],
+      "txs": [
+        {
+          "what": "commitResponses",
+          "tx": "0x49a2ef9d77e119a0f4d3d55c711f824da6adbbae8d7b4be480cb94626de7406d"
+        },
+        {
+          "what": "closeEpoch",
+          "tx": "0xdfd8ffa212ef0dc4883c3793956ca0a94ef62c8861eee59789b220fa8cc83ff7"
+        },
+        {
+          "what": "requestRandomness",
+          "tx": "0xd956287be9423febc4fee9d5ab4c53f467e6578b7b9f7bae6cf33bd5b3084753"
+        },
+        {
+          "what": "drawSample",
+          "tx": "0xb826fa77dede946d5ef76c9e9785b5fd2d956424c07f0b425f80ba72b519bb7f"
+        },
+        {
+          "what": "disclose slot 0",
+          "tx": "0x127c5fff19cc0f79682cc7467c63d22fe060c97af074329654e3cc8ac64aded9"
+        },
+        {
+          "what": "disclose slot 1",
+          "tx": "0x26337bc80b4f0c814bd7d4c0c216ff5c57994d7f9d111080b58d86a59dc24b66"
+        },
+        {
+          "what": "disclose slot 2",
+          "tx": "0xb51bd633f47ba7cbf486fc85ff116466cde37effff7b8d7b25df4b138d92b0b2"
+        },
+        {
+          "what": "disclose slot 3",
+          "tx": "0x9a5eea8157bf1b2e535e0dd6ff6be507690437eb0aeba237a89cfcd96714921d"
+        },
+        {
+          "what": "fileDisputes",
+          "tx": "0xf2fa3f84bac774e4614f70ba5a7f62311669fc5089d13c9fc237e6a02b683f09"
+        },
+        {
+          "what": "evidence #245",
+          "tx": "0x31c47ed41d8b8a9f344c2f0e21b8a90090beb437fd8f3cb7467fc400c6a5d638"
+        },
+        {
+          "what": "evidence #246",
+          "tx": "0x01fc391b4b295df1ba5171b15f7bfbde752e2558f96e77e321a37471d8e486ae"
+        },
+        {
+          "what": "evidence #247",
+          "tx": "0x256d69d7d96e861be6f5ee9d19cf6f50f39faf423eaa0729c419a6ac8ff4cf76"
+        },
+        {
+          "what": "passPeriod(245)",
+          "tx": "0x6d8ac03832034b90be65c0425486e31bc4df3ca02adad10f4e82d3118c99b148"
+        },
+        {
+          "what": "passPeriod(246)",
+          "tx": "0x2126474107c74b57797e9c335d821e4c986e29739ce22e97e6fa69de13975d54"
+        },
+        {
+          "what": "passPeriod(247)",
+          "tx": "0xd6ecc6b026a51cb9fcd110530e7008d5428aa613e17a589d623cbf1d4daebdd0"
+        },
+        {
+          "what": "finalize",
+          "tx": "0xd1fca48bd9ea956e1fc78a03f284ce93b8275ceae12e9706ac5ae8f680c95c1c"
+        },
+        {
+          "what": "settle 0x0c8bc558",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x5aba2b91",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x0d74325b",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x65ab47e8",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x9c367d83",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x24f0c1ea",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0xb443f97a",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x7da547a4",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        },
+        {
+          "what": "settle 0x083c059c",
+          "tx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133"
+        }
+      ]
+    },
+    {
+      "epoch": "1",
+      "final": false,
+      "liable": "0",
+      "decided": "0",
+      "sales": 0,
+      "uncoveredSales": [],
+      "disputes": [],
+      "appealAlerts": [],
+      "txs": []
+    }
+  ],
+  "payments": [
+    {
+      "payer": "0x312A3F79EC6e8fF83876b418E88a84245EBa324A",
+      "paymentHash": "0x0c8bc558d68dd70902084edada7a24da023a4d55507a4d77ef9a46ef56850bd9",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0xacb1317ffcbfdbf38bb78b1b299280853ccb7b25be0d16c8a8b65c6e08d31e8a",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0xdf2BAf1570397C1A3f917536F7361F3C10e760F5",
+      "paymentHash": "0x5aba2b91419c75773d14a4dcf5841153763ef759dd453984fb8c2dec587d573e",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0x6b1d9ee065a467f92ca057816cbbc3b26c8e79f618846ad407e2cab03c544f51",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0x662CD5a72F124F58bAB45B800c21621540BBf614",
+      "paymentHash": "0x0d74325be3642079aae86a09c5ca9480b0e238a6066804bb79a004b073694217",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0xcd76e28fd354dc43fd61492e6c54fa1d1a011c7afba3d945a66b96c9d171f515",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0xb4C994D1244b3932465A430A1611F04d4A86eF53",
+      "paymentHash": "0x65ab47e89e0a4ee505ccfd503177c72adc3b8191d85cbd5839fa6d846717b863",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0xf0462738a0eb3dbd5aae3f39b5eada54e9f0cd8a17a69ed0e0776b820ddda42c",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0x5b06680C52d12C3b297911dC2c1A2817686EFfEf",
+      "paymentHash": "0x9c367d8358aa61a6bffc5d95dea342e2f24255605dc0c21490f143bdc42939f0",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0xa60acb84bd225f7a2b201d8ab5fd27342e538c567f4d6566821184dd0dd2fd12",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0x4875986C72a6f9d7F641A7aF8e0FBfA077966B56",
+      "paymentHash": "0x24f0c1ea349b59d1a515ab488c3f32b23cd7c05ebb670e1c8e31adf103c0d35a",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0x78a26a8b5bbf9affcbe60fa2c0aa67c32abf6d7a4bc9c64c93293b63e5073598",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0x0716EEAE0B1976fc138536cD6bF874A4bdD26674",
+      "paymentHash": "0xb443f97a0a32df4c2f4cfcfa4e89c156a0896e6b758cc391205ad894611f2040",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0x29fd369f6a64c137ceb174257bb0c9dd7ed259d2103d9f748c80424cc38a66d8",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0xA11a72Fa5D8807EE2BbcB47B8931c81612b35165",
+      "paymentHash": "0x7da547a434d67c592523c90bf5364b50d779d35cd2b75212c8a6f66263a10cf2",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0x9dfe99832d542f49a004cbd77d7e76087674a3b3f18b1efa2046fa4bb8198e9c",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    },
+    {
+      "payer": "0x5C5f3e213f76962eAe35967E2273eFc846E497F4",
+      "paymentHash": "0x083c059c8e5b9e35803f8f62ab9b2f5f8b963690a121c3b902face91b191c2f6",
+      "epoch": "0",
+      "state": "Done",
+      "captured": "20000",
+      "voided": "0",
+      "capturable": "0",
+      "authorizeTx": "0xad41f554253a3c5fa7a68ddadad1fcb70c037aaa079c9cb0fbd656074ce3da1b",
+      "settleTx": "0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133",
+      "refundTransfer": null,
+      "reclaimedByBuyer": false
+    }
+  ],
+  "unsettled": 0,
+  "balances": {
+    "tokenStoreUsdc": "0",
+    "sellerPayoutUsdc": "180000",
+    "vaultUsdc": "0",
+    "operatorUsdc": "0",
+    "vaultEth": "810000000000000",
+    "feePool": "810000000000000"
+  },
+  "gasCostWeiByKey": {
+    "0x4f24f4e1fe8695acEC9c22aC6636efa48bD9ADb9": "14028873838000",
+    "0x9e461c9766B8694Fdb943292d606ea618A0160Bd": "206569489980000",
+    "0xCC3e49cF329404a41600D8D58FCC3cE4973C3495": "16497810600000"
+  },
+  "checks": [],
+  "notes": []
+}

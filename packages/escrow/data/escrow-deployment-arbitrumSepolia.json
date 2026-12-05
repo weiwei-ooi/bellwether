@@ -1,0 +1,33 @@
+{
+  "network": "arbitrumSepolia",
+  "chainId": 421614,
+  "vault": "0xbBC214d8aD2DEABBe301bf55D20a42EDcB6Fa16A",
+  "operator": "0x19f280cAbE6439DdD64663d95F3be7d85939b82a",
+  "tokenStore": "0x89db8Fa1EA19EC23C812A736f49aD918b7E46153",
+  "owner": "0x9e461c9766B8694Fdb943292d606ea618A0160Bd",
+  "seller": "0xE75bFc1Fb5DB18022B7Be6b73A569875A886E396",
+  "signer": "0xCC3e49cF329404a41600D8D58FCC3cE4973C3495",
+  "arbitrator": "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+  "vrfCoordinator": "0x5CE8D5A2BC84beb22a398CCA51996F7930313D61",
+  "vrfSubId": "51303945332969936018202199920133407561493878239523391368113686902525713857674",
+  "templateId": "205",
+  "price": "20000",
+  "minHold": "3467400",
+  "maxHold": "3553800",
+  "deployBlock": "335286804",
+  "txs": {
+    "BellwetherEscrowVault": "0x2ee700537b34bd74cdb0291ad4fd30c3538f1bc99d4872ceba1c4eda852f984c",
+    "BellwetherEscrowOperator": "0xb49008e2911e0ad809e3a82812ebe1d45920fec840abb87a8af1ea848dc3f886",
+    "setTemplateId": "0xbf78fa8f0767c800e93a82858072287d65cf8302a66f85ff1867dd30be115beb",
+    "fundFees": "0x30602a6fa47b296f4931098df51bf12866c60cfb66468080182d7ec9ff307b39"
+  },
+  "config": {
+    "sellerName": "Sage Research API - escrow",
+    "k": 3,
+    "spares": 1,
+    "auditBps": 10000,
+    "epochDuration": 3600,
+    "holdback": 7200,
+    "disclosureWindow": 600
+  }
+}

@@ -2,7 +2,7 @@
 
 Scope: `packages/contracts/src/escrow/{BellwetherEscrowOperator, BellwetherEscrowVault, IAuthCaptureEscrow}.sol`,
 `packages/escrow/` (facilitator, seller route, buyer policy, keeper, deploy, vendored `@x402/evm` 2.33.0 with
-Diogo's patch). Spec: `docs/spec/escrow-rail.md` §7. Status: fork only; nothing deployed on a real network.
+Diogo's patch). Spec: `docs/spec/escrow-rail.md` §7. Status when written: fork only. One live run on Arbitrum Sepolia followed on 5 Dec 2026 (docs/live-demo.md, Escrow class).
 
 Credits: the escrow and collector are Coinbase commerce-payments v1.1 as deployed by Diogo (kleros-x402); the
 auth-capture x402 patch and the collect-only custom-operator pattern are Diogo's.
