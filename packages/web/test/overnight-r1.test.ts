@@ -15,7 +15,7 @@ const V = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179" as const;
 
 describe("audit wording: a 100% audit is not a lottery (#43)", () => {
   it("names a lottery only below 100%", () => {
-    expect(originText("audit", 10000)).toBe("the audit (this vault audits every epoch)");
+    expect(originText("audit", 10000)).toBe("the audit (this vault was set to audit every epoch)");
     expect(originText("audit", 500)).toBe("the audit lottery");
     expect(originText("audit")).toBe("the audit lottery");
     expect(originText("claim", 10000)).toBe("a buyer claim");

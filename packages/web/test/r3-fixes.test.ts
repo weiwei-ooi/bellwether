@@ -12,7 +12,7 @@ const ctx: TextCtx = { liable: 0, decided: 0, sales: 10, sampled: 0, refundedSal
 
 describe("a 100% audit vault is never called a lottery (r3 issue 0)", () => {
   it("timeline Audit step", () => {
-    expect(auditDoneDetail(10_000)).toMatch(/audits every epoch/);
+    expect(auditDoneDetail(10_000)).toMatch(/was set to audit every epoch/);
     expect(auditDoneDetail(10_000)).not.toMatch(/lottery/);
     expect(auditDoneDetail(2_500)).toMatch(/audit lottery/);
   });

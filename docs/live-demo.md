@@ -10,8 +10,8 @@ The pre-kickoff plan in [docs/planning/](planning/) is kept unchanged as the rec
 
 | The planning docs say | What is true now |
 |---|---|
-| Sage "makes up citations" or "fakes a third of them", "citations that don't exist" | Through class C, every cheat cites a real section of a real standard, just the wrong one, on a disclosed 40% of sales (`packages/seller/src/cheat.ts`); the claim itself may even be true, and the policy rules it "not as promised" because the cited excerpt does not support it. In class D about half the cheats cite the right section for a claim it contradicts (`falseClaim`). |
-| The main story is 150 buyers, 2 of 5 liable, 40% back | The main story is class C (vault A epoch 1): 65 sales, 4 of 5 liable, 80% back, run by the agents. Class A (150 sales, 2/5, 40%) is real but filed by scripts. |
+| Sage "makes up citations" or "fakes a third of them", "citations that don't exist" | Through class C, every cheat cites a real section of a real standard, just the wrong one, on a disclosed 40% of sales (`packages/seller/src/cheat.ts`); the statement itself may even be true, and the policy rules it "not as promised" because the cited excerpt does not support it. In class D about half the cheats cite the right section for a statement it contradicts (`falseClaim`). |
+| The main story is 150 buyers, 2 of 5 liable, 40% back | The main story is class C (vault A epoch 1): 65 sales, 4 of 5 not as promised, 80% back, run by the agents. Class A (150 sales, 2/5, 40%) is real but filed by scripts. |
 | "Press Distribute", "one transaction refunds all 150" | There is no Distribute button. The dashboard has a "Replay: court, then refund" button. Class C's refunds took two transactions. |
 | A "conservative mode refunds at the interval's lower bound" | Not built. Every buyer gets r̂ = liable / decided. |
 | An "audit levy skimmed from each sale" pays for audits and makes wash buying costly | There is no levy. In v0, audit court fees are paid by the operator, who tops up the vault's fee pool. |
@@ -65,7 +65,7 @@ Keep each answer to two or three sentences. Each one below matches the code as o
 There is no levy in v0. When the audit lottery sends an epoch to court, the court fees come from ETH the operator tops up into the vault's fee pool. A per-sale levy, converted to ETH through the same Uniswap converter, is the obvious v1 design, but it is not built.
 
 **"Does the claimant get its bond back?"**
-No. The claim bond is `min(k, n) × arbitrationCost` (5 × 0.00081 = 0.00405 ETH for class C) and it pays for the disputes. It is not returned even when the claim is upheld. Loser pays, with the bond reimbursed from the held-back revenue when r̂ > 0, is the v1 fix. At demo scale the bond (about 6.5 USD at 1,600 USD/ETH) is far more than the watchdog got back on its own five purchases (0.08 USDC).
+No. The claim bond is `min(k, n) × arbitrationCost` (5 × 0.00081 = 0.00405 ETH for class C) and it pays for the disputes. It is not returned even when the claim is upheld. Loser pays, with the bond reimbursed from the held-back revenue when r̂ > 0, is the v1 fix. At demo scale the bond (0.00405 ETH, roughly 6 USD at today's price; the break-even card on How it works shows the live dollar figure) is far more than the watchdog got back on its own five purchases (0.08 USDC).
 
 **"Who gets refunded: only the complainers, or only sales before the claim?"**
 Every sale in the epoch, at `amount × liable / decided`. A claim can be opened only after the epoch has closed and before the sample is drawn, so there are no sales after it. In class C that was all 65 sales, the claimant's five included.
@@ -74,7 +74,7 @@ Every sale in the epoch, at `amount × liable / decided`. A claim can be opened 
 On the testnet, court 8 is served by one AI juror account, 0x2453…d8C6, which took all three seats in every one of our cases. It is a generic bot that rules on every court-8 testnet case; we coordinated with its operator on funds and uptime only, and our labels were never in the case files it ruled on. So 14 of 14 shows the pipeline works, not that the court is accurate. A mainnet Kleros court for agent commerce would draw staked jurors, and r̂ measures whatever that court decides, mistakes included.
 
 **"What about ties, refusals and ruling 0?"**
-Kleros returns 0 for a refusal, a tie, or a round where no vote is revealed. The vault replaces a 0 with a spare sale (vault A has 2 spares); with no spare left, that case is dropped from the estimate; only if every case ends at 0 is the epoch ruled fully liable, because the seller controls whether its answers can be judged. None of our 14 cases ended at 0.
+Kleros returns 0 for a refusal, a tie, or a round where no vote is revealed. The vault replaces a 0 with a spare sale (vault A has 2 spares); with no spare left, that case is dropped from the estimate; only if every case ends at 0 does the whole epoch count as not as promised (every buyer refunded in full), because the seller controls whether its answers can be judged. None of our 14 cases ended at 0.
 
 **"What about appeals? What if Kleros is slow?"**
 Anyone can fund an appeal during the appeal period, which is 45 minutes in testnet court 8. The vault acts only on the final ruling KlerosCore executes, so an appeal just delays the refund. The escape hatch is `COURT_TIMEOUT`, a fixed 30 days from the sample: after that anyone can `expire()` the epoch, which refunds every buyer in full. That fails safe for buyers, but it could override a ruling still in funded appeals; v1 ties the timeout to the court's periods and never expires a dispute that is still moving. No case here was appealed.
@@ -83,10 +83,10 @@ Anyone can fund an appeal during the appeal period, which is 45 minutes in testn
 "Yes: I work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event. The juror that ruled our cases is a generic testnet bot run by a Kleros contributor; we coordinated with its operator only on testnet funds and on keeping it online." Say it in the opening line too, before anyone asks.
 
 **"Does this ever pay for itself?"**
-Not at demo scale, and the README says so. Five testnet cases cost 0.00405 ETH, about 6.5 USD at 1,600 USD/ETH, which is the revenue of about 320 two-cent sales. For the court to cost 10% of an epoch's revenue at k = 5, an epoch needs about 3,200 such sales. The sample size stays fixed as the epoch grows, which is the point: cost per sale falls as volume rises.
+Not at demo scale, and the README says so. Five testnet cases cost 0.00405 ETH, roughly 6 USD at today's Chainlink price, which is the revenue of roughly 300 two-cent sales. For the court to cost 10% of an epoch's revenue at k = 5, an epoch needs a few thousand such sales (about 2,850 at today's price). The break-even card on How it works computes this live: it starts at a 5% target, so type 10 in its "court cost target (%)" box to show the 10% figure. The sample size stays fixed as the epoch grows, which is the point: cost per sale falls as volume rises.
 
 **"Why not judge every sale?"**
-Cost. Judging all 65 class C sales would have cost 65 × 0.00081 = 0.053 ETH, about 84 USD, for 1.30 USD of revenue. A random sample drawn after the seller committed its responses gives an unbiased estimate of the share the court would find bad, at a fixed cost; courts use the same method (Hilao v. Estate of Marcos: 137 sampled claims decided 9,541).
+Cost. Judging all 65 class C sales would have cost 65 × 0.00081 = 0.053 ETH, roughly 75 USD at today's price, for 1.30 USD of revenue. A random sample drawn after the seller committed its responses gives an unbiased estimate of the share the court would find bad, at a fixed cost; courts use the same method (Hilao v. Estate of Marcos: 137 sampled claims decided 9,541).
 
 **"Can a seller wash-buy to dilute or recapture refunds?"**
 Yes, it is a real v0 limit. A seller buying honest answers from itself lowers the sampled rate, and its own refunds come back to it. Refunds are capped at what each buyer paid and cover only that epoch; weighting by verified buyers is future work, and we do not claim to solve it.
@@ -95,7 +95,7 @@ Yes, it is a real v0 limit. A seller buying honest answers from itself lowers th
 Not for precision, which is why every rate is shown with its Wilson 95% interval (4 of 5 is 0.37-0.97). The estimate is unbiased, not precise; at a 10% cheat rate, five cases find nothing 59% of the time. In production k should grow with the money at stake.
 
 **"Can the seller cheat only on sales that won't be checked?"**
-No. The seller must commit a Merkle root of every response within 10 minutes of the epoch closing (`COMMIT_GRACE`); only then can randomness be requested, and the sample is drawn from the VRF word, so no one knows which sales will be checked when they are served. A second, different signed response for the same sale is a provable equivocation that rules the whole epoch liable.
+No. The seller must commit a Merkle root of every response within 10 minutes of the epoch closing (`COMMIT_GRACE`); only then can randomness be requested, and the sample is drawn from the VRF word, so no one knows which sales will be checked when they are served. A second, different signed response for the same sale is a provable equivocation that counts the whole epoch as not as promised, so every buyer is refunded in full.
 
 **"Is the ENS record trustworthy if your operator writes it?"**
 Partly. The writer contract computes the rate on chain from counters that can only go up, so a stolen keeper key cannot lower a counter. It can still lower the rate by raising the case count (6 of 10 to 6 of 6000 is 0.01), and the keeper machine also holds the writer owner's key, which can move the payee. So the record is trusted to mirror the vaults: each write cites the Arbitrum transaction it mirrors, and the dashboard recomputes the rate, interval, epochs and sales from the vault and says when they differ.

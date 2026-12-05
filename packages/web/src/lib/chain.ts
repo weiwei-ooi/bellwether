@@ -329,7 +329,7 @@ export function pendingOriginStep(court: string, auditBps: number, closed: boole
  *  only drew the sales. Pure (tested). */
 export function auditDoneDetail(auditBps: number): string {
   return auditBps >= 10_000
-    ? "this vault audits every epoch, so it went to court once the random number came back (no complaint needed)"
+    ? "this vault was set to audit every epoch, so it went to court once the random number came back (no complaint needed)"
     : "the audit lottery's random number picked this epoch for a check (no complaint needed)";
 }
 

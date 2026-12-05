@@ -870,10 +870,18 @@ export function paymentInfoFromReceipt(r: { logs: readonly { address: string; da
 export { PAYMENT_INFO_COMPONENTS };
 
 /** `tsx src/keeper.ts --fork|--live [--once] [--interval 60] [--max-topup-wei 3300000000000000] [--close-early]
- *  [--allow-foreign] [--appeal-defence-cap-wei 5000000000000000]`.
+ *  [--allow-foreign] [--appeal-defence-cap-wei 5000000000000000] [--only-epoch 0]`.
+ *  --only-epoch N: drive only epoch N through the court (r8: an outsider's later epoch is left alone).
  *  --allow-foreign: close an Open epoch even though some of its sales are in no seller-store record (the epoch is
  *  then contaminated: those sales cannot be disclosed). Audit round 2.
  *  Live: real VRF and Kleros rulings only (the fork-simulated word/rulings are demo-script options). */
+export function onlyEpoch(v: string | undefined): ((e: bigint) => boolean) | undefined {
+  if (v === undefined) return undefined;
+  if (!/^\d+$/.test(v)) throw new Error(`--only-epoch needs an epoch number, got ${v}`);
+  const n = BigInt(v);
+  return (e) => e === n;
+}
+
 export async function main(argv = process.argv) {
   const { arg, KEY_INDEX, loadDeployment, netFromArgs } = await import("./config.js");
   const { escrowAccount } = await import("./keys.js");
@@ -892,6 +900,9 @@ export async function main(argv = process.argv) {
     maxTopUpWei: BigInt(arg("max-topup-wei", argv) ?? "3300000000000000"),
     closeEarly: argv.includes("--close-early"),
     allowForeign: argv.includes("--allow-foreign"),
+    // r8: --only-epoch N: take only epoch N through the court, so an outsider's later epoch costs nothing and logs
+    // nothing. Settlement still covers every ready payment.
+    epochs: onlyEpoch(arg("only-epoch", argv)),
     appealDefenceCapWei: arg("appeal-defence-cap-wei", argv) !== undefined ? BigInt(arg("appeal-defence-cap-wei", argv)!) : undefined,
   });
   await keeperLoop({

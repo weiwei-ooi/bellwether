@@ -43,7 +43,7 @@ import { CLASS_E, exactRailRefs } from "../src/deploy.js";
 import type { KeeperState } from "../src/keeper.js";
 import { escrowKeys, TEST_MNEMONIC } from "../src/keys.js";
 import { inClassDWindow, liveSendRefusal } from "../src/liveGuard.js";
-import { appealChecks, balanceChecks, coverageChecks, paymentChecks, planFund } from "../src/liveChecks.js";
+import { appealChecks, balanceChecks, coverageChecks, outsiderEpochNote, paymentChecks, planFund } from "../src/liveChecks.js";
 import { indexEpoch } from "../../keeper/src/store.js";
 import type { SaleView } from "../../ops/lib/lifecycle.js";
 import { coreAppealAbi } from "../../ops/lib/appeal.js";
@@ -263,7 +263,10 @@ async function report() {
     // Audit round 2: every vault sale of the epoch must be covered by a seller-store record.
     const sales = (await pub.readContract({ address: d.vault, abi: vaultAbi, functionName: "salesPage", args: [BigInt(e), 0n, 10_000n] } as never)) as readonly SaleView[];
     const idx = indexEpoch(storeRecords, d.vault, BigInt(e), sales);
-    bad.push(...coverageChecks(e, sales.length, idx.missing));
+    // r8: a later epoch holding only an outsider's direct payments is noted, not failed (liveChecks.outsiderEpochNote).
+    const outsider = outsiderEpochNote(e, sales.length, idx.missing);
+    if (outsider) info.push(outsider);
+    else bad.push(...coverageChecks(e, sales.length, idx.missing));
     epochs.push({ epoch: e, final: final_, liable: liable.toString(), decided: decided.toString(), sales: sales.length, uncoveredSales: idx.missing, disputes, appealAlerts: rec.appealAlerts ?? [], txs: rec.txs });
   }
   const reclaimedLogs = new Set<string>();

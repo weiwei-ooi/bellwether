@@ -75,9 +75,8 @@ export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2, bad
         <strong className="font-medium">What is different:</strong> the judge. Instead of Kleros jurors, a Claude bot that we (the Bellwether team) run reads
         each case file and rules within seconds, under the same written policy the Kleros jurors get. On chain, the judge is a stand-in contract (
         <AddrLink address={mockArbitrator}>MockArbitrator</AddrLink>). The six answers sold here are prepared examples (three keep the promise, three
-        deliberately do not), and every epoch is audited (sent to the judge even when no buyer complains), so the whole loop can be watched in minutes instead of the hour or more that each real Kleros case
-        takes on the testnet (a mainnet Kleros court usually takes days).
-      </p>
+        deliberately do not), and the vault was set to audit every epoch (send it to the judge even when no buyer complains), so each demo run goes through the whole loop in minutes instead of the hour or more that each real Kleros case
+        takes on the testnet (a mainnet Kleros court usually takes days).      </p>
       <p className="mt-2 leading-relaxed">
         The real cases are on Kleros court 8. Nothing on this vault counts toward the home page&rsquo;s numbers or any ENS record.{" "}
         <a className="link" href={FFWD_README_URL} target="_blank" rel="noopener noreferrer">

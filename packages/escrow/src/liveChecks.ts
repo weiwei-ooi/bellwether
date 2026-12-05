@@ -58,6 +58,14 @@ export function coverageChecks(epoch: string, sales: number, missing: readonly n
   return [`epoch ${epoch}: ${missing.length} of ${sales} vault sale(s) have no seller-store record (sale index ${missing.join(", ")}): they cannot be disclosed, the epoch is CONTAMINATED (do not publish its r-hat without Wei Wei)`];
 }
 
+/** r8: a later epoch (not 0) none of whose sales has a seller-store record holds no sale of this run: someone paid the
+ *  operator directly after the run's epoch closed (authorize is open to anyone). A note, not a failure: the run's epoch
+ *  is not affected. Returns null when the epoch is the run's own, empty, or mixed (mixed still fails coverageChecks). */
+export function outsiderEpochNote(epoch: string, sales: number, missing: readonly number[]): string | null {
+  if (epoch === "0" || sales === 0 || missing.length !== sales) return null;
+  return `epoch ${epoch}: ${sales} sale(s) paid straight to the operator by someone outside this run (sale index ${missing.join(", ")}). Not part of this run; epoch 0's result and refunds are not affected`;
+}
+
 /** A Kleros ruling decided by single-sided appeal funding is not the jurors' (ops/lib/appeal.ts). */
 export function appealChecks(disputes: readonly { disputeId: string; overridden: boolean }[]): string[] {
   return disputes.filter((d) => d.overridden).map((d) => `dispute ${d.disputeId}: the ruling is a Kleros appeal OVERRIDE (one side funded the appeal alone): CONTAMINATED`);

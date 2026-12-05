@@ -80,6 +80,16 @@ function TabTitle({ title }: { title: string }) {
 function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
   const ep = useAsync(() => loadEpoch(vault, n), [vault, n]);
   const names = useAsync(() => namesByVault(SITE.sellers), []);
+  // Open at the top after a click (same cause as SellerView: cached data renders the full page at once and Chrome's
+  // scroll anchoring undoes Next's scroll-to-top, so a laptop screen opened far down). Not after Back/Forward, where
+  // the browser puts back the reader's place, nor with a #anchor or a case panel kept in this history entry.
+  // A timeout, because on Back/Forward Next renders this page inside the popstate event, before lastPopstate is set.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (shouldOpenAtTop(window.location.hash, panelFromHistory(), Date.now(), lastPopstate)) window.scrollTo(0, 0);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [vault, n]);
   const kv = knownVault(vault);
   const shownName = kv ? displaySellerName(kv.sellerName) : null;
   if (ep.status === "loading") return <EpochSkeleton label={`Reading epoch ${n} of ${shownName ?? "the vault"} from Arbitrum Sepolia`} />;
@@ -295,7 +305,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
       ? d.origin === "audit"
         ? ff
           ? `${refundWallets.size} buyers never complained; the epoch was audited anyway, so the Claude juror judged ${state.decided}.`
-          : `${refundWallets.size} buyers never complained; ${info.auditBps >= 10000 ? "this vault audits every epoch, so it went to court" : "the audit lottery sent it to court"}.`
+          : `${refundWallets.size} buyers never complained; ${info.auditBps >= 10000 ? "this vault was set to audit every epoch, so it went to court" : "the audit lottery sent it to court"}.`
         : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : external ? "The external arbitrator" : "Kleros"} judged ${state.decided}.`
       : phase === "distributing"
         ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
@@ -390,7 +400,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 ff
                   ? "audit (every fast-forward epoch)"
                   : info.auditBps >= 10000
-                    ? "the audit (this vault audits every epoch)"
+                    ? "the audit (this vault was set to audit every epoch)"
                     : `audit lottery (this vault audits ${(info.auditBps / 100).toFixed(0)}% of epochs)`
               ) : d.origin === "none" ? (
                 <span className="text-muted">nobody: no claim, not audited</span>
@@ -540,7 +550,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                         ff
                           ? "None of them complained."
                           : info.auditBps >= 10000
-                            ? "None of them complained: this vault audits every epoch, so it went to court."
+                            ? "None of them complained: this vault was set to audit every epoch, so it went to court."
                             : "None of them complained: the audit lottery sent this epoch to court."
                       ) : (
                         <>
@@ -837,6 +847,16 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
 
 function slotText(s: { primary: boolean; slot: number; replacesSlot: number | null }, primary: number): string {
   return `${s.primary ? `primary ${s.slot + 1}` : `spare ${s.slot - primary + 1}`}${s.replacesSlot !== null ? ` (for ${s.replacesSlot + 1})` : ""}`;
+}
+
+// When the browser last went Back or Forward (see the scroll effect in EpochLoaded).
+let lastPopstate = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastPopstate = Date.now()));
+
+/** Whether an epoch page should jump to the top when it opens: yes after a link click, no after Back/Forward
+ *  (a popstate within the last second), with a #anchor, or with a case panel kept in this history entry. */
+export function shouldOpenAtTop(hash: string, panel: number | null, now: number, lastPop: number): boolean {
+  return !hash && panel === null && now - lastPop > 1000;
 }
 
 // The open case panel's slot, stored in the current browser-history entry (see openPanel in EpochBody).

@@ -53,9 +53,9 @@ Each row is one class: everyone who bought from one seller in one epoch (one bat
 
 | Class | On the dashboard | Went to court by | Sales | Sampled | Judged not as promised | Each buyer refunded | Juror (one account, all 3 seats) matched planted label | Cases |
 |---|---|---|---|---|---|---|---|---|
-| smoke | [smoke vault, epoch 0](https://weiwei-ooi.github.io/bellwether/vault/0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9/epoch/0/) | the audit (this vault audits every epoch) | 3 | 1 | 1 of 1 | 100% (0.02 USDC) | 1 of 1 | [226](https://v2-testnet.kleros.builders/#/cases/226/overview) |
+| smoke | [smoke vault, epoch 0](https://weiwei-ooi.github.io/bellwether/vault/0x9D3E6724D53e875c08B9383958B5F6F05E97b7f9/epoch/0/) | the audit (this vault was set to audit every epoch) | 3 | 1 | 1 of 1 | 100% (0.02 USDC) | 1 of 1 | [226](https://v2-testnet.kleros.builders/#/cases/226/overview) |
 | A | [vault A, epoch 0](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/0/) | buyer claim | 150 | 5 | 2 of 5 | 40% (0.008 USDC) | 5 of 5 | 227-231 |
-| B | [vault B, epoch 0](https://weiwei-ooi.github.io/bellwether/vault/0x505Dd72a254C5bD2d3375c558284b77B609b4734/epoch/0/) | the audit (this vault audits every epoch) | 60 | 3 | 0 of 3 | 0% | 3 of 3 | 232-234 |
+| B | [vault B, epoch 0](https://weiwei-ooi.github.io/bellwether/vault/0x505Dd72a254C5bD2d3375c558284b77B609b4734/epoch/0/) | the audit (this vault was set to audit every epoch) | 60 | 3 | 0 of 3 | 0% | 3 of 3 | 232-234 |
 | C | [vault A, epoch 1](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/1/) | watchdog agent's claim | 65 | 5 | 4 of 5 | 80% (0.016 USDC) | 5 of 5 | 235-239 |
 
 In total: 278 sales, 14 cases and 2.30 USDC refunded (0.06 + 1.20 + 1.04, the vaults' `paidOut`). In class C, 31 of 65 answers were planted cheats (0.48). The 5-case estimate of 0.80 refunded buyers more than that, but 0.48 lies inside its 95% interval (0.37-0.97): the sampling noise the interval is there to show. Across Sage's two epochs, 91 of 215 answers (42%) were cheats, inside its 0.31-0.84 range.

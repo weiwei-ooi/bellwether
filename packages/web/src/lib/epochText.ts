@@ -194,7 +194,7 @@ export function cardText(p: Phase, c: TextCtx): string {
 /** Who sent the epoch to court, for a phase that has a court. */
 export function originText(o: Origin, auditBps = 0): string | null {
   // auditBps is immutable on the vault; at 10000 every epoch is audited, so it is no lottery.
-  return o === "claim" ? "a buyer claim" : o === "audit" ? (auditBps >= 10000 ? "the audit (this vault audits every epoch)" : "the audit lottery") : null;
+  return o === "claim" ? "a buyer claim" : o === "audit" ? (auditBps >= 10000 ? "the audit (this vault was set to audit every epoch)" : "the audit lottery") : null;
 }
 
 /** Why a buyer's purchase got no refund, from its epoch's phase (read live). Used by the buyer lookup. */

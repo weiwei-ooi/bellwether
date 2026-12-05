@@ -47,7 +47,7 @@ Most numbers on the site are read from the chain by your browser when the page l
 - Click "Open" on the first row (sale 61, case #235). A side panel shows the question, the seller's answer, the excerpt it cited (it cites the ERC-20 "transfer" section to answer a question about `decimals()`), and the juror's reasoning: "The answer is not supported by its pinned excerpt, which discusses token transfers rather than decimals()."
 - The timeline at the bottom: sales, close, claim, random draw, sample, disclosure, cases opened, ruled, refunds, released, then "Converted (Uniswap v4)" for the refunds later taken in ETH, each with a transaction link. The claim was at 21:30 UTC and the refunds at 22:54 UTC.
 
-**The other epochs.** Go back to the home page and open the other cards: vault A epoch 0 ("Every buyer was refunded 40% of what they paid.", 149 of 150 never complained, 2 of 5 judged not as promised), vault B epoch 0 ("The court found every sampled sale as promised. No refunds.", sent to court by the audit, which this vault runs on every epoch) and the smoke test (1 of 1 not as promised, every buyer refunded 100%).
+**The other epochs.** Go back to the home page and open the other cards: vault A epoch 0 ("Every buyer was refunded 40% of what they paid.", 149 of 150 never complained, 2 of 5 judged not as promised), vault B epoch 0 ("The court found every sampled sale as promised. No refunds.", sent to court by the audit, which this vault was set to run on every epoch) and the smoke test (1 of 1 not as promised, every buyer refunded 100%).
 
 **Seller page.** Click "Sellers" in the top menu. It opens sage.bellwether.eth (the tabs at the top switch between sellers). Check:
 - The record read live from ENS: harm rate 0.60, interval 0.31-0.84, 10 cases in 2 ruled epochs, 2.24 USDC refunded, 215 sales, last case #239.
@@ -169,12 +169,12 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/seller test` | 30 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/buyers test` | 13 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
-| `pnpm --filter @bellwether/keeper test` | 87 passed |
+| `pnpm --filter @bellwether/keeper test` | 96 passed |
 | `pnpm --filter @bellwether/ens test` | 63 passed |
-| `pnpm --filter @bellwether/web test` | 216 passed |
-| `pnpm --filter @bellwether/ffwd test` | 22 passed |
+| `pnpm --filter @bellwether/web test` | 226 passed |
+| `pnpm --filter @bellwether/ffwd test` | 25 passed |
 | `pnpm --filter @bellwether/uniswap test` | 41 passed |
-| `pnpm --filter @bellwether/escrow test` | 92 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`). If you run it before the contract tests above, you get 90 passed, 7 skipped: two extra checks compare against the compiled contracts and are skipped until `forge test` has built them. |
+| `pnpm --filter @bellwether/escrow test` | 96 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`). If you run it before the contract tests above, you get 94 passed, 7 skipped: two extra checks compare against the compiled contracts and are skipped until `forge test` has built them. |
 
 Counts checked on 4 and 5 Dec 2026. The security audit ([docs/security/final-audit.md](docs/security/final-audit.md)) was run earlier, before some tests were added, so a few of its counts are lower. A higher count with 0 failed is fine.
 

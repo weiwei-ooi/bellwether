@@ -186,7 +186,7 @@ export function Home() {
               ],
               [
                 "Sample",
-                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or an audit picks the epoch (no complaint needed; each vault fixes how often it audits when it is created: in this demo vault A is never audited, so only complaints send it to court, and the other vaults are set to audit every epoch), Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a Kleros court case: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer states. A statement that is true but not in that passage still breaks it.",
+                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or an audit picks the epoch (no complaint needed; each vault fixes how often it audits when it is created: in this demo vault A is never audited, so only complaints send it to court, and the other vaults were set to audit every epoch), Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a Kleros court case: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer states. A statement that is true but not in that passage still breaks it.",
               ],
               ["Refund", "The share ruled not as promised is the harm rate. Every buyer in the epoch gets that share of what they paid back, from the holdback. Nobody has to complain."],
               [
