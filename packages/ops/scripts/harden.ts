@@ -117,7 +117,9 @@ if (!restore) {
   const left = after.vaults.filter((v) => v.name !== classVault && after.consumers.some((c) => c.toLowerCase() === v.address.toLowerCase()));
   if (left.length) throw new Error(`still consumers: ${left.map((v) => v.name).join(", ")}`);
   if (flag("close-empty-epoch") && after.current.epoch !== state.current.epoch)
-    console.log(`  class D now runs on ${classVault} epoch ${after.current.epoch}: use --epoch ${after.current.epoch} and the keeper's --close-early (runbook 3b)`);
+    console.log(
+      `  class D now runs on ${classVault} epoch ${after.current.epoch}: use ${after.current.epoch} wherever the runbook says 3 (salesCount, verify-epoch --epoch, a watchdog re-run's --epoch). The keeper command takes no epoch flag; it already has --close-early (runbook 3b and 3b')`,
+    );
   if (flag("close-empty-epoch") && after.current.epoch !== state.current.epoch && after.current.sales > 0n)
     console.log(`  WARNING: ${classVault} epoch ${after.current.epoch} already holds ${after.current.sales} sale(s) that are not class D's: the keeper will hold it as foreign sales; check with verify-epoch and ask Wei Wei`);
 }

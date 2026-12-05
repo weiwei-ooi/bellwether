@@ -111,7 +111,7 @@ function FollowTheMoney() {
           held in the seller&rsquo;s vault.
         </li>
         <li>
-          <strong>The epoch closes; the money stays held.</strong> The seller cannot take it during the holdback, or while a court case is open.
+          <strong>The epoch closes; the money stays held.</strong> The seller cannot take it yet. If no buyer complains and the audit does not pick the epoch, it is held until the holdback ends; if the epoch goes to court, it is held until the court has ruled and the refunds are paid, which can be sooner.
         </li>
         <li>
           <strong>One buyer complains and pays the court.</strong> The watchdog opened a claim with a 0.00405 ETH bond (five court fees of 0.00081 ETH). The

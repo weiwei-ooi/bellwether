@@ -11,8 +11,9 @@ import { clients, evidenceAbi, fmtUsdc, vaultAbi } from "../../ops/lib/chain.js"
 import { arg, loadDeployments, networkFromArgs, NETWORKS, type ClassName, type NetworkName } from "../../ops/lib/config.js";
 import { account } from "../../ops/lib/keys.js";
 import { caseFileOk } from "../../ops/lib/lookalike.js";
-import { STATUS } from "../../ops/lib/lifecycle.js";
+import { STATUS, type SaleView } from "../../ops/lib/lifecycle.js";
 import { SellerStore } from "../../seller/src/store.js";
+import { indexEpoch, storeModes } from "../src/store.js";
 
 const net = networkFromArgs();
 const dnet = NETWORKS[(arg("deployments") ?? net.name) as NetworkName];
@@ -33,32 +34,31 @@ const check = (ok: boolean, what: string) => {
 type Ep = { status: number; claimant: Address; revenue: bigint; liable: number; decided: number; paidOut: bigint; released: boolean; responseRoot: Hex; wordSet: boolean };
 const ep = await read<Ep>("epochView", [epoch]);
 const statusName = STATUS[ep.status] ?? String(ep.status);
-const sales = await read<readonly { buyer: Address; nonce: Hex; amount?: bigint }[]>("salesPage", [epoch, 0n, 10_000n]);
+const sales = await read<readonly SaleView[]>("salesPage", [epoch, 0n, 10_000n]);
 const price = await read<bigint>("price");
 console.log(`vault ${cls} ${vault} epoch ${epoch} on ${net.name}: ${statusName}, ${sales.length} sales, revenue ${fmtUsdc(ep.revenue)}, claimant ${ep.claimant}`);
 check(ep.revenue === price * BigInt(sales.length), `revenue = ${sales.length} x price`);
 
 // Sales <-> seller store <-> buyer receipts.
 const store = new SellerStore(net.name, arg("store-dir"));
-const recs = store.epochRecords(vault, epoch);
+// Match the store to the vault's sales by (from, nonce), as the keeper does (indexEpoch), not by the record's own epoch
+// field: the seller fills that field with one saleOf read right after payment, and it stays empty when the RPC has not
+// seen the sale yet (class C: sales 19 and 26). The vault's sale list is the truth; a served record beats an unserved one.
+const idx = indexEpoch(store.records(), vault, epoch, sales);
 const dirs = (arg("receipts-dir") ?? DEFAULT_RECEIPTS_DIR).split(",");
 const receipts = dirs.flatMap((d) => allReceipts(d)).filter((r) => getAddress(r.vault) === vault);
 let matched = 0;
 let withReceipt = 0;
-for (const s of sales) {
-  const rec = recs.find((r) => getAddress(r.from) === getAddress(s.buyer) && r.nonce.toLowerCase() === s.nonce.toLowerCase());
+for (const [i, s] of sales.entries()) {
+  const rec = idx.bySale.get(i);
   if (rec) matched++;
   const rc = receipts.find((r) => getAddress(r.buyer) === getAddress(s.buyer) && r.nonce.toLowerCase() === s.nonce.toLowerCase());
   if (rc && rec && rc.responseHash === rec.responseHash) withReceipt++;
 }
 check(matched === sales.length, `every on-chain sale is in the seller store (${matched}/${sales.length})`);
 check(withReceipt === sales.length, `every sale has a buyer-held verified receipt with the store's responseHash (${withReceipt}/${sales.length})`);
-const modes = recs.reduce<Record<string, number>>((m, r) => {
-  const k = r.mode === "cheat" ? `cheat/${r.cheatKind ?? "misattribution"}` : r.mode;
-  m[k] = (m[k] ?? 0) + 1;
-  return m;
-}, {});
-console.log(`      store modes: ${JSON.stringify(modes)}`);
+// Counted over exactly the epoch's on-chain sales that the store matched (the counts add up to the matched sales).
+console.log(`      store modes: ${JSON.stringify(storeModes([...idx.bySale.values()]))} (over ${idx.bySale.size} matched sales)`);
 check(ep.claimant === account("WATCHDOG_PK").address, `claimant is the watchdog (${ep.claimant})`);
 
 // Sample, disputes, Case files, rulings.
@@ -89,7 +89,7 @@ for (const s of filed) {
   });
   // The ruling as the vault recorded it (rule() from KlerosCore); 0 = refused, 1 = not as promised, 2 = as promised.
   const [, , , ruled, ruling] = await read<readonly [bigint, number, boolean, boolean, number]>("disputes", [s.disputeId]);
-  const rec = recs.find((r) => r.saleIndex != null && BigInt(r.saleIndex) === BigInt(s.saleIndex));
+  const rec = idx.bySale.get(Number(s.saleIndex));
   const notices = names.filter((n) => !n.startsWith("Case file:")).length;
   check(caseFileOk(names), `dispute ${s.disputeId} (sale ${s.saleIndex}, ${rec?.mode ?? "?"}): one Case file from the deployer${notices ? ` (+${notices} other item(s): only look-alike notices are allowed)` : ""}: ${names.join(" | ") || "none"}; ${ruled ? `ruling ${ruling}` : "not ruled yet"}`);
 }

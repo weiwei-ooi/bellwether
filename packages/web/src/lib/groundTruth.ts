@@ -15,6 +15,13 @@ type File = { epochs: { vault: string; epoch: number; cases: { disputeId: string
 
 export const emptyTruth = (): GroundTruth => ({ labels: new Map(), kinds: new Map() });
 
+/** True when any vote read for these disputes was cast by an account other than `juror` (the one testnet AI juror),
+ *  so the page must not say that one AI juror account held all the seats. Votes not loaded yet count as none. */
+export function otherJurorVoted(disputeIds: string[], votes: ReadonlyMap<string, readonly { juror: string }[]> | null | undefined, juror: string): boolean {
+  const j = juror.toLowerCase();
+  return disputeIds.some((id) => (votes?.get(id) ?? []).some((v) => v.juror.toLowerCase() !== j));
+}
+
 async function load(): Promise<File> {
   return cached("ground-truth", { ttlMs: 60_000, persist: false }, async () => {
     const r = await fetch(withBase("/ground-truth.json"), { cache: "no-store" });

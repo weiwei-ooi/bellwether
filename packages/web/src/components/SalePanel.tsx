@@ -12,7 +12,7 @@ import { RULING_TEXT, type SampledSale } from "@/lib/sample";
 import { MiniMarkdown, firstParagraph } from "@/lib/miniMarkdown";
 import { labelText, type CheatKind, type Label } from "@/lib/groundTruth";
 import type { FfwdRuling } from "@/lib/config";
-import { FFWD_RULINGS_URL } from "@/lib/ffwd";
+import { FFWD_RULINGS_URL, ffwdNoReasoningText } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { ipfsGatewayUrl, safeCitationUrl } from "@/lib/safe";
 import { formatUsdc } from "@/lib/stats";
@@ -33,7 +33,7 @@ type Props = {
   /** Class D: how a ruled cheat cheated (only ever set with its label, after the ruling). */
   cheatKind?: CheatKind;
   /** Set on the fast-forward demo vault only. */
-  ffwd?: { mockArbitrator: string; ruling: FfwdRuling | null } | null;
+  ffwd?: { mockArbitrator: string; ruling: FfwdRuling | null; recorded?: boolean } | null;
   /** An unlisted vault whose arbitrator is not KlerosCore: no Kleros case link (N2-L2). */
   external?: boolean;
   /** This sale's paid refund (if any), and what the buyer did with it on Uniswap v4 (if anything). */
@@ -88,6 +88,9 @@ export function SalePanel(p: Props) {
   const vs = p.votes.data ?? [];
   const ff = p.ffwd ?? null;
   const ffr = ff?.ruling ?? null;
+  // No Claude juror text to show: still in court, not filed, ruled after this copy of the site was built (no record
+  // baked in yet), or a baked record whose ruling differs from the chain's.
+  const ffNone = ffwdNoReasoningText(s.state, ff?.recorded ?? false);
   const lead = vs.find((v) => s.ruling !== null && v.choice === s.ruling && v.justification) ?? vs.find((v) => v.justification);
   const pull = ffr ? firstParagraph(ffr.justification) : lead ? firstParagraph(lead.justification) : null;
   const tone = (s.state === "liable" || (s.state === "in-court" && lead?.choice === 1)) ? "border-liable" : "border-ink";
@@ -152,7 +155,7 @@ export function SalePanel(p: Props) {
                   </footer>
                 </blockquote>
               ) : (
-                <p className="mt-2 text-muted">{s.state === "in-court" ? "The Claude juror has not ruled yet." : "No published reasoning matches this on-chain ruling."}</p>
+                <p className="mt-2 text-muted">{ffNone}</p>
               )
             ) : p.votes.status === "loading" ? (
               <Skeleton className="mt-3 h-12 w-full" />
@@ -266,7 +269,7 @@ export function SalePanel(p: Props) {
                   </p>
                 </div>
               ) : (
-                <p className="mt-1 text-muted">{s.state === "in-court" ? "The Claude juror has not ruled yet." : "No published reasoning matches this on-chain ruling."}</p>
+                <p className="mt-1 text-muted">{ffNone}</p>
               )
             ) : p.votes.status === "loading" ? (
               <Skeleton className="mt-2 h-10 w-full" />
@@ -324,6 +327,9 @@ export function SalePanel(p: Props) {
               </h3>
               <p className="tnum mt-1">
                 Refunded {formatUsdc(p.refund.amount)} USDC{p.refund.pushed ? "" : " (credited as a pull payment: claimOwed)"} · <TxLink hash={p.refund.txHash} />
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Every buyer in this epoch gets back the same share of what they paid. That share is set once for the whole epoch, not by this one sale&rsquo;s ruling.
               </p>
               {p.conversion && (
                 <p className="tnum mt-1 leading-relaxed">

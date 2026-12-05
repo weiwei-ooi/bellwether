@@ -147,7 +147,7 @@ In this command `--class A` means vault A (the scripts' name for the flag), and 
 
 **Expected:** "Settled, 65 sales, revenue 1.300000 USDC", the claimant is the watchdog, five disputes 235-239, each with "one Case file from the deployer" (the deployer is the Bellwether operator's account, `0x4f24…ADb9`) and rulings 1, 1, 1, 1, 2, "harm rate 4/5, refund per sale 0.016000 USDC, paidOut 1.040000 USDC", one refund per sale, all pushed, and the seller remainder released.
 
-You will also see two FAIL lines: "every on-chain sale is in the seller store (63/65)" and "every sale has a buyer-held verified receipt with the store's responseHash (63/65)". This is a limit of the audit script, not of the epoch. For two sales (sale 19 and sale 26), the seller's lookup of the sale number right after payment failed, so its record has no epoch number and the script's epoch filter skips it. Both records and both buyers' receipts exist, and the keeper's committed list of responses covers all 65 sales. Neither sale was sampled. Because of these two lines, the last line reads "2 check(s) FAILED" and the command ends with exit code 1; every other check line should read PASS.
+The lines "every on-chain sale is in the seller store (65/65)" and "every sale has a buyer-held verified receipt with the store's responseHash (65/65)" should read PASS, and the last line reads "all checks passed". For two sales (sale 19 and sale 26), the seller's lookup of the sale number right after payment failed, so their records have no epoch number. The script finds each record by its buyer and payment nonce, as the keeper does, so it still matches both.
 
 **What it proves:** the sales, the claim, the Case files, the rulings and every refund line up on chain, checked independently of the keeper that did the work.
 
@@ -183,10 +183,15 @@ Counts checked on 4 and 5 Dec 2026. The security audit ([docs/security/final-aud
 ## 7. The full system on a private copy of the chain
 
 ```sh
-bash packages/keeper/scripts/e2e-agents-fork.sh
+E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
+  bash packages/keeper/scripts/e2e-agents-fork.sh
 ```
 
-**Time:** about 1 to 2 minutes (50 seconds with `E2E_SKIP_FFWD=1`).
+The two settings make the buyers pay one at a time, and make the private copy of the chain wait and retry when the public Arbitrum Sepolia endpoint is slow. With the default settings (6 buyers at a time, no retries) the run stalled twice on 4 Dec; with these settings it passed 3 of 3 ([docs/class-d-runbook.md](docs/class-d-runbook.md) 3a).
+
+**Time:** about 1 to 2 minutes (50 seconds with `E2E_SKIP_FFWD=1`). Those times were measured with the default settings; paying one buyer at a time may take a little longer.
+
+**If nothing new appears for a minute:** the public endpoint has stalled the private copy of the chain. Press Ctrl-C (the script stops everything it started) and run the same command again; it starts fresh in a new temporary folder.
 
 **What it does:** it starts anvil, a private copy of Arbitrum Sepolia as of now, so the real Kleros, USDC, VRF and vault contracts are there, but nothing it does reaches the real network. Then it runs every agent: it funds 12 buyers, starts the facilitator and seller, the buyers pay over x402 with the stock client, the watchdog buys 5 answers and has Claude judge them, the keeper closes the epoch, the watchdog opens the claim, the keeper draws the sample, discloses, files 5 disputes on the copied KlerosCore with one Case file each, plays the court's rulings, refunds everyone and releases the rest. Finally `verify-epoch.ts` audits the result, and the fast-forward demo runs on the same copy.
 

@@ -4,7 +4,7 @@
 // record is shown only when its ruling matches the vault's on-chain ruling for that dispute.
 import { FFWD, type FfwdData, type FfwdRuling } from "./config";
 import type { Label } from "./groundTruth";
-import type { SampledSale } from "./sample";
+import type { SampledSale, SlotState } from "./sample";
 
 export const FFWD_RULINGS_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/packages/ffwd/data/ffwd-rulings.json";
 export const FFWD_README_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/packages/ffwd/README.md";
@@ -17,6 +17,25 @@ export function ffwdRulingFor(vault: string, epoch: number, s: Pick<SampledSale,
   // The juror rules each dispute once; a second record for the same dispute (a rerun) must say the same thing.
   const last = r[r.length - 1];
   return last && last.ruling === s.ruling ? last : null;
+}
+
+/** Whether this build has ANY published Claude juror record for the dispute, so the panel can tell "ruled after this
+ *  build" (no record yet) apart from "a record that disagrees with the chain". */
+export function ffwdRecorded(vault: string, epoch: number, disputeId: string | null, data: FfwdData = FFWD): boolean {
+  if (!disputeId) return false;
+  const v = vault.toLowerCase();
+  return data.rulings.some((x) => x.vault.toLowerCase() === v && x.epoch === epoch && x.disputeId === disputeId);
+}
+
+/** What the case panel says when it has no Claude juror reasoning to show for a fast-forward sale. The site holds only
+ *  the reasoning copied in when it was built, so a case ruled after the build (a new fast-forward run) has no record
+ *  yet: that must not read as a record that disagrees with the chain. */
+export function ffwdNoReasoningText(state: SlotState, recorded: boolean): string {
+  if (state === "in-court") return "The Claude juror has not ruled yet.";
+  if (state === "not-filed" || state === "unused-spare") return "This sale was not sent to the Claude juror.";
+  if (!recorded)
+    return "The Claude juror ruled after this copy of the site was built, so its written reasoning is not on this page yet. The ruling itself is read live from the chain. The reasoning appears here after the next site update.";
+  return "No published reasoning matches this on-chain ruling.";
 }
 
 /** disputeId -> planted label (the honest/cheat content plan of packages/ffwd/data/ffwd-sales.json), by the slot's

@@ -76,6 +76,12 @@ export function watchdogStrip(note: WatchdogNote, claimant: string | null, sales
   };
 }
 
+/** Watchdog purchases the sample drew only as a backup (an unused spare, never sent to court). Their row has no slot
+ *  (slot keeps meaning "counting or filed"), but they were drawn, so the page must not call them "not in the sample". */
+export function unusedSpareRows(rows: StripRow[], sample: Pick<SampledSale, "saleIndex" | "state">[]): StripRow[] {
+  return rows.filter((r) => !r.slot && r.saleIndex !== null && sample.some((s) => s.saleIndex === r.saleIndex && s.state === "unused-spare"));
+}
+
 /** 'ERC-20: Token Standard, section "transfer"' -> 'ERC-20, section "transfer"' (shorter, same facts). */
 export function shortCitation(title: string | null): string | null {
   if (!title) return null;

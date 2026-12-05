@@ -7,7 +7,7 @@ import type { KlerosStatus, SaleRow } from "@/lib/chain";
 import type { SampledSale } from "@/lib/sample";
 import { WATCHDOG_NOTES_URL, sellerHref, type WatchdogNote } from "@/lib/config";
 import { formatEth } from "@/lib/uniswap";
-import { shortCitation, watchdogStrip } from "@/lib/watchdog";
+import { shortCitation, unusedSpareRows, watchdogStrip } from "@/lib/watchdog";
 import { RulingBadge } from "./RulingBadge";
 import { Badge, CaseLink, TxLink } from "./ui";
 
@@ -32,6 +32,8 @@ export function WatchdogStrip({
   if (!st) return null;
   const n = st.rows.length;
   const sampled = st.rows.filter((r) => r.slot);
+  // Purchases the sample drew only as a backup (spare) that was not sent to court: say so, not "not in the sample".
+  const spares = unusedSpareRows(st.rows, sample);
   return (
     <section aria-labelledby="wd-h" className="mt-10">
       <h2 id="wd-h" className="font-serif text-2xl">
@@ -66,7 +68,11 @@ export function WatchdogStrip({
               {r.slot!.ruling === 1 ? ", ruled not as promised" : r.slot!.ruling === 2 ? ", ruled as promised" : ""})
             </span>
           ))}
-          . The other sampled sales were bought by other buyers.
+          .
+          {spares.length > 0
+            ? ` ${spares.length === 1 ? "Sale" : "Sales"} ${spares.map((r) => r.saleIndex! + 1).join(", ")} ${spares.length === 1 ? "was" : "were"} also drawn, as a backup (spare) that was not used.`
+            : ""}{" "}
+          The other sampled sales were bought by other buyers.
         </p>
       )}
 
@@ -91,6 +97,8 @@ export function WatchdogStrip({
                     {r.slot.disputeId ? <CaseLink id={r.slot.disputeId}>Case #{r.slot.disputeId}</CaseLink> : null}
                     <RulingBadge s={r.slot} kleros={r.slot.disputeId ? kleros.get(r.slot.disputeId) : undefined} />
                   </span>
+                ) : spares.includes(r) ? (
+                  <span className="text-muted">drawn as a spare, not used</span>
                 ) : (
                   <span className="text-muted">not in the sample</span>
                 )}

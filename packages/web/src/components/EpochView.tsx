@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type CaseEvidence, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { emptyTruth, groundTruthFor, labelText, type CheatKind } from "@/lib/groundTruth";
-import { ffwdLabels, ffwdRulingFor } from "@/lib/ffwd";
+import { emptyTruth, groundTruthFor, labelText, otherJurorVoted, type CheatKind } from "@/lib/groundTruth";
+import { ffwdLabels, ffwdRecorded, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor, shownRate } from "@/lib/stats";
 import { badgeOf, epochPhase, failSafeHeadline, headline as headlineOf, isFailSafe, isFinal } from "@/lib/epochText";
@@ -248,6 +248,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   const neverComplained = state.claimant ? [...refundWallets].filter((w) => w !== state.claimant!.toLowerCase()).length : refundWallets.size;
   const agreeable = filed.filter((s) => labels.has(s.disputeId!) && (s.ruling === 1 || s.ruling === 2));
   const agreed = agreeable.filter((s) => agreesWithLabel(s.ruling, labels.get(s.disputeId!)!)).length;
+  // "One AI juror account held all the seats" holds only while every vote in these cases is by TESTNET_JUROR (the same test as SalePanel).
+  const otherJuror = !ff && otherJurorVoted(agreeable.map((s) => s.disputeId!), votes.data, TESTNET_JUROR);
   const selSlot = sel !== null ? sample[sel] : null;
   const pct = percentText(state.liable, state.decided);
   const badge = badgeOf(phase);
@@ -613,6 +615,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
             <p className="mt-2 max-w-3xl text-sm">
               {ff ? (
                 "The Claude juror agreed"
+              ) : otherJuror ? (
+                "The Kleros testnet jurors agreed"
               ) : (
                 <>
                   The <SourceLink href={arbiscanAddress(TESTNET_JUROR)}>testnet AI juror</SourceLink> agreed
@@ -625,7 +629,9 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
               <span className="text-muted">
                 {ff
                   ? " (the content plan with these labels was in the public repo before the ruling; the Claude juror saw only the case files)"
-                  : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case). This shows the pipeline ran end to end, not how accurate a court is."}
+                  : otherJuror
+                    ? " (more than one juror account voted in these cases; open a case below to see each juror's vote). This shows the pipeline ran end to end, not how accurate a court is."
+                    : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case). This shows the pipeline ran end to end, not how accurate a court is."}
                 {!ff && (
                   <>
                     {" "}
@@ -790,7 +796,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
           votes={{ status: votes.status, data: selSlot.disputeId ? votes.data?.get(selSlot.disputeId) : [] }}
           label={selSlot.disputeId ? labels.get(selSlot.disputeId) : undefined}
           cheatKind={selSlot.disputeId ? kinds.get(selSlot.disputeId) : undefined}
-          ffwd={ff ? { mockArbitrator: ff.mockArbitrator, ruling: ffwdRulingFor(vault, state.n, selSlot) } : null}
+          ffwd={ff ? { mockArbitrator: ff.mockArbitrator, ruling: ffwdRulingFor(vault, state.n, selSlot), recorded: ffwdRecorded(vault, state.n, selSlot.disputeId) } : null}
           external={external}
           refund={d.refunds.get(selSlot.saleIndex)}
           conversion={conversions.get(selSlot.saleIndex)}

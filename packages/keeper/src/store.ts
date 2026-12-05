@@ -58,6 +58,17 @@ export function indexEpoch(records: StoreRecord[], vault: Address, epoch: bigint
   return { bySale, missing, orphans, tree, root: tree ? (tree.root as Hex) : null };
 }
 
+/** Planted-mode counts of a set of store records ("honest", "cheat/misattribution", "cheat/falseClaim"); records written
+ *  before class D have no cheatKind and count as misattributions. verify-epoch prints it for an epoch's matched sales. */
+export function storeModes(records: Iterable<StoreRecord>): Record<string, number> {
+  const m: Record<string, number> = {};
+  for (const r of records) {
+    const k = r.mode === "cheat" ? `cheat/${r.cheatKind ?? "misattribution"}` : r.mode;
+    m[k] = (m[k] ?? 0) + 1;
+  }
+  return m;
+}
+
 /** The exact tree the keeper committed on chain (W2-R3), saved in its state before commitResponses is sent. */
 export type CommittedTree = { root: Hex; tree: ReturnType<StandardMerkleTree<Leaf>["dump"]> };
 

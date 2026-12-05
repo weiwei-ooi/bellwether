@@ -121,7 +121,9 @@ export function Home() {
             its own wallet (an account on the blockchain, so these pages count buyers as wallets), and the money waits in the seller&rsquo;s vault (a smart
             contract: a program on the blockchain that holds the money and pays it out only by its fixed rules) instead of going straight to the seller. The
             questions are about Ethereum&rsquo;s technical standards (public documents called EIPs and ERCs), and each answer is supposed to cite the passage of the
-            standard it relies on. When a buyer complains, or an audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to
+            standard it relies on. So that the court has something to find, we set our demo sellers to cheat on purpose: the seller Sage Research API gives an
+            answer that the passage it cites does not back up on about 40% of its sales, and the seller Atlas Data API on 6 of its 60 sales. We kept an answer key
+            of which sales were cheats; it is never put in the case files the court rules on. When a buyer complains, or an audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to
             Kleros, an online court (here, on its test network), as the four steps below show.
           </p>
         </div>
@@ -170,7 +172,7 @@ export function Home() {
               ],
               [
                 "Sample",
-                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or an audit picks the epoch (no complaint needed; each vault fixes how often it audits when it is created: in this demo vault A is never audited, so only complaints send it to court, and every other vault is audited every epoch), Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a Kleros court case: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer claims. A claim that is true but not in that passage still breaks it.",
+                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or an audit picks the epoch (no complaint needed; each vault fixes how often it audits when it is created: in this demo vault A is never audited, so only complaints send it to court, and the other vaults are set to audit every epoch), Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a Kleros court case: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer claims. A claim that is true but not in that passage still breaks it.",
               ],
               ["Refund", "The share ruled not as promised is the harm rate. Every buyer in the epoch gets that share of what they paid back, from the holdback. Nobody has to complain."],
               [
