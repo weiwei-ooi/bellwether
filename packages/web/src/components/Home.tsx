@@ -121,8 +121,8 @@ export function Home() {
             its own wallet (an account on the blockchain, so these pages count buyers as wallets), and the money waits in the seller&rsquo;s vault (a smart
             contract: a program on the blockchain that holds the money and pays it out only by its fixed rules) instead of going straight to the seller. The
             questions are about Ethereum&rsquo;s technical standards (public documents called EIPs and ERCs), and each answer is supposed to cite the passage of the
-            standard it relies on. When a buyer complains, or a random audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to
-            Kleros, an online court (here, on its test network). The share Kleros rules not as promised is refunded to every buyer in that epoch.
+            standard it relies on. When a buyer complains, or an audit picks an epoch (a batch of sales), a few of its sales are drawn at random and sent to
+            Kleros, an online court (here, on its test network), as the four steps below show.
           </p>
         </div>
         {t.status !== "error" && <HeroFigure t={t.data} />}
@@ -139,7 +139,7 @@ export function Home() {
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4">
               <Counter label="Wallets refunded" value={t.data?.walletsRefunded} sub={t.data ? `${t.data.neverComplained} never complained (test wallets)` : undefined} tone="refund" />
               <Counter label="USDC refunded" value={t.data ? formatUsdc(t.data.refunded) : undefined} sub={t.data ? `from the holdback, in ${t.data.refundTxs} ${t.data.refundTxs === 1 ? "transaction" : "transactions"}` : undefined} tone="refund" />
-              <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros testnet cases, court 8; one AI juror cast every vote" />
+              <Counter label="Cases ruled" value={t.data?.casesRuled} sub="real Kleros testnet cases (court 8, its Agentic Commerce court); one AI juror cast every vote" />
               <Counter label="Sales covered" value={t.data?.salesCovered} sub="by a court ruling: every sale in epochs with a final harm rate" />
             </div>
             <p className="mt-3 text-xs text-muted">
@@ -166,11 +166,11 @@ export function Home() {
             [
               [
                 "Pay",
-                "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs (batches): the seller can close an epoch once it has enough sales to sample; otherwise anyone can close it after a set time. The money goes into the seller's vault (the smart contract described above), not the seller's own wallet, and stays there for a while after the epoch closes: the holdback.",
+                "Buyer agents pay per call over x402 (a web payment standard), in USDC. Sales are grouped into epochs: the seller can close an epoch once it has enough sales to sample; otherwise anyone can close it after a set time. The money goes into the seller's vault, not the seller's own wallet, and stays there for a while after the epoch closes: the holdback.",
               ],
               [
                 "Sample",
-                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or the audit lottery (a random check, no complaint needed) picks the epoch, Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a case in Kleros, a blockchain-based court: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer claims. A claim that is true but not in that passage still breaks it.",
+                "If a buyer opens a claim (a formal complaint; the buyer pays the court fees), or an audit picks the epoch (no complaint needed; each vault fixes how often it audits when it is created: in this demo vault A is never audited, so only complaints send it to court, and every other vault is audited every epoch), Chainlink VRF (a provably fair random draw) picks a few of its sales. Each becomes a Kleros court case: did this answer keep the seller's promise? The promise: every answer cites a source, and the cited passage itself says what the answer claims. A claim that is true but not in that passage still breaks it.",
               ],
               ["Refund", "The share ruled not as promised is the harm rate. Every buyer in the epoch gets that share of what they paid back, from the holdback. Nobody has to complain."],
               [
@@ -195,18 +195,21 @@ export function Home() {
         </ol>
         <p className="mt-4 text-sm">
           <Link href="/mechanism/" className="link">
-            Why it works, and its limits
+            How it works, in full
+          </Link>
+          {" · "}
+          <Link href="/mechanism/#limits" className="link">
+            Its honest limits
           </Link>
         </p>
       </section>
 
       <section aria-labelledby="cls-h" className="mt-14">
         <h2 id="cls-h" className="scroll-mt-4 font-serif text-2xl">
-          Epochs so far
+          Results: epochs so far
         </h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          An epoch is one seller&rsquo;s batch of sales. As in a class action, one court ruling covers every buyer in it: each gets the same share back. Each
-          card is one epoch. Refunded epochs come first, then those still in court, then those the court found as promised (no refund), then the rest.
+          Each card is one epoch. As in a class action, one court ruling covers every buyer in it: each gets the same share back.
         </p>
         {t.status === "loading" ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -237,7 +240,8 @@ function FfwdSection({ v }: { v: FfwdVault }) {
       <h2 id="ffwd-h" className="font-serif text-2xl">
         {FFWD_LABEL}: the whole loop in minutes
       </h2>
-      <FfwdNote className="mt-4 max-w-3xl" mockArbitrator={v.mockArbitrator} headingLevel={3} />
+      {/* The h2 above already says "Fast-forward (not Kleros)", so the note drops its matching chip here (the epoch page keeps it). */}
+      <FfwdNote className="mt-4 max-w-3xl" mockArbitrator={v.mockArbitrator} headingLevel={3} badge={false} />
       {sum.status === "loading" ? (
         <Skeleton className="mt-4 h-6 w-2/3" />
       ) : sum.status === "error" ? (
@@ -251,7 +255,7 @@ function FfwdSection({ v }: { v: FfwdVault }) {
             const text =
               phase === "refunded" || phase === "distributing"
                 ? `${e.liable} of ${e.decided} ruled not as promised by the Claude juror; every buyer ${phase === "refunded" ? "was" : "is being"} refunded ${percentText(e.liable, e.decided)}`
-                : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor }).replace(/\.$/, "");
+                : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor, auditBps: sum.status === "ok" ? sum.data.auditBps : undefined }).replace(/\.$/, "");
             return (
               <li key={e.n} className="tnum">
                 <span className="font-medium">
@@ -319,7 +323,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
             ) : (
               <>
                 A random draw (Chainlink VRF) then picked sales from all {f.e.sales}
-                {f.e.claimant ? ", not ones the complainer chose," : ""} and Kleros judged {f.e.decided} of them (ringed)
+                {f.e.claimant ? ", not ones the complainer chose," : ""} and Kleros judged {f.e.decided} of them (the squares)
                 {cases.length > 0 ? (
                   <>
                     {" "}
@@ -336,7 +340,7 @@ function HeroFigure({ t }: { t: Totals | undefined }) {
                   ? `; ${strip.sampledPurchases === 0 ? "none" : strip.sampledPurchases} of those ${strip.sampledPurchases === 1 ? "was" : "were"} the watchdog's own purchase${strip.sampledPurchases === 1 ? "" : "s"}`
                   : ""}
                 . {f.e.liable}
-                {f.e.liable > 0 ? " (ringed in red)" : ""} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
+                {f.e.liable > 0 ? " (the red squares)" : ""} {f.e.liable === 1 ? "was" : "were"} not as promised.{" "}
               </>
             )}
             {fs ? null : f.phase === "refunded" ? (
@@ -401,7 +405,7 @@ function Cards({ t, names }: { t: Totals; names: Map<string, string> }) {
               ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${failSafeCard(fsx).replace(/\.$/, "").toLowerCase()}${r ? ` (${formatUsdc(r.total)} USDC in all)` : ""}`
               : x.phase === "refunded" || x.phase === "distributing"
                 ? `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${x.e.liable}/${x.e.decided} not as promised, every buyer refunded ${percentText(x.e.liable, x.e.decided)}${r ? ` (${formatUsdc(r.total)} USDC in all)` : ""}`
-                : `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${cardText(x.phase, { liable: x.e.liable, decided: x.e.decided, sales: x.e.sales, sampled: x.e.court.primary, refundedSales: x.e.distributeCursor }).replace(/\.$/, "").toLowerCase()}`;
+                : `${x.e.sales} sale${x.e.sales === 1 ? "" : "s"}, ${cardText(x.phase, { liable: x.e.liable, decided: x.e.decided, sales: x.e.sales, sampled: x.e.court.primary, refundedSales: x.e.distributeCursor, auditBps: x.v.auditBps }).replace(/\.$/, "").toLowerCase()}`;
             return (
               <span key={x.e.n}>
                 {i > 0 && " · "}
@@ -432,7 +436,7 @@ function Card({ x, t, ens, lead, wide = false }: { x: Item; t: Totals; ens: stri
   const agentClaim = originOf(e) === "claim" && watchdogClaimNote(v.address, e.n, e.claimant, WATCHDOG) !== null;
   const origin = hasCourt(phase) && phase !== "claimed" && phase !== "audited" ? (agentClaim ? "the watchdog agent's claim" : originText(originOf(e), v.auditBps)) : null;
   // The lead card's headline already states the refund share; only a fail-safe's explanation is repeated there.
-  const text = fs ? failSafeCard(fs) : lead ? null : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor });
+  const text = fs ? failSafeCard(fs) : lead ? null : cardText(phase, { liable: e.liable, decided: e.decided, sales: e.sales, sampled: e.court.primary, refundedSales: e.distributeCursor, auditBps: v.auditBps });
   return (
     <li className={`relative flex flex-col rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink/40 ${lead || wide ? "md:col-span-2" : ""}`}>
       <div className="flex items-start justify-between gap-2">

@@ -59,16 +59,20 @@ export function harmReadingText(t: Record<string, string | null>): string | null
       : "In plain words: the court has not ruled on any answer yet; this rate comes only from epochs refunded in full by a fail-safe";
   const fs = cases > 0 && failsafe > 0 ? ` (this also counts ${failsafe} epoch${failsafe === 1 ? "" : "s"} refunded in full by a fail-safe, each as broken promises)` : "";
   const ci = Number.isFinite(lo) && Number.isFinite(hi) ? ` The true rate is likely between ${pct(lo)} and ${pct(hi)} (95% interval); more cases make that range narrower.` : "";
-  return `${head}${fs}. In each of these epochs, every buyer, including those who never complained, got back the share of their payment that was judged not as promised in that epoch.${ci}`;
+  // Nothing judged not as promised (the writer rounds the rate up, so 0 means none): the court's rulings owe no refund.
+  if (cases > 0 && failsafe === 0 && rate === 0)
+    return `In plain words: the Kleros court ruled on ${cases} of this seller's answers, picked at random from its sales, and found ${cases === 1 ? "it" : "every one"} as promised, so no buyer was owed a refund.${ci}`;
+  const ruled = t["eth.bellwether.epochs"] === "1" ? "In the one ruled epoch" : "In each ruled epoch";
+  return `${head}${fs}. ${ruled}, every buyer, including those who never complained, got back the share of their payment that was judged not as promised in that epoch.${ci}`;
 }
 
 /** Who runs the demo sellers and how they were set to cheat, so a visitor knows the cheating was staged. Hand-written:
  *  after class D is ruled, update Sage's counts (docs/class-d-runbook.md section 6). Keys are lowercase. */
 const DEMO_SELLER_NOTE: Record<string, string> = {
   "sage.bellwether.eth":
-    "We set it to give a wrong answer on purpose on about 40% of sales (an answer the source it cites does not back up), so the court has something to find. In its first two epochs it actually cheated on 91 of 215 sales (42%). The court checked 10 of those sales, picked at random, and 6 happened to be cheats, so its record then read 60%, with a 95% range of 31% to 84%. The true 42% is inside that range. A small sample can land above or below the truth, which is why the range is shown; more cases make it narrower.",
+    "On about 40% of sales we set it, on purpose, to give an answer that the source it cites does not back up (often a true statement citing the wrong passage), so the court has something to find. In its first two epochs it actually cheated on 91 of 215 sales (42%). The court judged 10 of the 215 sales, picked at random, and 6 of those 10 happened to be cheats, so its record then read 60%, with a 95% interval of 31% to 84%. The true 42% is inside that interval: a small sample can land above or below the true rate.",
   "atlas.bellwether.eth":
-    "We set it to give a wrong answer on purpose on 6 of the 60 sales in its first epoch (10%). The 3 sales the court drew there all happened to be honest ones, which is why its record shows no harm: a small sample often misses a low cheat rate.",
+    "On 6 of the 60 sales in its first epoch (10%) we set it, on purpose, to give an answer that the source it cites does not back up. The 3 sales the court drew there all happened to be honest ones, which is why its record shows no harm: a small sample often misses a low cheat rate.",
 };
 
 export function SellerView({ name: raw }: { name: string }) {
@@ -93,13 +97,16 @@ export function SellerView({ name: raw }: { name: string }) {
   return (
     <div>
       <nav aria-label="Sellers and agents" className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-xs text-muted">Sellers:</span>
-        {SITE.sellers.map(tab)}
+        {/* Each label wraps together with its own chips, so on a phone "Buyer agent" never lands beside a seller. */}
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted">Sellers:</span>
+          {SITE.sellers.map(tab)}
+        </span>
         {AGENTS.length > 0 && (
-          <>
-            <span className="ml-1 border-l border-line pl-3 text-xs text-muted">Buyer agent{AGENTS.length === 1 ? "" : "s"} (not a seller):</span>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted sm:ml-1 sm:border-l sm:border-line sm:pl-3">Buyer agent{AGENTS.length === 1 ? "" : "s"} (not a seller):</span>
             {AGENTS.map((a) => tab(a.name))}
-          </>
+          </span>
         )}
       </nav>
       <header className="mt-6 max-w-3xl">
@@ -187,7 +194,7 @@ function AgentBody({ r }: { r: EnsRecord }) {
   const va = knownVault(VAULT_A);
   const vaultAName = va ? `${va.sellerName}, ${vaultLabel(va.key)}` : "vault A";
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr),24rem]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr),24rem] lg:items-start">
       <section aria-labelledby="rec-h" className="min-w-0 rounded-lg border border-line bg-surface p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="rec-h" className="text-sm font-semibold">
@@ -198,19 +205,17 @@ function AgentBody({ r }: { r: EnsRecord }) {
           </p>
         </div>
         <dl className="mt-3">
-          <Row k="role (Bellwether's note, not stored on ENS)" hint="What this agent is">{known?.role === "watchdog" ? "Buyer agent (watchdog): checks the answers it buys, opens claims" : <span className="text-muted">not a seller (no vault)</span>}</Row>
           <Row k="description" hint="Its own short description">
             {t["description"] ?? <span className="text-muted">not set</span>}
             {known?.role === "watchdog" && /audit|class action/i.test(t["description"] ?? "") && (
               <span className="mt-1 block font-sans text-xs text-muted">
-                In this site&rsquo;s words: it checks the answers it buys and opens claims. On this site, &ldquo;audit&rdquo; means the random audit lottery,
-                which this agent does not run; &ldquo;opening a class action&rdquo; is what this site calls opening a claim.
+                This site calls a &ldquo;class action&rdquo; a claim, and uses &ldquo;audit&rdquo; only for the random audit lottery, which this agent does not run.
               </span>
             )}
           </Row>
           <Row k="addr (coin 2147905262)" hint="Wallet address on Arbitrum Sepolia" mono>
             {wallet ? <AddrLink address={wallet}>{wallet}</AddrLink> : <span className="text-muted">not set</span>}{" "}
-            {matchesNotes && <span className="font-sans text-muted">(the wallet that signed the watchdog&rsquo;s published notes)</span>}
+            {matchesNotes && <span className="font-sans text-muted">(the same wallet named in the watchdog&rsquo;s published notes)</span>}
           </Row>
           <Row k="payment-preference (ENSIP-31)" hint="What it accepts as payment">
             <Preference r={r} />
@@ -231,8 +236,8 @@ function AgentBody({ r }: { r: EnsRecord }) {
           </Row>
         </dl>
         <p className="mt-4 border-t border-line pt-3 text-sm text-muted">
-          The vault always pays a refund in USDC. Bellwether&rsquo;s refund signer, a script in the repo (packages/uniswap), then reads this preference, only if the
-          name&rsquo;s address record is the wallet, to choose the asset the refund is converted to through the Uniswap v4 converter.
+          The vault always pays a refund in USDC. Bellwether&rsquo;s refund signer (a script Bellwether runs, separate from the vault) then reads this preference,
+          but only if the name&rsquo;s address record is the wallet, and uses it to choose the asset the refund is converted to through the Uniswap v4 converter.
           {known?.role === "watchdog" ? (
             <>
               {" "}For the watchdog&rsquo;s refunds from{" "}

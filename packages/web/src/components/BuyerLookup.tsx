@@ -14,11 +14,14 @@ import { ErrorBox, LoadingBlock, TxLink, useAsync } from "./ui";
 import { ConversionLine } from "./Uniswap";
 import { scriptFiledClaim } from "./SellerView";
 
-/** The error for a lookup input that is not an address. An ENS name gets a hint: this page takes 0x addresses only. */
-export function lookupError(v: string): string {
-  return /\.eth$/i.test(v.trim())
-    ? "This lookup takes a 0x buyer address, not an ENS name. Paste the address. A seller's ENS name has its own page under Sellers."
-    : "That is not a buyer address: those are 0x followed by 40 characters (digits 0-9 and letters a-f).";
+/** The error for a lookup input that is not an address. An ENS name gets a hint: this page takes 0x addresses, plus the
+ *  buyer-agent names this site lists (AGENTS, resolved by agentAddress below before this is called). */
+export function lookupError(v: string, agents: { name: string }[] = AGENTS): string {
+  if (!/\.eth$/i.test(v.trim())) return "That is not a buyer address: those are 0x followed by 40 characters (digits 0-9 and letters a-f).";
+  const names = agents.map((a) => a.name).join(" or ");
+  return names
+    ? `This lookup takes a buyer's 0x address, not that ENS name. The only names it also takes are our buyer agents': ${names}. A seller's ENS name has its own page under Sellers.`
+    : "This lookup takes a 0x buyer address, not an ENS name. Paste the address. A seller's ENS name has its own page under Sellers.";
 }
 
 /** The wallet of an agent name this site lists (watchdog.bellwether.eth), so typing that name looks it up; null otherwise.
@@ -243,7 +246,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
             {paidRefunded !== null && paidRefunded > 0n ? (
               <>
                 {" "}
-                of the <span className="tnum">{formatUsdc(paidRefunded)}</span> you paid for those sales ({pctOf(total, paidRefunded)})
+                of the <span className="tnum">{formatUsdc(paidRefunded)}</span> you paid for the refunded sale{r.refunds.length === 1 ? "" : "s"} ({pctOf(total, paidRefunded)})
               </>
             ) : null}
             , from {classes.size} epoch{classes.size === 1 ? "" : "s"}.

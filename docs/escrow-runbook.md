@@ -22,11 +22,12 @@ deployment, x402 auth-capture patch, collect-only custom operator), Coinbase (co
 
 Start only when **all** of these hold:
 
-1. **Class D is done:** vault A epoch 3's rulings are executed (epoch 3 is class D's epoch after its harden step 3b'; epoch 2 is then already Settled with no sales, so it does not count; if 3b' was not run, read epoch 2 instead), the payout is distributed and released, and the class D keeper is idle. Class D's publish step (its runbook, section 6) may still be going on, because it uses other keys.
+1. **Class D is done:** vault A epoch 3's rulings are executed (read class D's epoch: the number the class D runbook's 3b' check printed for `currentEpoch` after harden, normally 3, and the one its keeper ran with `--epoch`. Earlier epochs closed empty do not count. If 3b' was not run, it is epoch 2), the payout is distributed and released, and the class D keeper is idle. Class D's publish step (its runbook, section 6) may still be going on, because it uses other keys.
 2. **Outside class D's window,** Sat 5 Dec 12:00-15:30 UTC. As a guard, every sending command of `scripts/live.ts`, and `scripts/deploy.ts --live`, refuses inside it. `src/serve.ts` and `src/keeper.ts` have no such guard. They only work once the live deploy exists, so never start them before this go/no-go has passed.
 3. **Wei Wei's explicit go for this live run.** `scripts/live.ts` (sending commands) and `scripts/deploy.ts` refuse without `ESCROW_LIVE=go`. `src/serve.ts` and `src/keeper.ts` do not check it. They are covered because they need the live deployment, and only a deploy with the go can create it.
 4. **The fork gate (step 4.1) is green** on a fresh fork of the current block.
 5. **There is time:** the run takes about 4 h from the first sale (section 3). The latest start is **Sun 6 Dec 10:00 UTC**, which leaves 3 h of slack before the 17:00 deadline.
+6. **DEPLOYER holds at least 0.02 ETH.** The preflight (step 4.2) shows this at the end of its `fund plan` line (`DEPLOYER has … ETH`). This run needs about 0.008 ETH to fund its keys, plus up to about 0.0114 ETH if someone appeals all 3 cases against the jurors and DEPLOYER has to defend them (step 4.8). On Fri 4 Dec DEPLOYER held 0.043 ETH. It drops below 0.02 only if class D had to defend appeals. If it is lower, do not start: ask Wei Wei. The defence money comes back with `(cd ../ops && BELLWETHER_LIVE=1 npx tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute <class D ids> --withdraw)`, but only after those appeal rounds have been ruled, and only if the jurors' side won.
 
 **No collision with class D.** The escrow class uses its own keys, from `BUYER_MNEMONIC` HD 9100-9103 and 9200-9208, so it shares no nonce with class D. Only two DEPLOYER transactions touch shared keys: the funding transfers and `addConsumer`. That is why they run only outside the window. It also has its own ports (4031/4032), its own state dir (`packages/escrow/state`), its own vault, fee pool and template use, and its own VRF consumer on the same subscription.
 
@@ -51,7 +52,7 @@ Other values read at the same time:
 | L1 data price (ArbGasInfo `getL1BaseFeeEstimate`) | 0 today |
 | Contract code present | AuthCaptureEscrow `0x3e1e…f622`, ERC3009PaymentCollector `0xE96E…aF8e3`, KlerosCore, USDC, VRF coordinator |
 
-DEPLOYER still has to cover class D first: about 0.01 ETH in the worst case and 1.30 USDC (class D runbook, section 1). That leaves about 0.033 ETH and 33 USDC for this run, which is enough.
+DEPLOYER still has to cover class D first: about 0.01 ETH and 1.30 USDC in the usual worst case (class D runbook, section 1). That leaves about 0.033 ETH and 33 USDC for this run, which is enough. There is one exception. If someone pays for an appeal against the jurors, DEPLOYER pays about 0.0038 ETH per case to defend the ruling. That is up to 0.019 ETH for class D's 5 cases and up to 0.0114 ETH for this run's 3. If both are attacked, DEPLOYER would be about 0.005 ETH short. Go/no-go item 6 checks for this before the run starts.
 
 ## 2. Live cost estimate
 
@@ -65,7 +66,7 @@ The estimate comes from `scripts/estimate-live.ts` and is saved in `packages/esc
 | keeper 9100 | Deploy vault and operator (7.2M gas), `setTemplateId`, `fundFees` for 4 cases (**0.00324 ETH**), VRF request, sample, `fileDisputes`, `replaceRefused`, Case files, passPeriod/executeRuling, finalize, `settleBatch` | 0.00350 ETH (0.00026 of it gas) | 0.00587 → **funded 0.006** |
 | signer 9102 | commit, close, 4 discloses | 0.000016 ETH | 0.00016 → **funded 0.0005** (floor) |
 | relayer 9103 | 9 × `operator.authorize` (~350k gas each) | 0.000064 ETH | 0.00064 → **funded 0.001** (floor) |
-| DEPLOYER | 3 ETH and 9 USDC transfers, `addConsumer` | 0.000031 ETH | 0.0003 |
+| DEPLOYER | 3 ETH and 9 USDC transfers, `addConsumer`. Only if someone appeals against the jurors: about 0.0038 ETH per case to defend the ruling (step 4.8), up to 0.0114 ETH | 0.000031 ETH | 0.0003 |
 | buyers 9200-9208 | 0.02 USDC each. Paying is gasless (an ERC-3009 signature) | 0.18 USDC | 0.18 USDC |
 | VRF subscription | One request | about 0.00003 ETH (class C) | already funded |
 | **total** | | **0.0036 ETH + 0.18 USDC** | **0.0075 ETH sent + 0.18 USDC** |
@@ -273,6 +274,13 @@ Only when the report passes and every dispute has its ruling. Until then, no `mo
    - one `authorize` tx;
    - the `settleBatch` tx, whose USDC Transfers from the TokenStore are the refunds and the capture;
    - the case pages at `https://v2-testnet.kleros.builders/#/cases/<id>/overview`. The ids come after class D's, so read them from the report.
+
+   Then correct the places that still say the escrow is fork-only or not run yet. Otherwise they contradict the new line:
+   - `README.md`, escrow row of the packages table: replace "Fork-tested only so far: nothing is deployed on a real network yet; one live run is planned for Sat 5 Dec." with "One live run on Arbitrum Sepolia (a test network) on <date>: [vault](https://sepolia.arbiscan.io/address/<vault>), Kleros cases <ids>, r̂ = L/D; details in [docs/live-demo.md](docs/live-demo.md). A buyer's `reclaim` after expiry is tested on forks only." In the same row, change "after the run they will be in" to "they are in". Keep it on one line, with no `|` character, because it sits inside a table.
+   - `README.md`, security reviews list: replace "Fork only: not yet deployed on a real network." with "Reviewed on forks, before the one live run on <date> (docs/live-demo.md)."
+   - `docs/security/escrow-review.md` line 5: replace "Status: fork only; nothing deployed on a real network." with "Status when written: fork only. One live run on Arbitrum Sepolia followed on <date> (docs/live-demo.md, Escrow class)."
+
+   If the epoch is published as contaminated, add the same label to these lines.
 3. **`docs/live-demo.md`:** a short "Escrow class" section. List the deployment, the dispute ids and rulings, r̂, the per-buyer refund, and the tx links from the report. Then add the labels (honest or cheat for each sampled sale) from the seller store, now that the cases are ruled.
 4. **Credits:** `docs/CREDITS.md` has no escrow-rail entry yet. Add one that names:
    - Diogo's kleros-x402 escrow deployment on Arbitrum Sepolia, and his x402 auth-capture patch, vendored in `packages/escrow/vendor/x402-evm-kleros` (see `BELLWETHER-PATCH.md` there);
@@ -281,7 +289,7 @@ Only when the report passes and every dispute has its ruling. Until then, no `mo
 
    The report carries the same credit line.
 5. **Leave the escrow r̂ out of the ENS records, the showcase and the dashboard.** The spec, §12, keeps it separate on purpose.
-6. **Commit and push.** Commit the edits from items 2-4 (`docs/submission.md`, `README.md`, `docs/live-demo.md`, `docs/CREDITS.md`), then push everything to GitHub, which is what judges read:
+6. **Commit and push.** Commit the edits from items 2-4 (`docs/submission.md`, `README.md`, `docs/security/escrow-review.md`, `docs/live-demo.md`, `docs/CREDITS.md`), then push everything to GitHub, which is what judges read:
    ```sh
    git push origin main
    git log origin/main -1 --oneline   # must show the commit just made

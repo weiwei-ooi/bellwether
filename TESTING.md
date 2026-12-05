@@ -1,10 +1,10 @@
 # Testing Bellwether yourself
 
-This is a walkthrough for checking Bellwether end to end without knowing the code. Do the steps in order: the first three need only a browser, the rest need a terminal. Each step says what to run, what you should see, how long it takes, and what it proves.
+This is a walkthrough for checking Bellwether end to end without knowing the code. Do the steps in order: steps 1 and 2 need only a browser; step 3 starts in the browser and then uses a terminal, like the steps after it. Each step says what to run, what you should see, how long it takes, and what it proves.
 
 Steps 1 to 5 only read from the chain, step 6 runs unit tests locally, and step 7 runs on a private copy of the chain. None of steps 1 to 7 spends testnet funds or sends a transaction to a real network. Step 8 does, and is optional.
 
-The expected outputs below were checked on 3 and 4 Dec 2026, before class D (a new round on vault A, Saturday 5 Dec). Vault A's pages already list an epoch 2 with 0 sales, marked Open: nobody has bought in it, and this walkthrough does not describe it. The plan for Saturday is to close epoch 2 with no sales (the site then says "Closed with no sales") and run class D on epoch 3. During and after class D, several values here change: Sage's harm rate, interval, case count, ruled epochs, sales, refunded total and last case (steps 1, 3 and 4, including the "6/10 = 0.60" line and the Sage line of the guard rehearsal), the home page totals and cards, and the watchdog's buyer lookup in step 1 (the watchdog buys 5 answers and opens the claim in class D too). Totals can only grow. The harm rate can go up or down.
+The expected outputs below were checked on 3 and 4 Dec 2026, before class D (a new round on vault A, Saturday 5 Dec). Closing an epoch automatically opens the next one, so each vault's pages also list a newer epoch with 0 sales, marked Open: vault A epoch 2, vault B epoch 1 and the smoke vault's epoch 1. Nobody has bought in them, and this walkthrough does not describe them. That is why, before class D, the home page's "Nothing is pending on the Kleros vaults right now" line ends with "3 epochs are open with no sales yet." The plan for Saturday is to close vault A's epoch 2 with no sales (the site then says "Closed with no sales") and run class D on epoch 3. During and after class D, several values here change: Sage's harm rate, interval, case count, ruled epochs, sales, refunded total and last case (steps 1, 3 and 4, including the "6/10 = 0.60" line and the Sage line of the guard rehearsal), the home page totals and cards, and the watchdog's buyer lookup in step 1 (the watchdog buys 5 answers and opens the claim in class D too). Totals can only grow. The harm rate can go up or down.
 
 **Names used below.** A class is everyone who bought from one seller in one epoch (one batch of sales). This file and the README name the classes by letter: class A = vault A, epoch 0; class B = vault B, epoch 0; class C = vault A, epoch 1; class D = the live run on Sat 5 Dec, on a later epoch of vault A. The letters are not vault letters. The dashboard does not show them: it shows only vault and epoch.
 
@@ -18,7 +18,7 @@ export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry (forge, cast, anvil)
 export NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1   # Node scripts reach the internet through the machine's proxy
 ```
 
-On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Leave out `NODE_USE_ENV_PROXY`. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4 and 6.
+On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Leave out `NODE_USE_ENV_PROXY`. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
 
 Run every command below from this folder (the repo folder), in the same terminal. Some commands first move into one part of the project (a package folder, such as `packages/keeper`). Those are wrapped in round brackets `( ... )`, so your terminal is back in the repo folder when they finish and the next step works.
 
@@ -30,7 +30,7 @@ Run every command below from this folder (the repo folder), in the same terminal
 
 **Time:** about 10 minutes.
 
-Almost every number on the site is read from the chain by your browser when the page loads. The exceptions are files baked in at build time: the Chainlink reference price at each Uniswap conversion's block, the planted honest/cheat labels of ruled cases (`ground-truth.json`), the watchdog's verdicts (its published notes) and the fast-forward juror's reasoning. Each number with a small arrow links to its source on Arbiscan, Kleros or the ENS app; click a few.
+Most numbers on the site are read from the chain by your browser when the page loads. The exceptions are listed in the footer of every page. Some notes were written by hand from our 3 and 4 Dec runs: the step-by-step story, examples and limits on How it works, how each demo seller was set to cheat, and our answer key's cheat totals on ruled epochs. A few files are copied in at build time: the planted honest/cheat labels of ruled cases (`ground-truth.json`), the watchdog's notes, the fast-forward juror's reasoning and the Chainlink price at each past Uniswap conversion. Case numbers, transaction ids and ENS names link to their source on Kleros, Arbiscan or the ENS app and open in a new tab; click a few.
 
 **Home page.** Check:
 - The live counters: 213 wallets refunded (212 never complained), 2.30 USDC refunded, 14 cases ruled, 278 sales covered by a ruling.
@@ -40,7 +40,7 @@ Almost every number on the site is read from the chain by your browser when the 
 **The main epoch page (vault A epoch 1, the run we call class C).** On the home page click "Open Sage Research API, epoch 1 →" on the wide card (or "Open this epoch →" in the banner at the top). This is the main screen. Check:
 - The headline: "Every buyer was refunded 80% of what they paid." and "60 of 61 never complained."
 - The dot grid: 65 dots, one per sale. The 5 squares are the sales Kleros judged. Press "Replay: court, then refund" to watch the rulings appear on the squares and the refund spread to every dot.
-- The case chips #235 to #239: four "Not as promised", one "As promised". Each opens the real Kleros case.
+- The case chips #235 to #239: four "Not as promised", one "As promised". Clicking a chip opens that sale's side panel; the "Kleros case #235" link at the top of the panel (or the number in the "Kleros case" column of the sample table) opens the real Kleros case in a new tab.
 - The harm rate: 0.80, with the 95% interval 0.37-0.97 drawn as a shaded band.
 - The refund box: 0.016 USDC back per 0.02 sale, to 61 wallets, 1.04 USDC in total, paid in two transactions (links to Arbiscan).
 - The sample table: "The testnet AI juror agreed with the planted label 5/5", with the note that one AI juror account held all 3 seats, rules on every court-8 testnet case, and the labels were not in the case files it ruled on. The planted label is whether the seller cheated on that sale. Class C's labels were published only after the rulings. The agreement shows the pipeline ran end to end, not how accurate a court is.
@@ -55,11 +55,11 @@ Almost every number on the site is read from the chain by your browser when the 
 - "What a buyer agent sees": at max harm rate 0.20 it says "Refuses to pay" and why (the harm rate is above the limit). Drag the slider to 0.70 and it changes to "Pays".
 - Switch to atlas.bellwether.eth: 0.00, interval 0.00-0.57, 3 cases. Its guard says "Pays" at 0.20.
 
-**Buyer lookup.** Click "Buyer lookup" and paste `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` (the watchdog). Expected: "You got back 0.088 test USDC of the 0.12 you paid for those sales (73%), from 2 epochs." and "You opened the claim in 2 of them.", then one line per refunded sale (6 purchases, 6 refunds; 5 of them later taken in ETH). Typing `watchdog.bellwether.eth` instead of the address finds the same wallet. Then click the "a buyer who never complained" example to see a refund for a buyer who did nothing.
+**Buyer lookup.** Click "Buyer lookup" and paste `0xFB4a0D5Ed3b9b218644D7316E572294336cc9d95` (the watchdog). Expected: "You got back 0.088 test USDC of the 0.12 you paid for the refunded sales (73%), from 2 epochs." and "You opened the claim in 2 of them.", then one line per refunded sale (6 purchases, 6 refunds; 5 of them later taken in ETH). Typing `watchdog.bellwether.eth` instead of the address finds the same wallet. Then click the "a buyer who never complained" example to see a refund for a buyer who did nothing.
 
 **How it works.** The mechanism page: the worked example, the interval table for k = 5, holdback, deterrence, honest limits and credits.
 
-**What it proves:** the refunds, rulings and ENS records are real, on chain, and consistent with each other, and the dashboard shows them without anything typed by hand.
+**What it proves:** the refunds, rulings and ENS records are real, on chain, and consistent with each other, and the dashboard reads them from the chain itself, not from numbers typed in.
 
 ## 2. A Kleros case, its Case file and the juror's reasoning
 
@@ -171,12 +171,12 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
 | `pnpm --filter @bellwether/keeper test` | 76 passed |
 | `pnpm --filter @bellwether/ens test` | 59 passed |
-| `pnpm --filter @bellwether/web test` | 186 passed |
+| `pnpm --filter @bellwether/web test` | 196 passed |
 | `pnpm --filter @bellwether/ffwd test` | 22 passed |
 | `pnpm --filter @bellwether/uniswap test` | 41 passed |
 | `pnpm --filter @bellwether/escrow test` | 92 passed, 5 skipped (need a fork and `ESCROW_FORK_TESTS=1`). If you run it before the contract tests above, you get 90 passed, 7 skipped: two extra checks compare against the compiled contracts and are skipped until `forge test` has built them. |
 
-Counts re-run on 4 Dec for the final audit (docs/security/final-audit.md). The web and keeper counts were taken again later on 4 Dec, after the night's fixes added tests; the audit's tables still show the earlier 119 and 75. Other packages may also have gained tests since; a higher count with 0 failed is fine.
+Counts checked on 4 and 5 Dec 2026. The security audit ([docs/security/final-audit.md](docs/security/final-audit.md)) was run earlier, before some tests were added, so a few of its counts are lower. A higher count with 0 failed is fine.
 
 **What it proves:** the contract rules and each agent's safety checks (for example, the facilitator refusing unknown vaults, the guard failing closed when ENS cannot be read) hold in isolation.
 

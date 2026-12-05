@@ -79,13 +79,18 @@ export function reasonName(reason: Hex | null | undefined): string | null {
 const TEST_FALLBACK_TXS = new Set(["0xae330ceebb0a6ff87e2128962d05696eacb8b2e0f8cf2ab119c45ff59a8a8298"]);
 export const isFallbackTest = (c: { kind: string; txHash?: string }) => c.kind === "fell-back" && !!c.txHash && TEST_FALLBACK_TXS.has(c.txHash.toLowerCase());
 
-/** "1 order fell back and kept USDC", saying which ones were our deliberate tests. "" when none fell back. */
-export function fellBackText(rows: { kind: string; txHash?: string }[]): string {
+/** "1 order fell back and kept USDC", saying which ones were our deliberate tests. "" when none fell back. `short`
+ *  (the timeline step) names a test in a few words, since the card on the same page explains it in full. */
+export function fellBackText(rows: { kind: string; txHash?: string }[], short = false): string {
   const fell = rows.filter((r) => r.kind === "fell-back");
   const test = fell.filter(isFallbackTest).length;
   const real = fell.length - test;
   return [
-    test ? `${test} order${test === 1 ? " was" : "s were"} sent on purpose with a minimum ETH amount no swap could meet, to test the safety net: the swap was refused and the buyer kept its USDC` : "",
+    test
+      ? short
+        ? `${test} order${test === 1 ? " was a deliberate safety-net test" : "s were deliberate safety-net tests"} and stayed in USDC`
+        : `${test} order${test === 1 ? " was" : "s were"} sent on purpose with a minimum ETH amount no swap could meet, to test the safety net: the swap was refused and the buyer kept its USDC`
+      : "",
     real ? `${real} order${real === 1 ? "" : "s"} fell back and kept USDC` : "",
   ]
     .filter(Boolean)
@@ -176,7 +181,7 @@ export function withConversionStep(steps: TimelineStep[], conv: Conversion[]): T
   const detail =
     (done.length
       ? `${done.length} refund${done.length === 1 ? "" : "s"} (${wallets} wallet${wallets === 1 ? "" : "s"}) taken in ETH after the USDC refund: ${formatUsdc(usdcIn)} USDC to ${formatEth(ethOut)} ETH through the v4 pool; a relayer paid the gas`
-      : "no refund was converted") + (fell ? `; ${fellBackText(rows)}` : "");
+      : "no refund was converted") + (fell ? `; ${fellBackText(rows, true)}` : "");
   // One link per transaction, labelled by everything it carried: a relayer batches many orders into one tx.
   const byTx = new Map<string, Conversion[]>();
   for (const r of rows) byTx.set(r.txHash, [...(byTx.get(r.txHash) ?? []), r]);

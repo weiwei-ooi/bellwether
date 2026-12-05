@@ -27,7 +27,7 @@ Behind the agent proxy in this repo's dev container, Node needs `NODE_USE_ENV_PR
 
 | route | what |
 |---|---|
-| `/` | one-line pitch, a hero epoch (a pinned `FEATURED_EPOCH=<vault key>:<n>` at build time, else the latest refunded epoch whose claim the watchdog agent opened, i.e. one with a published watchdog note signed by its claimant, not merely claimed from the watchdog's address, else the one with most sales), live counters (sales covered by a ruling, cases ruled, wallets refunded, USDC refunded), one line on refunds taken in ETH via Uniswap v4, the three steps, a card per epoch |
+| `/` | one-line pitch, a hero epoch (a pinned `FEATURED_EPOCH=<vault key>:<n>` at build time, else the latest refunded epoch whose claim the watchdog agent opened, i.e. one with a published watchdog note signed by its claimant, not merely claimed from the watchdog's address, else the one with most sales), live counters (sales covered by a ruling, cases ruled, wallets refunded, USDC refunded), one line on refunds taken in ETH via Uniswap v4, the four steps, a card per epoch |
 | `/vault/<address>/epoch/<n>/` | the epoch view: dot grid (one dot per sale), sample and Kleros cases, harm rate with Wilson 95% interval, refund wave, claim or audit origin, "Why the watchdog complained" (its verdict on each of its purchases next to the live sample and rulings, when the watchdog opened the epoch's claim), timeline with tx links (including a "Converted (Uniswap v4)" step), side panel per sampled sale (question, answer, cited excerpt, juror justification) |
 | `/epoch/?vault=0x…&n=N` | the same view for any epoch, including ones opened after the build |
 | `/seller/<ens-name>/` | live ENS record (including the ENSIP-31 payment-preference), epochs of the vault it pays, "what a buyer agent sees" at a chosen max harm rate. A name whose address is not a vault and that has no `eth.bellwether.*` record (`watchdog.bellwether.eth`) gets an agent profile instead: role, description, preference, and its purchases, claims, refunds and Uniswap conversions read live |
@@ -45,7 +45,7 @@ The site is served under `/<repo>` on Pages, so build with a base path:
 NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build
 ```
 
-There is no CI. The live site is the repo's `gh-pages` branch, whose root is exactly the contents of `packages/web/out` (including `out/.nojekyll`, without which Pages drops `_next/`). It is updated by a hand commit; the exact commands are in [docs/class-d-runbook.md](../../docs/class-d-runbook.md), step 6.4 ("Deploy it").
+There is no CI. The live site is the repo's `gh-pages` branch, whose root is exactly the contents of `packages/web/out` (including `out/.nojekyll`, without which Pages drops `_next/`). It is updated by a hand commit; the exact commands are in [docs/class-d-runbook.md](../../docs/class-d-runbook.md), step 6.7 ("Deploy the dashboard").
 
 `next/link` and every fetch of a `public/` file (`ground-truth.json`, `theme-init.js`) respect the base path. `trailingSlash: true` makes every route a directory with `index.html`, which Pages serves directly. A `postbuild` step copies the RSC payload of routes whose last segment contains a dot (`sage.bellwether.eth`) to the file name Next's client router asks for. To check a base-path build locally: `NEXT_PUBLIC_BASE_PATH=/bellwether node scripts/serve.mjs 3150`, then open `http://127.0.0.1:3150/bellwether/`. Any static host works (Vercel, Netlify, S3) the same way, without a base path at the root.
 

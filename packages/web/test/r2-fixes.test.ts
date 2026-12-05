@@ -108,14 +108,14 @@ describe("Uniswap pool card: why the pool sits away from Chainlink (issue 29)", 
     expect(poolGapNote(null, 1500)).toBeNull();
     expect(poolGapNote(1600, null)).toBeNull();
   });
-  it("explains a gap, and warns only when the buyer kit's 5% guard would refuse a new order", () => {
+  it("warns only when the buyer kit's 5% guard would refuse a new order (the why is in the page paragraph, r3 issue 47)", () => {
     const small = poolGapNote(1605.95, 1523.13)!; // pool 5.4% above: about 5.2% less ETH
-    expect(small).toMatch(/^Nobody arbitrages this test pool/);
+    expect(small).toMatch(/^At the current gap/);
     expect(small).toContain("would not convert a new refund");
-    const mild = poolGapNote(1560, 1523.13)!; // 2.4% above: under the guard
-    expect(mild).not.toContain("would not convert");
+    expect(small).not.toContain("Nobody arbitrages");
+    expect(poolGapNote(1560, 1523.13)).toBeNull(); // 2.4% above: under the guard
     // Pool below Chainlink: the buyer gets more ETH, never refused.
-    expect(poolGapNote(1400, 1523.13)).not.toContain("would not convert");
+    expect(poolGapNote(1400, 1523.13)).toBeNull();
   });
 });
 

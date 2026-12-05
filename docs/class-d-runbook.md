@@ -19,7 +19,7 @@ The **conductor** runs every command below from the repo root, on the machine th
 | `sage.bellwether.eth` | Harm rate 0.60 (CI 0.31-0.84), 10 cases, 2 epochs, 215 sales, 2.24 USDC refunded. Updated 3 Dec 22:54:53 UTC |
 
 Epoch 2 has been past its `epochDuration` since Thu 22:29:53 UTC, which has two consequences:
-- **Anyone can close it.** `closeEpoch()` succeeds for any caller at any time. If someone closes it before Saturday with 0 sales, it is Settled empty and epoch **3** opens. Class D then runs on epoch 3; see the pre-flight check in step 3b.
+- **Anyone can close it.** `closeEpoch()` succeeds for any caller at any time. If someone closes it before Saturday with 0 sales, it is Settled empty and epoch **3** opens. Harden (step 3b') may then close that one too, so class D can end up on epoch 3 or 4. Step 3b' says how to find the right number.
 - **The keeper closes it as soon as `--min-sales` is reached.** No one has to wait for the hour to pass. Start the keeper only after every sale is on chain.
 - **Final audit:** because anyone can close it, a griefer can also close it *during* the swarm and split class D over two epochs. Step 3b' closes it while it is still empty, so class D runs on a fresh epoch 3 that only the seller can close for an hour. The same step detaches the other vaults from the shared VRF subscription (an outsider could otherwise drain it before class D's request). See docs/security/final-audit.md.
 
@@ -29,7 +29,7 @@ Read on Fri 4 Dec at 04:54 UTC on Arbitrum Sepolia (public addresses, `cast bala
 
 | key | address | ETH | USDC | needs for class D |
 |---|---|---|---|---|
-| DEPLOYER | `0x4f24…ADb9` | 0.043268 | 34.328 | About 0.0042 ETH to fund-fees (the watchdog bond), plus 1.30 USDC and about 0.0002 ETH gas to fund the buyers. Keeper: about 0.0003 ETH (VRF request, sample, fileDisputes, 5 Case files, passPeriod/executeRuling, distribute, release), plus 0.00081 ETH for each refused dispute (capped at 0.005 per epoch). Worst case is about 0.01 ETH, which leaves about 0.033 ETH. Audit round 2: plus about 0.0038 ETH per case if someone funds an appeal against the jurors (the keeper's appeal defence, section 5); 0.019 ETH if all 5 are attacked, which still fits |
+| DEPLOYER | `0x4f24…ADb9` | 0.043268 | 34.328 | About 0.0042 ETH to fund-fees (the watchdog bond), plus 1.30 USDC and about 0.0002 ETH gas to fund the buyers. Keeper: about 0.0003 ETH (VRF request, sample, fileDisputes, 5 Case files, passPeriod/executeRuling, distribute, release), plus 0.00081 ETH for each refused dispute (capped at 0.005 per epoch). Worst case is about 0.01 ETH, which leaves about 0.033 ETH. Audit round 2: plus about 0.0038 ETH per case if someone funds an appeal against the jurors (the keeper's appeal defence, section 5); 0.019 ETH if all 5 are attacked, which still fits, but it can leave too little for the escrow run on the same key (escrow runbook, section 0, item 6) |
 | FACILITATOR | `0xfbB9…8A87` | 0.006649 | 0 | About 0.0014 ETH for 65 settles. It is already above its 0.0066 target, so fund-fees sends it nothing |
 | SELLER_A | `0x822b…3fC7` | 0.000481 | 2.14 | About 0.00007 ETH (commit, close, 7 discloses). It is above its 0.000236 target |
 | WATCHDOG | `0xFB4a…cd95` | 0.000071 | **0** | fund-fees brings it to 0.004074 ETH (bond 5 x 0.00081 = 0.00405, plus gas). fund.ts gives it 0.10 USDC (5 buys) |
@@ -131,10 +131,11 @@ cast block-number --rpc-url $R                                             # not
 git -C /tmp/claude-0/sources/EIPs cat-file -e 'edba685d7f9a99910c0b5bb5d8c99ffd58e9f56d^{commit}' && git -C /tmp/claude-0/sources/ERCs cat-file -e 'd2a890e9f118f2faf784d842fb9b8cc0c9645836^{commit}' && echo sources ok   # watchdog's own clones; if missing, see 3-tools
 ```
 
-If `currentEpoch` is not 2, someone closed epoch 2 empty:
-- use the new epoch number wherever sections 4-7 say 3 (`salesCount`, `--epoch N`, the verify step, the showcase rows);
-- the keeper commands already carry `--close-early`, so the keeper closes at 65 sales instead of waiting for `epochDuration`;
-- run harden's dry run (3b') and read its plan before any `--send`: there is no empty stale epoch left for it to close, and the plan says what it would do instead. If unsure, ask Wei Wei.
+If `currentEpoch` is not 2, someone closed epoch 2 early. Class D will not run on epoch 3 as written:
+- Still run harden (3b') as planned. If the new epoch is empty and more than an hour old at 12:50, harden closes it as well. Harden then prints `class D now runs on A epoch N`, which is usually 4. If the new epoch is less than an hour old, harden leaves it open, and its protection from outsiders ends one hour after it opened, not one hour after harden.
+- Class D's epoch is whatever `currentEpoch` prints right after the 12:50 harden send (the check at the end of 3b'). Use that number wherever sections 4-7 say 3 (`salesCount`, `--epoch`, the watchdog's `waiting (epoch N)` line, verify-epoch, the showcase rows).
+- The keeper commands already carry `--close-early`, so the keeper closes at 65 sales instead of waiting for `epochDuration`.
+- If the numbers disagree or anything is unclear, stop and ask Wei Wei.
 
 ### 3b'. Harden (final audit; DEPLOYER sends; Wei Wei's go-ahead)
 
@@ -147,9 +148,9 @@ If `currentEpoch` is not 2, someone closed epoch 2 empty:
 
 - It removes smoke, B and ffwd as consumers of the shared VRF subscription (class D's request is then the only one the sub pays), withdraws smoke's and B's fee pools to the deployer (an outsider can no longer spend them on forced court cases), and closes vault A's stale epoch 2 while it still has **0 sales**. It refuses while `pendingRequestExists` is true, and never closes an epoch that has sales.
 - Audit round 2: the close is now sent **first**, before the VRF and fee transactions. Just before sending it, harden re-reads `currentEpoch`, the status and `salesCount` and refuses if anything changed. After the close it checks that the epoch is Settled and empty. Any failure is printed (`FAILED ...`) and the script **exits 1**: then the epoch closed with a sale in it, or was not closed. Do not start the class; run verify-epoch and ask Wei Wei. A `WARNING: A epoch 3 already holds N sale(s)` line means an outsider bought into the new epoch: the keeper will hold it as foreign sales.
-- Class D then runs on **epoch 3**, and sections 4-7 below already say 3. Check it now: `cast call $V 'currentEpoch()(uint256)' --rpc-url $R` must print `3`. If step 3b' was not run, class D stays on epoch 2: use 2 instead of 3 in sections 4-7. The keeper commands carry `--close-early` either way (epoch 3 is younger than `epochDuration`; on epoch 2 the flag changes nothing).
+- Class D then runs on **epoch 3**, and sections 4-7 below already say 3. Check it now: `cast call $V 'currentEpoch()(uint256)' --rpc-url $R` must print `3`. If 3b showed that epoch 2 had already been closed, it prints a different number, usually 4, matching harden's `class D now runs on A epoch N` line. Then that number is class D's epoch. If step 3b' was not run, class D stays on epoch 2: use 2 instead of 3 in sections 4-7. The keeper commands carry `--close-early` either way (epoch 3 is younger than `epochDuration`; on epoch 2 the flag changes nothing).
 - Epoch 3's protection lasts one hour from the moment harden sends: after that anyone can close it again, and harden cannot be re-run on it. So run harden as late as is safe. If step 4 is going to start late, run harden late as well.
-- Do **not** run `--restore` on Saturday. Smoke and B are not needed again. The fast-forward demo adds the ffwd vault back by itself: its deploy step sends `addConsumer ffwd` when the vault is missing. So run the fast-forward demo only after class D's epoch is released **and** after the escrow run's VRF word has arrived (escrow runbook 4.8 shows `drawSample`). Until then, an outsider could empty the shared subscription with cheap one-sale epochs on ffwd, smoke or B before the escrow run's request.
+- Do **not** run `--restore` on Saturday. Smoke and B are not needed again. The fast-forward demo adds the ffwd vault back by itself: its deploy step sends `addConsumer ffwd` when the vault is missing. So run the fast-forward demo only after class D's epoch is released **and** after the escrow run's VRF word has arrived (escrow runbook 4.8 shows `drawSample`), or once Wei Wei has dropped the escrow run. Until then, an outsider could empty the shared subscription with cheap one-sale epochs on ffwd, smoke or B before the escrow run's request.
 
 ### 3c. Fund (DEPLOYER pays)
 
@@ -205,7 +206,7 @@ Each `(keep running)` command gets its own terminal.
 
 The keeper needs `--class A` only: smoke, B, and A epochs 0 and 1 are all Settled. Its default budgets apply: `--max-topup` 0.005 ETH, `--max-spend` 0.01 ETH, and `--min-deployer-balance` 0.002 ETH.
 
-**Freeze, from 12:00 UTC until the keeper shows A's class D epoch as released:** run nothing that signs with DEPLOYER, FACILITATOR or SELLER_A unless this runbook lists it. That includes `packages/ops/scripts/watch.ts` and the fast-forward demo (`BELLWETHER_LIVE=1 pnpm --filter @bellwether/ffwd run:live`, or `packages/ffwd/scripts/run.sh live`). The fast-forward demo uses all three keys, so its transactions would collide with the class's own. Its deploy step also adds the ffwd vault back to the VRF subscription, which undoes step 3b'. Run it only when step 3b' says (after class D is released and after the escrow run's VRF word).
+**Freeze, from 12:00 UTC until the keeper shows A's class D epoch as released:** run nothing that signs with DEPLOYER, FACILITATOR or SELLER_A unless this runbook lists it. That includes `packages/ops/scripts/watch.ts` and the fast-forward demo (`BELLWETHER_LIVE=1 pnpm --filter @bellwether/ffwd run:live`, or `packages/ffwd/scripts/run.sh live`). The fast-forward demo uses all three keys, so its transactions would collide with the class's own. Its deploy step also adds the ffwd vault back to the VRF subscription, which undoes step 3b'. Run it only when step 3b' says (after class D is released, and after the escrow run's VRF word or once Wei Wei has dropped the escrow run).
 
 **If the watchdog judges all 5 supported** (probability 0.6^5 = 8%), it exits without any `claim:` line:
 1. Do not start the keeper. The epoch must still be Open for the watchdog to buy more.
@@ -244,7 +245,9 @@ The keeper needs `--class A` only: smoke, B, and A epochs 0 and 1 are all Settle
 
 ## 6. After the rulings: publish
 
-Only when `epochView(3)` is Ruled or Settled and all 5 disputes are ruled. Before that, nothing that carries a label (`mode` or `cheatKind`) is committed or published.
+Labels stay secret until `epochView(3)` is Ruled and all 5 disputes are ruled: before that, nothing that carries a label (`mode` or `cheatKind`) is committed or published.
+
+Start this section only when all 5 disputes are ruled and the keeper's `next` line for A epoch 3 reads `done: Settled, released`: the refunds have been pushed to every buyer and the seller's remainder has been paid. At Ruled the refunds are not sent yet, so verify-epoch (item 1) would report failures that are not real; wait for Settled. If all 5 cases are ruled not as promised, every sale is refunded in full, nothing is left for the seller, and the line stops at `done: Settled`. Then verify-epoch's `seller remainder released` is the one expected failure; every other check must pass.
 
 1. **Audit (read-only):**
    ```sh
@@ -268,33 +271,38 @@ Only when `epochView(3)` is Ruled or Settled and all 5 disputes are ruled. Befor
    - the lifecycle txs (claim, randomness, sample, filing, distribute, release);
    - the epoch's cheat-kind counts from verify-epoch;
    - the result line: liable/decided, r̂, the per-sale refund, and whether the juror agreed with each planted label.
-4. **Ground truth and dashboard:**
+4. **Web edits, ground truth and dashboard build.** The build copies these hand-written values into the site, so make them first:
+   - Count the `"mode":"cheat"` rows for the class D epoch in `packages/seller/data/seller-arbitrumSepolia.jsonl`. Add that epoch to `PLANTED_TOTALS` in `packages/web/src/components/EpochView.tsx`.
+   - Update the Sage note (`DEMO_SELLER_NOTE` in `packages/web/src/components/SellerView.tsx`) with Sage's new totals and record from the ENS lookup in item 2. Keep its wording: "judged N of the M sales", "6 of those 10", "95% interval", and say only once that a small sample can land above or below the true rate.
+   - If the class D epoch's sales were sent without x402's web checkout, add it to the script-sent list in `packages/web/src/lib/chain.ts` (`salesDetail`).
+   - If the same juror account cast every class D vote, change "cases 226 to 239 (our runs on 3 Dec, UTC)" in `packages/web/src/app/mechanism/page.tsx` (Honest limits, "One testnet juror") and the `TESTNET_JUROR` comment in `packages/web/src/lib/config.ts` to the new last case id and date. If it did not, keep them and add a sentence naming who voted in the class D cases.
    ```sh
    pnpm --filter @bellwether/web ground-truth      # gated on chain: only Ruled/Settled epochs with ruled disputes
    ```
    - Check that `packages/web/public/ground-truth.json` now holds A epoch 3, with `kind` (`misattribution` or `falseClaim`) on each cheat case. (keeper-status.json calls the same field `cheatKind`; the generator renames it.)
    - Then build the dashboard: `NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build`. The prebuild re-runs sync-data, which picks up the published watchdog note `packages/watchdog/data/notes/arbitrumSepolia-0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179-3.json`, and ground-truth. The gh-pages branch needs a `.nojekyll` file at its root (the `_next/` folder is otherwise dropped); `public/.nojekyll` now puts it in `out/`.
-   - Deploy it (after the commit in item 6, so the deploy names the commit it came from). There is no CI: the site is the `gh-pages` branch, whose root is exactly the contents of `packages/web/out`. Run from the repo root:
-     ```sh
-     ( set -e
-       test -f packages/web/out/.nojekyll || { echo "STOP: out/.nojekyll missing, rebuild"; exit 1; }
-       git fetch origin gh-pages
-       SHA=$(git rev-parse --short HEAD)
-       rm -rf /tmp/ghp && git worktree prune
-       git worktree add --detach /tmp/ghp origin/gh-pages
-       git -C /tmp/ghp rm -rq . && cp -a packages/web/out/. /tmp/ghp/
-       git -C /tmp/ghp add -A && git -C /tmp/ghp commit -m "deploy dashboard from $SHA"
-       git -C /tmp/ghp push origin HEAD:gh-pages
-       git worktree remove /tmp/ghp )
-     ```
-     Paste the whole block at once. The round brackets make it stop at the first line that fails and print that line's error, while the terminal stays open. Fix the cause, then paste the whole block again: it clears any leftover /tmp/ghp first. If it stops at `commit` with "nothing to commit", the site already shows this build and nothing needs to be pushed. Pages takes a minute or two to update. Then open https://weiwei-ooi.github.io/bellwether/ (hard refresh) and check that vault A epoch 3 appears with its rulings.
-5. **Update the numbers written by hand in the docs.** README.md (the "As of" line at the top, the "What is live" ENS row, the Results table and the "In total" line), TESTING.md (the date line at the top, step 1's home counters, cards, Sage record and buyer lookup, step 3's ENS values, step 4's Sage line), docs/submission.md and docs/live-demo.md quote the totals from before class D (14 cases, 278 sales, 2.30 USDC, 213 wallets) and Sage's old record (0.60, 0.31-0.84, 10 cases, 2.24 USDC, 215 sales). Replace them with what the deployed home page, `pnpm --filter @bellwether/ens lookup sage.bellwether.eth` and `pnpm --filter @bellwether/ens guard:rehearse --network sepolia` now show. Add a class D row to the README Results table (with its dashboard link) and a class D card to TESTING step 1. Keep the line that one testnet AI juror account held all 3 seats. If Sage's new rate is above 0.70 (5 of 5 not as promised gives 0.73), "drag to 0.70: Pays" in TESTING step 1 and docs/live-demo.md no longer holds: use 0.80 instead. If the class D epoch's sales were sent without x402's web checkout, also add it to the script-sent list in `packages/web/src/lib/chain.ts` (`salesDetail`). Also count the `"mode":"cheat"` rows for the class D epoch in `packages/seller/data/seller-arbitrumSepolia.jsonl`. Add that epoch to `PLANTED_TOTALS` in `packages/web/src/components/EpochView.tsx`, and update the Sage note (`DEMO_SELLER_NOTE` in `packages/web/src/components/SellerView.tsx`) and the README class C sentence after the Results table with the new totals and record. Before the build in item 4, if the same juror account cast every class D vote, change "cases 226 to 239 (our 3 and 4 Dec runs)" in `packages/web/src/app/mechanism/page.tsx` (Honest limits, "One testnet juror") and the `TESTNET_JUROR` comment in `packages/web/src/lib/config.ts` to the new last case id and date; if it did not, keep them and add a sentence naming who voted in the class D cases.
-6. **Commit** `packages/keeper/data/keeper-status.json`, `packages/web/public/ground-truth.json`, `docs/showcase.md`, the generated web data and the doc updates from item 5 together, after check:labels passes. Then push it to GitHub, because the repo at https://github.com/weiwei-ooi/bellwether is what judges read, and the deploy below names this commit:
+   - Check the new build on this machine before anything goes public. The dashboard server (port 3150, `packages/web/scripts/serve.mjs`) serves `packages/web/out` straight from disk, so it needs no restart. Open http://127.0.0.1:3150/bellwether/ (hard refresh) and check that vault A epoch 3 appears with its rulings and its planted-cheat note, and that Sage's page shows the new note. If the server is not running, start it in a second terminal with `NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web serve`. If something is wrong, fix it and rebuild before going on.
+5. **Update the numbers written by hand in the docs.** README.md (the "As of" line at the top, the "What is live" ENS row, the Results table and the "In total" line), TESTING.md (the date line at the top, step 1's home counters, cards, Sage record and buyer lookup, step 3's ENS values, step 4's Sage line), docs/submission.md and docs/live-demo.md quote the totals from before class D (14 cases, 278 sales, 2.30 USDC, 213 wallets) and Sage's old record (0.60, 0.31-0.84, 10 cases, 2.24 USDC, 215 sales). Replace them with what the new build at http://127.0.0.1:3150/bellwether/ (item 4), `pnpm --filter @bellwether/ens lookup sage.bellwether.eth` and `pnpm --filter @bellwether/ens guard:rehearse --network sepolia` now show. Add a class D row to the README Results table (with its dashboard link) and a class D card to TESTING step 1. Keep the line that one testnet AI juror account held all 3 seats. If Sage's new rate is above 0.70 (5 of 5 not as promised gives 0.73), "drag to 0.70: Pays" in TESTING step 1 and docs/live-demo.md no longer holds: use 0.80 instead. Update the README class C sentence after the Results table with the new totals and record.
+6. **Commit** `packages/keeper/data/keeper-status.json`, `packages/keeper/data/keeper-state-arbitrumSepolia.json`, `packages/ens/data/ens-status.json` (Sage's new record from item 2), `packages/ops/state/arbitrumSepolia-gas.json`, `packages/web/public/ground-truth.json`, `docs/showcase.md`, the web source edits from item 4, the generated web data and the doc updates from item 5 together, after check:labels passes. Class C's publish commit (ed99bfe) included the same three state files; without them GitHub keeps Sage's old record next to the new docs. Then push it to GitHub, because the repo at https://github.com/weiwei-ooi/bellwether is what judges read, and the deploy in item 7 names this commit:
    ```sh
    git push origin main
    git log origin/main -1 --oneline   # must show the commit just made
    ```
-   If the push is rejected, stop and ask Wei Wei; never force-push. Then deploy (item 4).
+   If the push is rejected, stop and ask Wei Wei; never force-push.
+7. **Deploy the dashboard** (after the push in item 6, so the deploy names the commit it came from). There is no CI: the site is the `gh-pages` branch, whose root is exactly the contents of `packages/web/out`. Run from the repo root:
+   ```sh
+   ( set -e
+     test -f packages/web/out/.nojekyll || { echo "STOP: out/.nojekyll missing, rebuild"; exit 1; }
+     git fetch origin gh-pages
+     SHA=$(git rev-parse --short HEAD)
+     rm -rf /tmp/ghp && git worktree prune
+     git worktree add --detach /tmp/ghp origin/gh-pages
+     git -C /tmp/ghp rm -rq . && cp -a packages/web/out/. /tmp/ghp/
+     git -C /tmp/ghp add -A && git -C /tmp/ghp commit -m "deploy dashboard from $SHA"
+     git -C /tmp/ghp push origin HEAD:gh-pages
+     git worktree remove /tmp/ghp )
+   ```
+   Paste the whole block at once. The round brackets make it stop at the first line that fails and print that line's error, while the terminal stays open. Fix the cause, then paste the whole block again: it clears any leftover /tmp/ghp first. If it stops at `commit` with "nothing to commit", the site already shows this build and nothing needs to be pushed. Pages takes a minute or two to update. Then open https://weiwei-ooi.github.io/bellwether/ (hard refresh) and check that it matches what you checked locally in item 4: vault A epoch 3 with its rulings.
 
 ## 7. Optional: ENS-guarded buyer round (PLACEHOLDER, pending Wei Wei's go-ahead)
 

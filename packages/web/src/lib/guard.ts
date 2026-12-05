@@ -51,11 +51,11 @@ export function guardDecision(g: GuardInput, policy: GuardPolicy): GuardDecision
     return {
       action: "refuse",
       reason: "harm-rate",
-      message: `court-measured harm rate ${rate.toFixed(2)} (${n} cases${fs ? `, ${fs} fail-safe epochs; ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? 5} not-as-promised cases` : ""}) is above the max ${policy.maxHarmRate.toFixed(2)}`,
+      message: `court-measured harm rate ${rate.toFixed(2)} (${n} ${n === 1 ? "case" : "cases"}${fs ? `, ${fs} fail-safe epochs; ${eff.toFixed(2)} with each fail-safe counted as ${policy.failsafeWeight ?? 5} not-as-promised cases` : ""}) is above the maximum of ${policy.maxHarmRate.toFixed(2)} it is set to`,
     };
   if (!g.payee) return { action: "refuse", reason: "no-payee", message: "no address record for Arbitrum Sepolia (coin type 2147905262)" };
-  if (rate === null) return { action: "pay", reason: "no-history", message: "no ruled cases yet; pays, then checks payTo against the ENS payee" };
+  if (rate === null) return { action: "pay", reason: "no-history", message: "no court cases ruled yet, so there is no harm rate to check; it pays, but only to the seller's vault, the address on its ENS record" };
   if (n < minCases && fs === 0)
-    return { action: "pay", reason: "below-min-cases", message: `only ${n} ruled cases (< min ${minCases}); the harm rule does not apply yet` };
-  return { action: "pay", reason: "ok", message: `harm rate ${(eff ?? rate).toFixed(2)} is within the max ${policy.maxHarmRate.toFixed(2)}; pays the ENS payee` };
+    return { action: "pay", reason: "below-min-cases", message: `only ${n} ruled ${n === 1 ? "case" : "cases"}, fewer than the minimum of ${minCases} it is set to require, so the harm-rate limit does not apply yet` };
+  return { action: "pay", reason: "ok", message: `harm rate ${(eff ?? rate).toFixed(2)} is at or below the maximum of ${policy.maxHarmRate.toFixed(2)} it is set to, so it pays the seller's vault, the address on its ENS record` };
 }

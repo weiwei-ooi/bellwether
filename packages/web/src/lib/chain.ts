@@ -325,6 +325,14 @@ export function pendingOriginStep(court: string, auditBps: number, closed: boole
   return { label: "Claim", detail: closed ? "open until the holdback ends" : "possible once the epoch closes, until its holdback ends", vrfFirst: false };
 }
 
+/** The done Audit step's detail. At auditBps 10000 every epoch is audited, so no lottery picked it: the random number
+ *  only drew the sales. Pure (tested). */
+export function auditDoneDetail(auditBps: number): string {
+  return auditBps >= 10_000
+    ? "this vault audits every epoch, so it went to court once the random number came back (no complaint needed)"
+    : "the audit lottery's random number picked this epoch for a check (no complaint needed)";
+}
+
 /** The Released step's detail. The Released event carries what the seller actually got (revenue minus refunds): it
  *  can be 0 after a full refund. A court epoch is released once its refunds are paid, which can be before its holdback
  *  ends; an epoch without a court is released after the holdback. Pure (tested). */
@@ -634,7 +642,7 @@ function buildTimeline(x: {
     vrf();
   } else if (state.audited) {
     vrf();
-    push("origin", "Audit", true, "the audit lottery's random number picked this epoch for a check (no complaint needed)", x.auditedLog ? [ref(x.auditedLog)] : ful.map((l) => ref(l)));
+    push("origin", "Audit", true, auditDoneDetail(x.info.auditBps), x.auditedLog ? [ref(x.auditedLog)] : ful.map((l) => ref(l)));
   } else if (state.wordSet) {
     vrf();
     steps.push({ key: "origin", label: "No claim, no audit", state: "skipped", detail: "nobody claimed and the audit lottery passed: no court", time: null, txs: [] });
@@ -653,7 +661,7 @@ function buildTimeline(x: {
   const disc = ev("Disclosed");
   courtStep("disclosure", "Disclosure", disc.length > 0, disc.length ? `the seller handed over its signed answer${disc.length === 1 ? "" : "s"} for ${disc.length} drawn sale${disc.length === 1 ? "" : "s"}` : "waiting for the seller's disclosures", uniqTx(disc));
   const filed = ev("DisputeFiled");
-  courtStep("filed", "Cases opened", filed.length > 0, filed.length ? `${filed.length} ${x.court === "ffwd" ? "mock " : ""}case${filed.length === 1 ? "" : "s"} opened ${x.court === "ffwd" ? "on MockArbitrator (fast-forward, ruled by the Claude juror, not Kleros)" : x.court === "external" ? "with the vault's own arbitrator (not Kleros)" : "in Kleros court 8"}` : "no cases opened yet", uniqTx(filed));
+  courtStep("filed", "Cases opened", filed.length > 0, filed.length ? `${filed.length} ${x.court === "ffwd" ? "mock " : ""}case${filed.length === 1 ? "" : "s"} opened ${x.court === "ffwd" ? "for the Claude juror, a bot we run (fast-forward, not Kleros)" : x.court === "external" ? "with the vault's own arbitrator (not Kleros)" : "in Kleros court 8"}` : "no cases opened yet", uniqTx(filed));
   const idSet = new Set(x.ids);
   const rulingLogs = logs.filter((l) => l.eventName === "Ruling" && idSet.has(String(l.args._disputeID)));
   const fin = ev("Equivocation")[0] ?? ev("Expired")[0] ?? ev("Lapsed")[0] ?? ev("Finalized")[0];

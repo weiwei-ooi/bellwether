@@ -112,7 +112,10 @@ export type TextCtx = {
   sampled: number;
   /** Refund events so far (one per sale, distribute() cursor). */
   refundedSales: number;
+  /** The vault's audit rate in basis points; at 10000 every epoch is audited, so it is no lottery (default: a lottery). */
+  auditBps?: number;
 };
+const auditsAll = (c: TextCtx) => (c.auditBps ?? 0) >= 10000;
 
 /** Final audit: one sentence for a home card or the smoke line of a fail-safe epoch (never "judged" or "ruled"). */
 export function failSafeCard(o: Exclude<Outcome, "court">): string {
@@ -129,7 +132,7 @@ export function headline(p: Phase, c: TextCtx): string {
     case "open":
       return `Open: ${c.sales} sale${c.sales === 1 ? "" : "s"} so far.`;
     case "holdback":
-      return "Closed: in holdback, open to a claim and the audit lottery.";
+      return auditsAll(c) ? "Closed: in holdback, open to a claim; this vault audits every epoch after the holdback." : "Closed: in holdback, open to a claim and the audit lottery.";
     case "claimed":
       return "Claimed: the sample is being drawn for court.";
     case "audited":
@@ -149,7 +152,9 @@ export function headline(p: Phase, c: TextCtx): string {
     case "empty":
       return "Closed with no sales: nothing to judge or pay.";
     case "claims-closed":
-      return "Closed: the claim window is over; waiting for the audit lottery's random number.";
+      return auditsAll(c)
+        ? "Closed: the claim window is over; waiting for the random number that picks the sales to audit."
+        : "Closed: the claim window is over; waiting for the audit lottery's random number.";
   }
 }
 
@@ -162,11 +167,11 @@ export function cardText(p: Phase, c: TextCtx): string {
     case "open":
       return "Open: taking sales.";
     case "holdback":
-      return "Holdback: open to a claim and the audit lottery.";
+      return auditsAll(c) ? "Holdback: open to a claim; audited after the holdback." : "Holdback: open to a claim and the audit lottery.";
     case "claimed":
       return "Claimed by a buyer: the sample goes to court.";
     case "audited":
-      return "Picked by the audit lottery: the sample goes to court.";
+      return auditsAll(c) ? "Audited (this vault audits every epoch): the sample goes to court." : "Picked by the audit lottery: the sample goes to court.";
     case "no-court":
       return "No claim, not audited: the seller is paid after the holdback.";
     case "in-court":
@@ -182,7 +187,7 @@ export function cardText(p: Phase, c: TextCtx): string {
     case "empty":
       return "Closed with no sales.";
     case "claims-closed":
-      return "Claim window over: waiting for the audit lottery.";
+      return auditsAll(c) ? "Claim window over: waiting for the random draw of the sales to audit." : "Claim window over: waiting for the audit lottery.";
   }
 }
 

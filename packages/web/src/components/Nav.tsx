@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
-  { href: "/#cls-h", label: "Results", short: "Results" }, // the home page's "Epochs so far" section
+  { href: "/#cls-h", label: "Results", short: "Results" }, // the home page's "Results: epochs so far" section
   { href: "/seller/sage.bellwether.eth/", label: "Sellers" },
   { href: "/me/", label: "Buyer lookup" },
   { href: "/mechanism/", label: "How it works" },
@@ -44,7 +44,12 @@ export function Nav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <span className="hidden text-xs text-muted md:inline">Arbitrum Sepolia · Kleros court 8 · Sepolia ENS</span>
+          <span
+            className="hidden text-xs text-muted md:inline"
+            title="All test networks: the vaults run on Arbitrum Sepolia, cases go to Kleros testnet court 8 (Agentic Commerce), and seller names live on Sepolia ENS"
+          >
+            Arbitrum Sepolia · Kleros court 8 · Sepolia ENS
+          </span>
           <ThemeToggle />
         </div>
       </div>

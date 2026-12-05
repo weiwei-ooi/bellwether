@@ -28,18 +28,15 @@ export function vsChainlinkText(bps: number | null): string {
   return ` (${(Math.abs(bps) / 100).toFixed(2)}% ${bps >= 0 ? "worse" : "better"} for the buyer than the Chainlink price)`;
 }
 
-/** Why the pool's price (USDC per ETH) can sit away from Chainlink's and, when a buyer would now get more than 5% less
- *  ETH than Chainlink implies, that the buyer kit's guard (packages/uniswap/src/plan.ts, maxWorseBps 500) would refuse
- *  a new order. Null when either price is unknown or the gap is under 1%. Pure (tested). */
+/** When a buyer would now get more than 5% less ETH than Chainlink implies, says that the buyer kit's guard
+ *  (packages/uniswap/src/plan.ts, maxWorseBps 500) would refuse a new order. Null otherwise or when either price is
+ *  unknown. Why the pool drifts from Chainlink is said once, in the /mechanism paragraph above the card. Pure (tested). */
 export function poolGapNote(pool: number | null, chainlink: number | null): string | null {
   if (pool === null || chainlink === null || !(pool > 0) || !(chainlink > 0)) return null;
-  if (Math.abs(pool - chainlink) / chainlink < 0.01) return null;
-  const base =
-    "Nobody arbitrages this test pool, so its price does not follow the market: it moves only when someone trades in it, while Chainlink tracks ETH. Each past conversion is compared with Chainlink at its own block on the epoch page.";
   const worse = 1 - chainlink / pool; // share less ETH than Chainlink implies (before the 0.01% pool fee)
   return worse > 0.05
-    ? `${base} At the current gap a buyer would get about ${(worse * 100).toFixed(1)}% less ETH than Chainlink implies, so our buyer kit, which refuses any order more than 5% worse than Chainlink, would not convert a new refund until the pool is brought back near Chainlink.`
-    : base;
+    ? `At the current gap a buyer would get about ${(worse * 100).toFixed(1)}% less ETH than Chainlink implies, so our buyer kit, which refuses any order more than 5% worse than Chainlink, would not convert a new refund until the pool is brought back near Chainlink.`
+    : null;
 }
 
 /** Effective price against Chainlink at the same block, e.g. "1,598.64 USDC/ETH vs Chainlink 1,596.81 (0.11% worse for the buyer than the Chainlink price)". */

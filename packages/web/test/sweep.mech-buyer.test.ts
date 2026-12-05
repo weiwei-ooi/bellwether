@@ -28,9 +28,11 @@ describe("breakEven bounds (sweep #32)", () => {
 });
 
 describe("buyer lookup input errors (sweep #40)", () => {
-  it("hints that ENS names are not looked up", () => {
-    expect(lookupError("watchdog.bellwether.eth")).toMatch(/not an ENS name/);
-    expect(lookupError(" Sage.Bellwether.ETH ")).toMatch(/not an ENS name/);
+  it("says which ENS names it does take (the listed buyer agents, r3 issue 11)", () => {
+    expect(lookupError(" Sage.Bellwether.ETH ")).toMatch(/0x address, not that ENS name/);
+    expect(lookupError("sage.bellwether.eth")).toMatch(/watchdog\.bellwether\.eth/);
+    // With no listed agents it says plainly that names are not taken.
+    expect(lookupError("sage.bellwether.eth", [])).toMatch(/not an ENS name/);
   });
   it("keeps the plain error for other input", () => {
     expect(lookupError("0x123")).toBe("That is not a buyer address: those are 0x followed by 40 characters (digits 0-9 and letters a-f).");

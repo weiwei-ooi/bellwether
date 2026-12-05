@@ -1,6 +1,6 @@
 "use client";
 // Small UI primitives. Every link built from chain/ENS/IPFS data goes through a sanitizer first.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { arbiscanAddress, arbiscanTx, klerosCase } from "@/lib/config";
 import { safeSourceUrl, shortAddr, shortHash } from "@/lib/safe";
 import { clearCache } from "@/lib/cache";
@@ -59,12 +59,12 @@ export function CaseLink({ id, children, className }: { id: string; children?: R
 }
 
 /** The fast-forward demo label and why it exists. Shown wherever the demo vault appears. */
-export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2 }: { mockArbitrator: string; className?: string; headingLevel?: 2 | 3 }) {
+export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2, badge = true }: { mockArbitrator: string; className?: string; headingLevel?: 2 | 3; badge?: boolean }) {
   const H = headingLevel === 2 ? "h2" : "h3";
   return (
     <div role="note" className={`rounded-md border border-line bg-sunken p-3 text-sm ${className}`}>
       <H className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-        <Badge tone="neutral">Fast-forward (not Kleros)</Badge>
+        {badge && <Badge tone="neutral">Fast-forward (not Kleros)</Badge>}
         <span>A sped-up vault, ruled by a Claude juror bot instead of Kleros jurors</span>
       </H>
       <p className="mt-2 leading-relaxed">
@@ -75,7 +75,7 @@ export function FfwdNote({ mockArbitrator, className = "", headingLevel = 2 }: {
         <strong className="font-medium">What is different:</strong> the judge. Instead of Kleros jurors, a Claude bot that we (the Bellwether team) run reads
         each case file and rules within seconds, under the same written policy the Kleros jurors get. On chain, the judge is a stand-in contract (
         <AddrLink address={mockArbitrator}>MockArbitrator</AddrLink>). The six answers sold here are prepared examples (three keep the promise, three
-        deliberately do not), and every epoch is checked, so the whole loop can be watched in minutes instead of the hour or more that each real Kleros case
+        deliberately do not), and every epoch is audited (sent to the judge even when no buyer complains), so the whole loop can be watched in minutes instead of the hour or more that each real Kleros case
         takes on the testnet (a mainnet Kleros court usually takes days).
       </p>
       <p className="mt-2 leading-relaxed">
@@ -154,6 +154,29 @@ export function EpochSkeleton({ label }: { label: string }) {
 
 /** A failed read. The rate-limit hint shows only with a Retry button: a bad link or a non-vault address is not fixed by
  *  retrying, so those callers pass no onRetry (or hint={null}). */
+/** Moves keyboard focus off a control that is about to unmount (an error box's Retry) to the nearest part of the page
+ *  that stays: a section, a figure or <main>. Without it the browser drops focus to <body> and a keyboard or
+ *  screen-reader user starts again at "Skip to content". A host that is not focusable gets tabindex=-1 until it loses
+ *  focus. Returns the element focused (null if none). Tested with a stand-in element. */
+export function parkFocus(from: HTMLElement | null): HTMLElement | null {
+  const host = from?.parentElement?.closest<HTMLElement>("section, figure, main") ?? null;
+  if (!host) return null;
+  if (!host.hasAttribute("tabindex")) {
+    host.setAttribute("tabindex", "-1");
+    host.setAttribute("data-parked-focus", "");
+    host.addEventListener(
+      "blur",
+      () => {
+        host.removeAttribute("tabindex");
+        host.removeAttribute("data-parked-focus");
+      },
+      { once: true },
+    );
+  }
+  host.focus({ preventScroll: true });
+  return host;
+}
+
 export function ErrorBox({
   error,
   onRetry,
@@ -166,13 +189,18 @@ export function ErrorBox({
   hint?: string | null;
 }) {
   const msg = error instanceof Error ? error.message.split("\n")[0] : String(error);
+  // This box (and its Retry button) disappears while the read runs again: park keyboard focus first (see parkFocus).
+  const retry = (e: MouseEvent<HTMLButtonElement>) => {
+    parkFocus(e.currentTarget);
+    onRetry?.();
+  };
   return (
     <div role="alert" className="rounded-md border border-liable/50 bg-liable-soft p-4 text-sm">
       <p className="font-semibold text-liable-ink">Could not read {what}.</p>
       <p className="mt-1 break-words text-ink/80">{msg.slice(0, 300)}</p>
       {onRetry && hint && <p className="mt-1 text-muted">{hint}</p>}
       {onRetry && (
-        <button type="button" onClick={onRetry} className="mt-3 rounded border border-line bg-surface px-3 py-1.5 font-medium hover:bg-sunken">
+        <button type="button" onClick={retry} className="mt-3 rounded border border-line bg-surface px-3 py-1.5 font-medium hover:bg-sunken">
           Retry
         </button>
       )}

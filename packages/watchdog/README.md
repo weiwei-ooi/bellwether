@@ -1,6 +1,6 @@
 # @bellwether/watchdog
 
-A buyer that audits. It buys a handful of answers through the same stock x402 client as `packages/buyers`
+A buyer that checks what it buys (not the random audit lottery, which this agent does not run). It buys a handful of answers through the same stock x402 client as `packages/buyers`
 (key `WATCHDOG_PK`), then a Claude agent (`claude-haiku-5-5`) judges each answer against the **verbatim** text of
 the section it cites, read from its own clones of ethereum/ERCs and ethereum/EIPs at the commits pinned in
 `packages/showcase/data/question-pool.json` (`git show <commit>:<path>`, dir `BELLWETHER_SOURCES_DIR`, default

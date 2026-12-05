@@ -59,7 +59,7 @@ export function EpochView({ vault, n }: { vault: string; n: number }) {
         </p>
         <p className="mt-4 text-muted">
           <Link className="link" href="/#cls-h">
-            Pick a card under &ldquo;Epochs so far&rdquo; on the home page
+            Pick a card under &ldquo;Results&rdquo; on the home page
           </Link>{" "}
           to open its epoch.
         </p>
@@ -271,7 +271,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
 
   const headline = failSafe
     ? failSafeHeadline(failSafe, state.status === "Settled")
-    : headlineOf(phase, { court: d.court, liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales });
+    : headlineOf(phase, { court: d.court, liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales, auditBps: info.auditBps });
   const punch: React.ReactNode = failSafe
     ? phase === "distributing"
       ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
@@ -279,7 +279,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
     : phase === "refunded"
       ? d.origin === "audit"
         ? ff
-          ? `${refundWallets.size} buyers never complained; every fast-forward epoch is audited, so the Claude juror judged ${state.decided}.`
+          ? `${refundWallets.size} buyers never complained; the epoch was audited anyway, so the Claude juror judged ${state.decided}.`
           : `${refundWallets.size} buyers never complained; ${info.auditBps >= 10000 ? "this vault audits every epoch, so it went to court" : "the audit lottery sent it to court"}.`
         : `${neverComplained} of ${refundWallets.size} never complained. ${ff ? "The Claude juror" : external ? "The external arbitrator" : "Kleros"} judged ${state.decided}.`
       : phase === "distributing"
@@ -319,8 +319,9 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
         {punch && <p className={`mt-2 text-balance font-serif text-xl sm:text-2xl ${punchTone}`}>{punch}</p>}
         {known && info.key === "smoke" && (
           <p className="mt-2 text-sm text-muted">
-            A smoke test is a first small rehearsal: this vault ran a few sales through the whole loop (sale, random pick, Kleros case, refund) before the real
-            runs. It uses the {info.sellerName} name but is not counted in that seller&rsquo;s ENS record; the home page totals do include it.
+            A smoke test is a small check that everything works: this vault ran 3 sales through the whole loop (sale, random pick, Kleros case, refund) on
+            3&nbsp;Dec, alongside the first real runs (vault A and vault B, epoch 0). It uses the {info.sellerName} name but is not counted in that seller&rsquo;s
+            ENS record; the home page totals do include it.
           </p>
         )}
         <dl className="tnum mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -361,7 +362,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 )
               ) : d.origin === "audit" ? (
                 ff
-                  ? `audit (${(info.auditBps / 100).toFixed(0)}%: every fast-forward epoch)`
+                  ? "audit (every fast-forward epoch)"
                   : info.auditBps >= 10000
                     ? "the audit (this vault audits every epoch)"
                     : `audit lottery (this vault audits ${(info.auditBps / 100).toFixed(0)}% of epochs)`
@@ -465,7 +466,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                   </p>
                 )}
                 <p className="tnum mt-1 text-sm text-muted">
-                  {h.liable} of {h.decided} ruled not as promised · 95% interval {h.ciText.replace("-", "–")} (Wilson)
+                  {h.liable} of {h.decided} judged not as promised · 95% interval {h.ciText.replace("-", "–")} (Wilson)
                 </p>
                 <div className="mt-2">
                   <HarmGauge h={h} caption={`Shaded: the range the true rate plausibly lies in, given only ${h.decided} case${h.decided === 1 ? "" : "s"}.`} />
@@ -511,7 +512,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                     <p className="mt-2 text-sm text-ink">
                       {d.origin === "audit" ? (
                         ff
-                          ? "None of them complained: every fast-forward epoch is audited, so it went to the Claude juror."
+                          ? "None of them complained."
                           : info.auditBps >= 10000
                             ? "None of them complained: this vault audits every epoch, so it went to court."
                             : "None of them complained: the audit lottery sent this epoch to court."
@@ -604,12 +605,12 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
       )}
 
       <section aria-labelledby="smp-h" className="mt-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
           <h2 id="smp-h" className="font-serif text-2xl">
             The sample
           </h2>
           {agreeable.length > 0 && (
-            <p className="max-w-xl text-sm">
+            <p className="mt-2 max-w-3xl text-sm">
               {ff ? (
                 "The Claude juror agreed"
               ) : (
@@ -624,7 +625,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
               <span className="text-muted">
                 {ff
                   ? " (the content plan with these labels was in the public repo before the ruling; the Claude juror saw only the case files)"
-                  : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case, and our labels were not in the case files it ruled on). This shows the pipeline ran end to end, not how accurate a court is."}
+                  : " (one AI juror account held all 3 seats; it rules on every court-8 testnet case). This shows the pipeline ran end to end, not how accurate a court is."}
                 {!ff && (
                   <>
                     {" "}
@@ -655,8 +656,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
         {labels.size > 0 && (
           <p className="mt-2 max-w-3xl text-sm text-muted">
             <strong className="font-medium text-ink">Planted label</strong> is our answer key. This is a demo, so we set the seller agent to give some answers
-            that the source it cites does not back up, on purpose (&ldquo;cheat&rdquo;), and recorded which ones; the rest are &ldquo;honest&rdquo;. The label
-            was never given to the juror; it is shown here so you can check each ruling against it.
+            that the source it cites does not back up, on purpose (&ldquo;cheat&rdquo;), and recorded which ones; the rest are &ldquo;honest&rdquo;. The labels
+            were not in the case files the juror ruled on; they are shown here so you can check each ruling against them.
           </p>
         )}
         {sample.some((s) => !s.primary) && (

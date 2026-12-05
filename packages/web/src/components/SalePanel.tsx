@@ -111,7 +111,7 @@ export function SalePanel(p: Props) {
             <h2 id="panel-title" className="mt-1 font-serif text-xl">
               {s.disputeId ? ff ? `Mock case #${s.disputeId}` : p.external ? `Dispute #${s.disputeId} (external arbitrator, not Kleros)` : <CaseLink id={s.disputeId}>Kleros case #{s.disputeId}</CaseLink> : "Not filed"}
             </h2>
-            {ff && <p className="mt-1 text-xs text-muted">Fast-forward (not Kleros): MockArbitrator, ruled by a Claude juror bot</p>}
+            {ff && <p className="mt-1 text-xs text-muted">Fast-forward (not Kleros): ruled by the Claude juror, a bot we run</p>}
           </div>
           <button ref={closeRef} type="button" onClick={p.onClose} className="shrink-0 rounded border border-line px-2.5 py-1 text-sm hover:bg-sunken">
             Close

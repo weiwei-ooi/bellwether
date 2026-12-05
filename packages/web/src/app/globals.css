@@ -80,6 +80,10 @@ body {
   outline-offset: 2px;
   border-radius: 2px;
 }
+/* A section that only holds focus while an error box's Retry reloads it (ui.tsx parkFocus): no ring around the whole section. */
+[data-parked-focus]:focus {
+  outline: none;
+}
 
 a.link {
   text-decoration: underline;
