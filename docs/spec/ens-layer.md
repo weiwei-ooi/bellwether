@@ -1,6 +1,6 @@
 # ENS reputation layer (spec)
 
-Written 3 Dec 2026, 20:35 UTC. Background and verified facts: `docs/planning/research/ens-v2.md` (ENSv2 on Sepolia, EAC roles, ENSIP-5/25/26/28/31), `docs/planning/architecture.md` §6, `docs/planning/PLAN-UPDATES.md` "ENS". Where they disagree, the research note and this spec win.
+Written 3 Dec 2026, by 20:08 UTC. Background and verified facts: `docs/planning/research/ens-v2.md` (ENSv2 on Sepolia, EAC roles, ENSIP-5/25/26/28/31), `docs/planning/architecture.md` §6, `docs/planning/PLAN-UPDATES.md` "ENS". Where they disagree, the research note and this spec win.
 
 Numbers here are from 3 Dec (class A only). On 6 Dec the live record reads 0.47 (0.24-0.70) over 15 cases; see TESTING.md step 3.
 

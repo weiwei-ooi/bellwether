@@ -1,6 +1,6 @@
 # W2: x402 rail and agents (spec)
 
-Written 3 Dec 2026, 20:20 UTC, after night-1 cases 226–234 were filed with the ops scripts. Goal: every sale in the next showcase class (class C, vault A "Sage Research API", epoch 1) is a **real x402 payment by a stock x402 client**, served by a live seller agent, and the whole lifecycle runs unattended from agents, not from one-off scripts.
+Written 3 Dec 2026, by 20:06 UTC, after night-1 cases 226–234 were filed with the ops scripts. Goal: every sale in the next showcase class (class C, vault A "Sage Research API", epoch 1) is a **real x402 payment by a stock x402 client**, served by a live seller agent, and the whole lifecycle runs unattended from agents, not from one-off scripts.
 
 Background: `docs/planning/research/x402-rail.md` (verified package facts, Option A facilitator), `docs/spec/vault-v0.md` (the vault), `packages/ops` (working viem flow, keys, pinning, case files), `packages/showcase` (question pool with verbatim EIP excerpts, response/evidence formats).
 

@@ -1,4 +1,4 @@
-# Decisions by Wei Wei (for the README "who did what" section)
+# Decisions log (dated record behind the README section "How it was built")
 
 - 2026-12-01: chose Bellwether (sampled justice) from the round-3 shortlist.
 - 2026-12-02: track = From Scratch; enter "Finalist and Partner Prizes"; target ENS + Uniswap (Hedera skipped).
@@ -7,10 +7,10 @@
 - 2026-12-02: arranged testnet funds and coordinated with Fortunato (AI juror operator).
 - 2026-12-02 11:44 UTC: chose the hybrid payment rail (stock x402 exact first; Diogo's kleros-x402 auth-capture escrow as a second rail on day 2).
 
-## Build-time decisions (Claude, during the event; Wei Wei can override)
-- 3 Dec 19:10 UTC: after W1 review, made every case self-contained in one "Case file" evidence item, because the AI juror may not resolve template data mappings (case 192). Confirmed working: the juror on case 226 quoted the Case file and ruled correctly.
-- 3 Dec 19:20 UTC: smoke, A and B filed back to back once case 226 was drawn and voted (A/B gated on reading 226's justification, per PLAN-UPDATES filing order).
-- 3 Dec 20:20 UTC: started W2 (x402 rail and agents) and the ENS layer early, since night-1 finished ~3 h ahead of plan. Fast-forward demo uses a MockArbitrator vault ruled by a Claude bot, labelled "not Kleros".
+## During the event (each entry says who decided: Wei Wei, or Claude for build-time calls Wei Wei could override)
+- 3 Dec 19:10 UTC (Claude): after W1 review, made every case self-contained in one "Case file" evidence item, because the AI juror may not resolve template data mappings (case 192). Confirmed working: the juror on case 226 quoted the Case file and ruled correctly.
+- 3 Dec 19:20 UTC (Claude): smoke, A and B filed back to back once case 226 was drawn and voted (A/B gated on reading 226's justification, per PLAN-UPDATES filing order).
+- 3 Dec 20:06 UTC (Claude): started W2 (x402 rail and agents) and the ENS layer early, since night-1 finished ~3 h ahead of plan. Fast-forward demo uses a MockArbitrator vault ruled by a Claude bot, labelled "not Kleros".
 - 2026-12-04 02:42 UTC (Wei Wei): Uniswap prize pitched as "refund taken in ETH after payout": a separate BellwetherRefundConverter swaps a buyer's USDC refund through a Uniswap v4 pool once it lands; the court vaults and Saturday's class stay unchanged (chosen over swapping inside distribute() or dropping the prize). Spec: docs/spec/uniswap-refunds.md.
 - 2026-12-04 04:35 UTC (Wei Wei): class D (Sat) mixes cheat types: about half keep the misattributed citation (true claim, wrong section), about half state something false about the cited section, so judges see the court catch both. Raised by the judges'-eye review (case 235 read as a technicality).
 - 2026-12-04 07:07 UTC (Wei Wei): build the escrow rail (Diogo's kleros-x402 auth-capture) as the planned second rail and strong backup, even though Fortunato notes current demand is for direct payment; and quadruple-check/test everything for security and stability.

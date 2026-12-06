@@ -1,6 +1,6 @@
 # BellwetherVault v0: build spec
 
-Written at kickoff (3 Dec 2026, 17:15 UTC) from `docs/planning/PLAN-UPDATES.md`, `architecture.md` §3 and `research/threat-model.md`. Where this spec and the planning docs differ, this spec wins for v0. v1 features (orphans, audit levy, risk-based audit rate and holdback, lien, waterfall, ENS writer, escrow rail) are out of scope here.
+Written right after kickoff (committed 3 Dec 2026, 17:08 UTC) from `docs/planning/PLAN-UPDATES.md`, `architecture.md` §3 and `research/threat-model.md`. Where this spec and the planning docs differ, this spec wins for v0. v1 features (orphans, audit levy, risk-based audit rate and holdback, lien, waterfall, ENS writer, escrow rail) are out of scope here.
 
 **v0.1:** §9 lists the changes after the w1 follow-up findings (F2, F4, F5, F7, F8). Where §9 and an earlier section differ, §9 wins.
 

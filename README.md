@@ -132,7 +132,7 @@ How the agents are run, with costs and ordering rules: [packages/README-agents.m
 
 ## Security reviews
 
-Each build stage had an adversarial review. Confirmed off-chain findings were fixed with a regression test; on-chain findings were fixed in source for the next vault, and the live vaults (deployed before the night-2 review) still run the earlier bytecode, with operational mitigations where possible. Each review lists what is open.
+Each build stage had an adversarial review. Confirmed off-chain findings were fixed with a regression test; on-chain findings were fixed in source for the next vault, and the live vaults (deployed before the night-2 review) still run the earlier bytecode, with operational mitigations where possible. The smoke vault and vaults A and B run `BellwetherVault.sol` as of commit [5db3782](https://github.com/weiwei-ooi/bellwether/tree/5db3782/packages/contracts/src) (deployed 19:10 UTC on 3 Dec). `main` differs from it only by the night-2 fix N2-M1 (a separate `Lapsed` event in `expire`). On 6 Dec we rebuilt that commit with `forge build` and checked that its runtime bytecode matches all three vaults on chain byte for byte, apart from immutables and the metadata hash. Each review lists what is open.
 
 - [w1-review.md](docs/security/w1-review.md): the vault (sampling, claims, disclosure, equivocation proofs, timeouts). Line coverage of the vault after the first round of fixes: 99.28%, with 100% of functions.
 - [w2-review.md](docs/security/w2-review.md): facilitator, seller, keeper and watchdog (duplicate settles, paid-but-not-served sales, spend caps, a watchdog that failed open, nonce grinding of the cheat mode).
@@ -140,7 +140,7 @@ Each build stage had an adversarial review. Confirmed off-chain findings were fi
 - [night2-review.md](docs/security/night2-review.md): the whole system after class C (outsider sales, forged Case files, lapsed epochs, labels published before rulings).
 - [final-audit.md](docs/security/final-audit.md): the whole system before class D (forced court cases, the shared VRF subscription, stale epochs, keeper and dashboard robustness), with the residual risks for the class D run.
 - [uniswap-review.md](docs/security/uniswap-review.md): the refund converter, pool seed and relayer (a free price push that forced every conversion to fall back, a seed at an attacker's price, a forced fallback from inside the caller's own unlock, L1 gas headroom).
-- [escrow-review.md](docs/security/escrow-review.md): the escrow rail (the keyless escrow operator, the court-only copy of the vault, the patched x402 package, its facilitator, seller route and keeper). Reviewed on forks, before the one live run on 5 Dec 2026 (docs/showcase.md, Escrow rail).
+- [escrow-review.md](docs/security/escrow-review.md): the escrow rail (the keyless escrow operator, the court-only copy of the vault, the patched x402 package, its facilitator, seller route and keeper). Reviewed on forks, before the one live run on 5 Dec 2026 ([docs/showcase.md, Escrow rail](docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec)).
 
 ## How to run it
 
@@ -232,7 +232,7 @@ Conflict of interest: I (Wei Wei) work at Kleros as its Event Manager. Outside t
 
 ## How it was built
 
-Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they set the direction, made the product and design calls, ran the real-network side and the partner coordination, tested it as a user, and present it. Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs under that direction. Dated entries are in [docs/planning/decisions-log.md](docs/planning/decisions-log.md).
+Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they set the direction, made the product and design calls, arranged the funds for and approved the real-network runs, ran the partner coordination, tested it as a user, and present it. Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs under that direction. Dated entries are in [docs/planning/decisions-log.md](docs/planning/decisions-log.md).
 
 **Product direction**
 
@@ -251,7 +251,7 @@ Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they s
 **Running it on real networks**
 
 - **Created the public repository and turned on the GitHub Pages dashboard** (3 Dec).
-- **Arranged the testnet funds** (faucets, and approving the bridges to Arbitrum Sepolia) and set up the API key the demo agents use.
+- **Arranged the testnet funds** (faucets, and approving the bridges to Arbitrum Sepolia) and provided the Anthropic account for the demo agents' API key.
 - **Coordinated the testnet AI juror's availability with its operator, Fortunato** (2 Dec). That coordination covered funds and uptime only; the operator was not given the labels.
 - **Approved every live run and on-chain change**, including class D and the escrow run, and the ENS record updates (5 Dec).
 
@@ -267,4 +267,4 @@ Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they s
 - **Shaped the ETHGlobal submission**: had every answer rewritten until it sounded like them, checked the numbers, chose the partner prizes it applies for, and answered the questions about the project's future themselves (6 Dec).
 - **Presents at live judging** if Bellwether is picked as a finalist.
 
-Planning written before kickoff (text only, no code) is in [docs/planning/](docs/planning/), as the event rules require; it has not been edited since kickoff except for the decisions log. The build specs written during the event are in [docs/spec/](docs/spec/).
+Planning written before kickoff (text only, no code) is in [docs/planning/](docs/planning/), as the event rules require; it has not been edited since kickoff except for the decisions log. The build specs written during the event are in [docs/spec/](docs/spec/), and the prompts Claude Code ran (its workflow scripts, in order, with the commits each produced) and the pre-kickoff ideation brief are in [docs/prompts/](docs/prompts/).
