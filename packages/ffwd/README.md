@@ -23,6 +23,8 @@ pnpm --filter @bellwether/ffwd test && pnpm --filter @bellwether/ffwd typecheck
 pnpm --filter @bellwether/ffwd estimate                    # real-network ETH from the fork gas log (eth_call only)
 ```
 
+The fork and live runs are for the operator: they need the project's key files and an Anthropic API key for the Claude juror. Without them, the `test` and `typecheck` line runs offline.
+
 `scripts/run.sh fork|live` is the one command. It runs `scripts/demo.ts`, which is idempotent and resumable.
 State lives in `state/<network>.json` and addresses in `deployments/<network>.json`, so rerunning after an error
 picks up where it stopped. One run is one vault epoch:
