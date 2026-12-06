@@ -1,0 +1,5 @@
+{
+  "round": 4,
+  "seenFile": "/tmp/claude-0/overnight/seen.json",
+  "extraNote": "Three rounds have added about 200 fixes. RAISE THE BAR this round: report only things a judge or a first-time visitor would actually notice or be misled by (blocker, major, or a clearly visible minor). Do NOT report polish, word-choice preferences, or repetition that does not confuse. Check that the three rounds of edits did not introduce contradictions or regressions. Saturday-ops reviewer: walk docs/class-d-runbook.md and docs/escrow-runbook.md top to bottom AS THE OPERATOR starting at 11:45 UTC today (Sat 5 Dec): for every command, run --help or its no-send/dry-run mode where one exists, check every path/flag/env var, and check the sections now agree with each other after three rounds of edits (epoch numbers, times, order of steps, commit/deploy steps). Report anything that would make the operator stop, guess, or lose funds."
+}

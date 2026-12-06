@@ -8,6 +8,6 @@ demo use the real deployment on Arbitrum Sepolia).
   IMulticall3}`), MIT, © Coinbase (`LICENSE.md`). The deployment these tests mirror is Diogo's kleros-x402 one:
   escrow `0x3e1e17725899ce96AF5C95b9f95a9c74588cf622`, collector `0xE96E9f608fE62a8A8A29cf1B9BBAE33799DaF8e3`
   (its bytecode was matched to this source, spec §3).
-- `solady/`: `LibClone`, `ReentrancyGuardTransient` (MIT, © Solady), the two Solady files the escrow imports.
+- `solady/`: `LibClone`, `ReentrancyGuardTransient` (MIT, © Solady, `solady/LICENSE.txt`), the two Solady files the escrow imports.
 
 The only edit is the Solady import paths (`solady/...` to `../solady/...`), so no remapping is needed.

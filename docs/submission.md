@@ -1,6 +1,6 @@
 # ETHGlobal submission: draft
 
-**Draft for Wei Wei to edit.** Written by Claude on 3 Dec 2026 from the repo and the live chain. Every number here was read on chain or from the repo that evening; re-check the ones marked with a date before submitting. Final wording, the partner-prize choices and the video narration are Wei Wei's.
+**Draft for Wei Wei to edit.** Written by Claude from 3 Dec 2026 and updated through 5 Dec from the repo and the live chain. Every number here was read on chain or from the repo as of 5 Dec; re-check the ones marked with a date before submitting. Final wording, the partner-prize choices and the video narration are Wei Wei's.
 
 ## Project name
 
@@ -18,7 +18,7 @@ AI agents now pay each other a few cents per API call over x402. When a seller c
 
 Bellwether makes a real court affordable by sampling. A seller points its x402 `payTo` at a Bellwether vault, which records every sale and holds the revenue back for a while. If a buyer opens a claim, or a random audit picks the batch, Chainlink VRF draws a handful of sales after the batch has closed. Each drawn sale becomes a real case in Kleros court 8 (the Agentic Commerce court), with the question, the seller's signed answer and the cited source in one Case file. The share the court rules "not as promised" is the seller's harm rate, and every buyer in the batch is refunded that share of what they paid, from the held-back revenue, including the buyers who never complained. Courts already use this method: in Hilao v. Estate of Marcos, 137 sampled claims decided 9,541.
 
-The court measures; ENS remembers. The harm rate, its 95% confidence interval, the number of cases and the USDC refunded are written to the seller's ENS name (`sage.bellwether.eth`) by a writer contract the seller cannot override, so a seller can redeploy its vault but not escape its record. A buyer guard wraps the stock x402 client, reads the name before paying, and refuses sellers above its limit or any payment address that differs from the name's. (The demo's scripted buyers did not run it; it is shown with a rehearsal and on the dashboard.)
+The court measures; ENS remembers. The harm rate, its 95% confidence interval, the number of cases and the USDC refunded are written to the seller's ENS name (`sage.bellwether.eth`) by a writer contract the seller cannot override, so a seller cannot scrub its record or reset it by redeploying its vault. A buyer guard wraps the stock x402 client, reads the name before paying, and refuses sellers above its limit or any payment address that differs from the name's. (The demo's scripted buyers did not run it; it is shown with a rehearsal and on the dashboard.)
 
 Everything is live on testnets (as of 5 Dec 2026):
 - 19 real Kleros court-8 cases (226-244) across 5 epochs (batches of sales; we call each one a "class", as in a class action: smoke, A, B, C and D) and 343 sales. Every vote was cast by one testnet AI juror account (0x2453…d8C6) holding all three seats; it is a generic bot that rules on every court-8 testnet case, and our labels were never in the case files it ruled on. Its ruling matched the honest or cheat label we planted in all 19 cases. That shows the pipeline ran end to end, not that the court is accurate. Class C's and class D's labels were published only after their rulings; night 1's labels (cases 226-234) were pushed to the public repo by mistake at 20:04 UTC on 3 Dec, after the juror voted on case 226 but 20 to 32 minutes before it voted on cases 227-234 (docs/security/night2-review.md, N2-M5).
@@ -56,9 +56,22 @@ Everything is live on testnets (as of 5 Dec 2026):
 
 **Conflict of interest:** I (Wei Wei) work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event.
 
+## Pre-existing work (paste into the form's pre-existing work field)
+
+No code, contracts, designs or other assets existed before kickoff (Thu 3 Dec 2026, 17:00 UTC). The first commit (17:03 UTC on 3 Dec) is an empty skeleton plus the planning text, and every line of code was written during the event. What existed before kickoff:
+- Planning and research text, written 1-2 Dec with Claude: the idea rounds that chose Bellwether, the plan, architecture, demo script, submission checklist and research notes. Text only, no code and no UI designs. It is in docs/planning/ (https://github.com/weiwei-ooi/bellwether/tree/main/docs/planning), unchanged since kickoff except the decisions log.
+- Setup: testnet ETH and USDC for the build wallet (the ETH bridged to Arbitrum Sepolia on 2 Dec), an Anthropic API key created on 2 Dec for the demo agents, and a note on 2 Dec to the testnet AI juror's operator (Fortunato) about testnet funds and uptime only.
+- Open-source code reused during the event is listed with commits and licences in docs/CREDITS.md (https://github.com/weiwei-ooi/bellwether/blob/main/docs/CREDITS.md).
+
+## AI tools used (paste into the form's AI tools field)
+
+Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs under Wei Wei's direction, and Claude helped with the ideation and planning before kickoff. Wei Wei led the project as its product owner: the product direction, the design calls, the real-network side and partner coordination, testing it as a user, and the presentation. That split is set out in the README section "How it was built" (https://github.com/weiwei-ooi/bellwether#how-it-was-built), with dated entries in docs/planning/decisions-log.md. Every prompt that directed Claude Code, and every instruction Wei Wei gave it, is in docs/prompts/ (https://github.com/weiwei-ooi/bellwether/tree/main/docs/prompts). Inside the product, Claude Haiku writes the seller's answers, Claude judges the watchdog's purchases, and a Claude bot rules the fast-forward demo (labelled "not Kleros").
+
 ## Partner prize: ENS (draft)
 
 **How we used ENS.** ENS is half the product: the court measures and ENS remembers. Each seller agent is a subname of `bellwether.eth` on Sepolia ENSv2. Its `eth.bellwether.*` text records carry the court-measured harm rate, the Wilson 95% interval, cases, epochs, sales covered, USDC refunded, the last Kleros case and the Arbitrum transaction each write mirrors. Its address record (ENSIP-11, coin type 2147905262) is the vault buyers must pay, and its ENSIP-31 payment preference names the USDC it accepts. The records are written only by `BellwetherENSWriter`, which holds key-scoped Enhanced Access Control roles on a per-seller PermissionedResolver; the seller holds no registry roles on its own name, so it cannot scrub, repoint or delete its record. The buyer guard (`guardedFetch`) reads the name live before paying and refuses on a high harm rate, a payee mismatch, a name not served by the registered resolver, or an unreadable record; the scripted buyers in this demo are stock x402 clients and do not run it (61 class C wallets paid Sage while its record was above 0.20), so the guard is shown by a read-only rehearsal and on the dashboard. The dashboard reads each listed seller name's records live; the list of names is baked in at build. The ENSIP-26 endpoint record is a placeholder (`http://127.0.0.1:4021`): the seller runs on the operator's machine. Live, read through the Universal Resolver on the dashboard: https://weiwei-ooi.github.io/bellwether/seller/sage.bellwether.eth/ (also in the ENS app: https://sepolia.app.ens.domains/sage.bellwether.eth)
+
+**Where to look.** Code pointers with line numbers: README § ENS (https://github.com/weiwei-ooi/bellwether#ens): the writer contract (`BellwetherENSWriter.writeRecord`), the buyer guard (`guardedFetch` in packages/ens/src/guard.ts), the record computed from the vaults (packages/ens/src/record.ts) and the sync (packages/ens/scripts/sync.ts). Spec: docs/spec/ens-layer.md. Security review: docs/security/ens-review.md. Writer: https://sepolia.etherscan.io/address/0xf5517492143cb64bf3f43c04ea4b055306838b1f.
 
 **Feedback for ENS** (draft, Wei Wei to edit; drawn from docs/planning/research/ens-v2.md, docs/security/ens-review.md and comments in packages/ens):
 
@@ -92,15 +105,17 @@ Everything is live on testnets (as of 5 Dec 2026):
 
 ## Links to paste
 
+- Video: (paste the link after uploading the video; the form has its own video field too)
 - Repo: https://github.com/weiwei-ooi/bellwether
 - Dashboard: https://weiwei-ooi.github.io/bellwether/
 - Vault A: https://sepolia.arbiscan.io/address/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179
 - A Kleros case: https://v2-testnet.kleros.builders/#/cases/235/overview
 - ENS: https://weiwei-ooi.github.io/bellwether/seller/sage.bellwether.eth/ (the record read live on the dashboard; ENS app: https://sepolia.app.ens.domains/sage.bellwether.eth)
+- Prompts, specs and planning: https://github.com/weiwei-ooi/bellwether/tree/main/docs/prompts, https://github.com/weiwei-ooi/bellwether/tree/main/docs/spec, https://github.com/weiwei-ooi/bellwether/tree/main/docs/planning
 
 ## Video script outline (about 3 minutes 15 seconds)
 
-Rules to keep (ETHGlobal): 2 to 4 minutes, at least 720p, not sped up, real voice (Wei Wei's own), no AI voice-over. Every number on screen is live testnet data; keep the Arbiscan or Kleros link visible when you click one. Record the dashboard at laptop width in one theme. Before recording, open each page once so the chain reads are cached and the pages load instantly.
+Rules to keep (ETHGlobal): 2 to 4 minutes, at least 720p, not sped up, not recorded on a phone (record the screen on a computer), real voice (Wei Wei's own) narrating throughout, no AI voice-over and no music-plus-captions video. Every number on screen is live testnet data; keep the Arbiscan or Kleros link visible when you click one. Record the dashboard at laptop width in one theme. Before recording, open each page once so the chain reads are cached and the pages load instantly.
 
 | Time | On screen | Wei Wei says (draft, in your own words) |
 |---|---|---|
@@ -112,6 +127,6 @@ Rules to keep (ETHGlobal): 2 to 4 minutes, at least 720p, not sped up, real voic
 | 2:05-2:20 | Scroll to the sample table and its planted-label column. | "We planted the cheats ourselves. On the testnet, one AI juror account holds all three seats; it's a generic bot that rules on every case in this court, and our labels were never in the case files it ruled on. It matched our label in all nineteen cases. That tells you the pipeline works end to end, not how accurate a real jury would be." |
 | 2:20-2:45 | Sellers, sage.bellwether.eth: harm rate 0.47, 15 cases, 2.50 USDC refunded, "the ENS record matches". Then "What a buyer agent sees": "Refuses to pay" at 0.20. Optional cut: the terminal running the guard rehearsal (TESTING.md step 4). | "The verdict doesn't disappear. It's written to Sage's ENS name, in records only Bellwether can write, so Sage can't scrub it or start over with a new vault. A guarded buyer agent reads the name before it pays. This one has a limit of 20%, so it walks away." |
 | 2:45-3:00 | Back on the class C epoch page: the diamonds on converted refunds and the conversion list with prices against Chainlink. | "One more thing: a refund lands in USDC, but a buyer agent can take it in ETH instead. Ten of these refunds went through our own Uniswap v4 pool with one gasless signature each, and one order we made unfillable on purpose went straight back as USDC, in the same transaction." |
-| 3:00-3:15 | How it works page: the interval table and honest limits, then back to the home counters. | "It's on testnet, the sample is small, and the limits are on this page. One disclosure: I work at Kleros as its Event Manager; Bellwether is a hackathon project I built outside that role, for this event. But every case and every refund you saw is real. Bellwether turns Kleros from a court for single disputes into a court for whole markets." |
+| 3:00-3:15 | How it works page: the interval table and honest limits, then back to the home counters. | "It's on testnet, the sample is small, and the limits are on this page. One disclosure: I work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event. But every case and every refund you saw is real. Bellwether turns Kleros from a court for single disputes into a court for whole markets." |
 
 Shots to avoid: the fast-forward demo (unless clearly labelled "not Kleros" on screen), and any number that is not on the live page at recording time.

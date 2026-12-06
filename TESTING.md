@@ -26,8 +26,6 @@ Run every command below from this folder (the repo folder), in the same terminal
 
 **Open:** https://weiwei-ooi.github.io/bellwether/. If it does not load, run it locally with `pnpm --filter @bellwether/web dev` and open http://localhost:3100.
 
-<!-- Wei Wei: confirm this link loads from a normal browser before submitting (punch list item 4). The build machine's proxy blocks github.io, so it could not be checked from there. -->
-
 **Time:** about 10 minutes.
 
 Most numbers on the site are read from the chain by your browser when the page loads. The exceptions are listed in the footer of every page. Some notes were written by hand from our 3 to 5 Dec runs: the step-by-step story, examples and limits on How it works, how each demo seller was set to cheat, and our answer key's cheat totals on ruled epochs and its check of the watchdog's verdicts. A few files are copied in at build time: the planted honest/cheat labels of ruled cases (`ground-truth.json`), the watchdog's notes, the fast-forward juror's reasoning and the Chainlink price at each past Uniswap conversion. Case numbers, transaction ids and ENS names link to their source on Kleros, Arbiscan or the ENS app and open in a new tab; click a few.

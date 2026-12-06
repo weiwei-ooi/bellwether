@@ -1,0 +1,15 @@
+{
+  "round": 1,
+  "seen": [
+    "Home page did not say one AI juror cast every vote (fixed)",
+    "Many 'Open the epoch' links on home were easy to mix up (fixed: distinct labels, demo link says demo)",
+    "Large empty gap under the dot grid on epoch pages (fixed: conversions card moved under the dots on wide screens)",
+    "Bad /epoch/ links showed an RPC rate-limit hint (fixed)",
+    "Timeline 'Converted' before 'Released' (fixed)",
+    "Theme toggle first click did nothing (fixed)",
+    "404 page lacked base path (fixed)",
+    "Watchdog page called epoch 'class C' (fixed)",
+    "Nav overflow on phones (fixed: short label 'Classes')",
+    "README owner placeholders (DRAFT, conflict-of-interest, feedback link): waiting on owner, do not report"
+  ]
+}

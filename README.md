@@ -117,6 +117,7 @@ How the agents are run, with costs and ordering rules: [packages/README-agents.m
 
 - **Small k.** Five cases give a wide interval. The estimate is unbiased, not precise; at a 10% cheat rate, five cases find nothing 59% of the time. In production k should grow with the money at stake.
 - **Scaled down.** The demo epochs cost more in court fees (five cases at 0.00081 ETH each) than they refund (1.04 USDC in class C). At these fees an epoch needs thousands of sales to pay for its own court.
+- **New names start clean.** The record belongs to the name, so a seller cannot reset it by redeploying its vault. Only the operator issues `bellwether.eth` names, and the guard refuses any other name, but v0 has no rule against issuing the same seller a second name, and the guard pays a name with no ruled cases. A minimum-history rule for buyers is future work.
 - **Wash buying.** A seller can buy from its own wallets to dilute or recapture refunds. Refunds are capped at what each buyer paid and cover only sales in the epoch; weighting by verified buyers is future work.
 - **Testnet AI juror.** Every vote in cases 226-244 was cast by one testnet juror account, [0x2453…d8C6](https://sepolia.arbiscan.io/address/0x245314a76FC9b8e48Fea7Abb3B9B07E34E13d8C6), which held all three seats in each case. It is a generic AI juror that rules on every court-8 case on the Kleros v2 testnet. A mainnet Kleros court for agent commerce would draw its jurors from those who stake PNK in it; nothing here ran on mainnet. r̂ measures what jurors decide, including their mistakes.
 - **The court timeout can override a late ruling.** If an epoch's sample is not finalized 30 days after it was drawn (`COURT_TIMEOUT`, a fixed constant), anyone can call `expire()`, which counts the whole epoch as not as promised and refunds every buyer in full. A ruling that arrives later, for example after funded appeals, is stored but changes nothing. This fails safe for buyers, but it can override a Kleros ruling that is still moving. v1: derive the timeout from the court's periods, and never expire an epoch while one of its cases is still in appeal.
@@ -162,6 +163,23 @@ The fork run starts anvil against the live deployments (real KlerosCore, templat
 - **x402**: the stock `exact` scheme with USDC (EIP-3009), `@x402/fetch`, `@x402/express`, `@x402/core` and `@x402/evm` 2.33.0. Only the facilitator's settle is custom, so any stock x402 buyer works with a Bellwether seller.
 - **Chainlink VRF v2.5** (native payment) draws the sample; each vault is its own consumer.
 - **Uniswap v4** (Arbitrum Sepolia): a contract that drives the PoolManager directly (`unlock`, `swap`, `sync`, `settle`, `take`) lets a refunded buyer take its refund in ETH; our own hookless pool, created with `PoolManager.initialize` and seeded through the PositionManager and Permit2; the v4 Quoter prices each order and StateView feeds the dashboard. Details below.
+
+## ENS
+
+Each seller's court record lives on its ENS name (`sage.bellwether.eth`, Sepolia ENSv2), and a guarded buyer reads it before paying. Spec: [docs/spec/ens-layer.md](docs/spec/ens-layer.md); security review: [docs/security/ens-review.md](docs/security/ens-review.md); developer feedback for ENS: [docs/submission.md](docs/submission.md#partner-prize-ens-draft) ("Feedback for ENS").
+
+**Where to look in the code:**
+
+| What | Where |
+|---|---|
+| The writer: key-scoped EAC roles on each seller's PermissionedResolver, the vault pinned per name, counters that can only go up, the rate computed on chain | [`BellwetherENSWriter.writeRecord`, L245-L283](packages/contracts/src/ens/BellwetherENSWriter.sol#L245-L283) |
+| The buyer guard: resolves through the Universal Resolver, refuses a name not served by the resolver `bellwether.eth` registers, a payee mismatch or a harm rate over the limit, and fails closed if ENS cannot be read | [`guardedFetch`, L279-L319](packages/ens/src/guard.ts#L279-L319), [`resolveSeller`](packages/ens/src/guard.ts#L81-L144), [`checkHarmRate`](packages/ens/src/guard.ts#L206) |
+| The record (harm rate, Wilson 95% interval, cases, refunds) computed from the vaults | [`computeRecord`](packages/ens/src/record.ts#L206-L288), [`toTextRecords`](packages/ens/src/record.ts#L360) |
+| The sync that mirrors each vault to its name and cites the Arbitrum transaction it mirrors | [`packages/ens/scripts/sync.ts`](packages/ens/scripts/sync.ts) |
+| DNS-encoded resolver keys and the batched key-scoped grants | [`dnsEncode`](packages/ens/src/setup-lib.ts#L85), [`packages/ens/scripts/setup.ts`](packages/ens/scripts/setup.ts) |
+| Read-only proof on Sepolia that the seller and outsiders cannot write the record | [`packages/ens/scripts/prove-acl.ts`](packages/ens/scripts/prove-acl.ts) |
+
+Live: [sage.bellwether.eth on the dashboard](https://weiwei-ooi.github.io/bellwether/seller/sage.bellwether.eth/) (read through the Universal Resolver in the browser) and [in the ENS app](https://sepolia.app.ens.domains/sage.bellwether.eth).
 
 ## Uniswap
 

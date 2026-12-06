@@ -1,0 +1,5 @@
+{
+  "round": 3,
+  "seenFile": "/tmp/claude-0/overnight/seen.json",
+  "extraNote": "Two rounds have already added about 140 fixes, many of them new sentences. This round, look hard for problems the fixes themselves introduced: contradictions between pages or between site and README, the same thing explained twice in different words, pages that got too long or wordy for a newcomer (propose cutting or tightening, not adding), stale numbers, broken links or anchors, layout regressions, and wording that changed meaning. Do not propose rewording something a previous round fixed unless it is wrong. Prefer deleting or shortening over adding."
+}

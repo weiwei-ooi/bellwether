@@ -1,0 +1,5 @@
+{
+  "round": 5,
+  "seenFile": "/tmp/claude-0/overnight/seen.json",
+  "extraNote": "Four rounds have added about 220 fixes; round 4 at a raised bar found only 20. Keep the HIGH BAR: report only what a judge or first-time visitor would actually notice or be misled by, or what would make Saturday's operator stop, guess or lose funds. No polish, no word-choice preferences. Pay special attention to regressions and contradictions from round 4's edits (home intro now says the demo seller cheats on purpose; spare wording on epoch pages; verify-epoch and keeper store changes in packages/keeper; harden.ts changes in packages/ops; runbook edits). For code changes in packages/keeper and packages/ops, review the diff since commit 9f4f894 (git diff 9f4f894 -- packages/keeper packages/ops) for correctness and safety bugs."
+}

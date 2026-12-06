@@ -1,0 +1,5 @@
+{
+  "round": 6,
+  "seenFile": "/tmp/claude-0/overnight/seen.json",
+  "extraNote": "Rounds so far found 79, 59, 59, 20 and 11 confirmed issues. Keep the HIGH BAR: report only what a judge or first-time visitor would actually notice or be misled by, or what would make today's operator (class D from 11:45 UTC, escrow at 15:15 UTC) stop, guess or lose funds. No polish. Check round 5's edits for regressions: the home intro and hero card were restructured (hero caption now links the 40% cheat setting to the 80% refund; the card moved up on phones), watchdog verdict-vs-answer-key text on home and epoch pages, keeper plan.ts now calls release() for fully refunded epochs (verify against BellwetherVault.sol release()), verify-epoch receiptCoverage in packages/keeper/src/store.ts. Review git diff 66d9fc4 -- packages/keeper for correctness."
+}

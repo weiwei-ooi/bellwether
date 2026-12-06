@@ -65,3 +65,14 @@
   as above).
 
 The escrow report (`packages/escrow/data/escrow-report-arbitrumSepolia.json`) carries the same credit line.
+
+## Test-only vendored code (packages/contracts/test/escrow/vendor)
+
+Used only by the escrow rail's unit, fuzz and invariant tests, never deployed. The only edit is the Solady import paths
+(see `packages/contracts/test/escrow/vendor/README.md`).
+
+- **Coinbase [commerce-payments](https://github.com/base/commerce-payments) v1.1 at `b748fdd`**: `AuthCaptureEscrow`,
+  `TokenStore`, `collectors/{ERC3009PaymentCollector, ERC6492SignatureHandler, TokenCollector}` and
+  `interfaces/{IERC3009, IMulticall3}`. MIT License, Copyright (c) 2025 Coinbase (`commerce-payments/LICENSE.md`).
+- **[Solady](https://github.com/Vectorized/solady)** `LibClone` and `ReentrancyGuardTransient`, the two Solady files the
+  escrow imports. MIT License, Copyright (c) 2022 Solady (`solady/LICENSE.txt`).
