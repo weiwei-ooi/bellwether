@@ -27,12 +27,17 @@ describe("fast-forward vault off the VRF subscription (5 Dec)", () => {
     expect(ffwdAwaitsNoDraw([step("vrf", "done", "Chainlink VRF returned a random number", [tx])])).toBe(false);
     expect(ffwdAwaitsNoDraw([step("sales", "done", "")])).toBe(false);
   });
-  it("replaces the pending draw and audit lines, and leaves the rest alone", () => {
+  it("replaces the pending draw, audit and sample lines with short ones, and leaves the rest alone", () => {
     const out = ffwdNoRunTimeline(open);
-    expect(out.find((s) => s.key === "vrf")!.detail).toBe(FFWD_NO_NEW_RUNS);
+    expect(out.find((s) => s.key === "vrf")!.detail).toBe("not requested: no new fast-forward runs");
     expect(out.find((s) => s.key === "origin")!.detail).not.toMatch(/random draw arrives|every fast-forward epoch is audited/);
+    expect(out.find((s) => s.key === "sample")!.detail).toBe("not drawn: no new fast-forward runs");
     expect(out.map((s) => s.detail).join(" ")).not.toMatch(/waiting for a random number/);
-    expect(out.filter((s) => s.key !== "vrf" && s.key !== "origin")).toEqual(open.filter((s) => s.key !== "vrf" && s.key !== "origin"));
+    // The full sentence is shown once, under "The sample", not again in the timeline.
+    expect(out.map((s) => s.detail)).not.toContain(FFWD_NO_NEW_RUNS);
+    const changed = new Set(["vrf", "origin", "sample"]);
+    expect(out.filter((s) => !changed.has(s.key))).toEqual(open.filter((s) => !changed.has(s.key)));
+    expect(out.map((s) => s.state)).toEqual(open.map((s) => s.state));
   });
   it("never rewrites a done step (epoch 0's completed run)", () => {
     const done = [step("vrf", "done", "Chainlink VRF (a provably fair random draw) returned a random number", [tx]), step("origin", "done", "audited")];

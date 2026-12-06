@@ -62,3 +62,13 @@ export function labelText(label: Label, kind?: CheatKind): string {
   if (label !== "cheat" || !kind) return label;
   return kind === "falseClaim" ? "cheat (false statement)" : "cheat (wrong citation)";
 }
+
+/** " In this epoch the sample drew only a wrong citation." (or false statement(s)) when every sampled, ruled cheat
+ *  with a known kind is of one kind; "" when there are none or both kinds were drawn. Pure (tested). */
+export function oneKindNote(kinds: ReadonlyMap<string, CheatKind>): string {
+  const vals = [...kinds.values()];
+  if (!vals.length || vals.some((k) => k !== vals[0])) return "";
+  const one = vals.length === 1;
+  const what = vals[0] === "falseClaim" ? (one ? "a false statement" : "false statements") : one ? "a wrong citation" : "wrong citations";
+  return ` In this epoch the sample drew only ${what}.`;
+}

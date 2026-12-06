@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type CaseEvidence, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
-import { emptyTruth, groundTruthFor, labelText, otherJurorVoted, type CheatKind } from "@/lib/groundTruth";
-import { FFWD_NO_NEW_RUNS, ffwdAwaitsNoDraw, ffwdLabels, ffwdNoRunTimeline, ffwdRecorded, ffwdRulingFor } from "@/lib/ffwd";
+import { emptyTruth, groundTruthFor, labelText, oneKindNote, otherJurorVoted, type CheatKind } from "@/lib/groundTruth";
+import { FFWD_NO_NEW_RUNS, FFWD_NO_RUN_REFUND, ffwdAwaitsNoDraw, ffwdLabels, ffwdNoRunHeadline, ffwdNoRunTimeline, ffwdRecorded, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor, shownRate } from "@/lib/stats";
 import { badgeOf, epochPhase, failSafeHeadline, headline as headlineOf, isFailSafe, isFinal } from "@/lib/epochText";
@@ -304,7 +304,9 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
 
   const headline = failSafe
     ? failSafeHeadline(failSafe, state.status === "Settled")
-    : headlineOf(phase, { court: d.court, liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales, auditBps: info.auditBps });
+    : ffNoDraw && phase === "open"
+      ? ffwdNoRunHeadline(state.sales)
+      : headlineOf(phase, { court: d.court, liable: state.liable, decided: state.decided, sales: state.sales, sampled: counting.length, refundedSales: d.refundedSales, auditBps: info.auditBps });
   const punch: React.ReactNode = failSafe
     ? phase === "distributing"
       ? `Refunds are being paid: ${d.refundedSales} of ${state.sales} sales so far.`
@@ -415,7 +417,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
               ) : phase === "empty" ? (
                 <span className="text-muted">nobody: it closed with no sales</span>
               ) : (
-                <span className="text-muted">nobody yet</span>
+                <span className="text-muted">{ffNoDraw ? "nobody (no new runs)" : "nobody yet"}</span>
               )}
             </dd>
           </div>
@@ -635,6 +637,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                 Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. This vault is retired (see the note above), so no
                 court can rule on them: every buyer would be refunded in full, 7 days after the holdback ends.
               </p>
+            ) : ffNoDraw && phase === "open" && state.sales === 0 ? (
+              <p className="mt-2 text-sm text-muted">{FFWD_NO_RUN_REFUND}</p>
             ) : phase === "open" ? (
               <p className="mt-2 text-sm text-muted">
                 Sales so far ({formatUsdc(state.revenue)} USDC) are held in the vault, not paid to the seller. If {ff ? "the Claude juror (not Kleros)" : "a court"} later
@@ -712,6 +716,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                     " Labels were published only after the rulings."
                   ))}
                 {kinds.size > 0 && " Cheats are of two kinds: a wrong citation (a true statement citing a section that does not say it) or a false statement (the right section cited for a statement it contradicts)."}
+                {oneKindNote(kinds)}
               </span>
             </p>
           )}

@@ -65,16 +65,29 @@ export function ffwdAwaitsNoDraw(timeline: Pick<TimelineStep, "key" | "state" | 
   return !!vrf && vrf.state !== "done" && vrf.txs.length === 0;
 }
 
-/** The timeline of such an epoch: its pending random-draw and audit steps say the draw will not come, instead of
- *  "waiting for a random number" / "once the random draw arrives". Other steps are unchanged. Pure (tested). */
+/** Short details for the not-yet-done steps of such an epoch. The full FFWD_NO_NEW_RUNS sentence is shown once, under
+ *  "The sample", so the timeline only points at it. */
+const FFWD_NO_RUN_DETAIL: Record<string, string> = {
+  vrf: "not requested: no new fast-forward runs",
+  origin: "no audit: no random number will arrive for this epoch",
+  sample: "not drawn: no new fast-forward runs",
+  disclosure: "nothing to disclose: no new runs",
+  filed: "no cases: no new runs",
+  ruled: "nothing to rule on: no new runs",
+  distributed: "nothing to refund: no new runs",
+};
+
+/** The timeline of such an epoch: its pending random-draw, audit, sample and court steps say no new run will come,
+ *  instead of "waiting for a random number" / "after the cases are filed". Done and skipped steps, and the sales, close
+ *  and release steps, are unchanged. Pure (tested). */
 export function ffwdNoRunTimeline<T extends Pick<TimelineStep, "key" | "state" | "detail">>(steps: T[]): T[] {
-  return steps.map((s) =>
-    s.state === "done" || s.state === "skipped"
-      ? s
-      : s.key === "vrf"
-        ? { ...s, detail: FFWD_NO_NEW_RUNS }
-        : s.key === "origin"
-          ? { ...s, detail: "no audit: no random number will arrive for this epoch" }
-          : s,
-  );
+  return steps.map((s) => (s.state === "done" || s.state === "skipped" || !(s.key in FFWD_NO_RUN_DETAIL) ? s : { ...s, detail: FFWD_NO_RUN_DETAIL[s.key] }));
 }
+
+/** The headline of an open fast-forward epoch with no new run coming (EpochView, ffNoDraw only). Pure (tested). */
+export function ffwdNoRunHeadline(sales: number): string {
+  return `Open, no new runs: ${sales} sale${sales === 1 ? "" : "s"}.`;
+}
+
+/** The Refund card of such an epoch with no sales: nothing will be judged or refunded. */
+export const FFWD_NO_RUN_REFUND = "No sales, and no new fast-forward runs, so nothing will be judged or refunded in this epoch.";
