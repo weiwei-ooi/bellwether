@@ -119,7 +119,7 @@ export const REG = {
  *  (it could extend far past the parent's term; review F10). The operator renews. */
 export const SELLER_NAME_ROLES = 0n;
 
-/** ENSIP-26 keys the seller may write on its own resolver. */
+/** Text keys the seller may write on its own resolver (ENSIP-5 description and the ENSIP-26 agent keys). */
 export const SELLER_TEXT_KEYS = ["description", "agent-context", "agent-endpoint[web]", "agent-endpoint[x402]"] as const;
 
 // ------------------------------------------------------------------ ABIs (ensjs-abi 5.0.6 shapes, selectors checked on Sepolia)

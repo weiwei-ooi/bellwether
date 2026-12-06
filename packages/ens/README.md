@@ -40,7 +40,7 @@ What it checks, for the chosen seller's PermissionedResolver:
    revert is the monotonic-counter rule and nothing else. The seller calling `writeRecord` reverts with `NotKeeper`.
 4. `hasRoles` on the resolver: the writer holds `ROLE_SET_TEXT` on all 11 `eth.bellwether.*` keys and
    `ROLE_SET_ADDRESS` for coin type 2147905262 (the payee); the seller and the keeper EOA hold none of those; the
-   seller holds `ROLE_SET_TEXT` on its four ENSIP-26 keys (`description`, `agent-context`,
+   seller holds `ROLE_SET_TEXT` on its four own keys (`description` from ENSIP-5, and the ENSIP-26 `agent-context`,
    `agent-endpoint[web]`, `agent-endpoint[x402]`), and the writer holds none of those.
 
 What it does not show: the writer's owner (the deployer key) can rotate the keeper, re-pin the payee with

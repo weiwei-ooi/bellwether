@@ -372,7 +372,7 @@ export default function Page() {
           file through a Kleros SDK data mapping, so no operator text sits between the seller&rsquo;s answer and the jurors.
         </li>
         <li>
-          <strong>Appeals.</strong> Either side, or anyone, can fund an appeal during a case&rsquo;s appeal period (45 minutes in testnet court 8). The vault
+          <strong>Appeals.</strong> Anyone can fund an appeal during a case&rsquo;s appeal period (45 minutes in testnet court 8; funding for the losing ruling must arrive in the first half). The vault
           acts only on the final ruling that KlerosCore executes through <code className="font-mono text-sm">rule()</code>, so an appealed case simply
           finishes later, within the 30-day timeout above. No case in this demo was appealed.
         </li>

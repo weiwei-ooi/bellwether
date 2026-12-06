@@ -231,7 +231,7 @@ for (const key of SELLER_TEXT_KEYS) {
   if (await has(textResource(key), ROLE_SET_TEXT, seller)) sAllowed.push(key);
   if (await has(textResource(key), ROLE_SET_TEXT, writer)) wOnSeller.push(key);
 }
-add("4f", "seller's allowed keys (ROLE_SET_TEXT)", `the ${SELLER_TEXT_KEYS.length} ENSIP-26 keys`, sAllowed.join(", ") || "none", sAllowed.length === SELLER_TEXT_KEYS.length);
+add("4f", "seller's allowed keys (ROLE_SET_TEXT)", `the ${SELLER_TEXT_KEYS.length} seller keys (description + ENSIP-26)`, sAllowed.join(", ") || "none", sAllowed.length === SELLER_TEXT_KEYS.length);
 add("4g", "writer has ROLE_SET_TEXT on the seller's keys", "none", wOnSeller.join(", ") || "none", wOnSeller.length === 0);
 
 // ------------------------------------------------------------------ report
