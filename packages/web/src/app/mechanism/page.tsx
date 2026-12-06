@@ -133,7 +133,7 @@ function FollowTheMoney() {
           <a href="#uniswap" className="link">
             below
           </a>
-          ); 10 of these refunds were, on 4 Dec, with orders signed by our script.
+          ); 10 refunds were swapped this way on 4 Dec, with orders signed by our script.
         </li>
       </ol>
       <p className="mt-3 text-xs text-muted">
@@ -312,7 +312,7 @@ export default function Page() {
         </li>
         <li>
           <strong>Demo buyers.</strong> Every buyer wallet in these numbers is a test wallet we funded and ran from our own scripts, and the watchdog agent
-          that opened the claim on Sage Research API epoch 1 is ours too. &ldquo;Never complained&rdquo; means the wallet opened no claim, not that an outside user was
+          that opened the claims on Sage Research API epochs 1 and 3 is ours too. &ldquo;Never complained&rdquo; means the wallet opened no claim, not that an outside user was
           satisfied.
         </li>
         <li>

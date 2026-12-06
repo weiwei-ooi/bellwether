@@ -2,6 +2,8 @@
 
 Written 4 Dec 2026, about 01:00 UTC, for the Uniswap "Build with Uniswap" prize (From Scratch). Inputs: three candidate designs judged against each other (scores at the end of this file), the verified Uniswap fact sheet for Arbitrum Sepolia, a fork-tested prototype of the chosen contract (`scratchpad/rc-proto`, 8 of 8 fork tests passing), and on-chain reads taken while writing. Where this spec and `docs/planning/prizes.md`, `architecture.md` §6b or `PLAN-UPDATES.md` "Uniswap" disagree, this spec wins. Those three documents still say that `distribute()` swaps, and they must be corrected (see "What's cut").
 
+**As built (6 Dec 2026).** Built as specified, with these differences. The off-chain code lives in `packages/uniswap` (`scripts/convert-refunds.ts`, `scripts/pool.ts`, `src/signer.ts`, `config/refund-prefs.json`), not in `packages/buyers` or `packages/ops`. The class D `--loop` conversion in §8 was not run, so the live conversions are class C's 10 plus 1 fallback order on 4 Dec ([docs/uniswap-demo.md](../uniswap-demo.md)). The optional `eth.bellwether.refund-converter` ENS record was cut. On Arbitrum Sepolia, WETH is the bridged aeWETH, so the unwrap logs a `Transfer` to `0x0`, not a `Withdrawal`.
+
 ## 1. Goal
 
 A buyer that was refunded by a Bellwether vault can choose to take that refund in native ETH (or WETH9) instead of USDC. It signs one gasless message. A relayer submits it, and a small new contract swaps exactly that refund through a Uniswap v4 pool that we create and seed. The buyer pays no gas and approves nothing.

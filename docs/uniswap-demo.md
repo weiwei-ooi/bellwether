@@ -94,7 +94,7 @@ When the signer was run again for HD 3000-3005 and the watchdog, the 10 converte
 | relayer `0xD547…f026` | Arbitrum Sepolia | 0.0003 (funded) | 0.00025678698057 | 0.00004321301943 gas for 3 relays |
 | deployer | Sepolia | 0.044999996572150993 | 0.044999992817583666 | 0.000000003754567327 gas |
 
-Gas actually burned on Arbitrum Sepolia: 0.0000974 ETH (deployer and relayer together). The deployer stays 0.00427 ETH above the 0.009 ETH reserve for Saturday's court class.
+Gas actually burned on Arbitrum Sepolia: 0.0000974 ETH (deployer and relayer together). The deployer stays 0.00427 ETH above the 0.009 ETH reserve kept back for class D (run on Sat 5 Dec).
 
 ## Notes
 

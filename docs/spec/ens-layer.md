@@ -2,6 +2,8 @@
 
 Written 3 Dec 2026, 20:35 UTC. Background and verified facts: `docs/planning/research/ens-v2.md` (ENSv2 on Sepolia, EAC roles, ENSIP-5/25/26/28/31), `docs/planning/architecture.md` §6, `docs/planning/PLAN-UPDATES.md` "ENS". Where they disagree, the research note and this spec win.
 
+Numbers here are from 3 Dec (class A only). On 6 Dec the live record reads 0.47 (0.24-0.70) over 15 cases; see TESTING.md step 3.
+
 **Pitch, in one line:** the court measures, ENS remembers. A seller found 40% liable can redeploy its vault but not its name: the court-measured harm rate, with its interval and the money already refunded, lives on `sage.bellwether.eth`, and buyer agents read it before they pay.
 
 ## 1. Names (Sepolia ENSv2)
