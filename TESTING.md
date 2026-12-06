@@ -10,7 +10,7 @@ The expected outputs below were checked on 3 to 5 Dec 2026; the values that clas
 
 ## Before you start (terminal steps only)
 
-On your own computer: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the operator's machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
+On your own computer: install Node 22, pnpm 9, Foundry 1.5.1 and git (Node 22 from [nodejs.org](https://nodejs.org); then `corepack enable`, after which `pnpm` runs the pinned 9.15.0; Foundry with `curl -L https://foundry.paradigm.xyz | bash` and then, in a new terminal, `foundryup --install 1.5.1`; on a Mac, git comes with `xcode-select --install`; more in [README, How to run it](README.md#how-to-run-it)), download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the operator's machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
 
 Optional, for step 6 only: the watchdog's tests that check answers against the real spec text read local clones of ethereum/ERCs and ethereum/EIPs (about 270 MB). To run them, clone both with `git clone https://github.com/ethereum/ERCs /tmp/bellwether-sources/ERCs && git clone https://github.com/ethereum/EIPs /tmp/bellwether-sources/EIPs` (or clone them elsewhere and set `BELLWETHER_SOURCES_DIR` to that folder). The tests read the pinned commits `d2a890e9` (ERCs) and `edba685d` (EIPs), which a fresh clone holds. Without the clones those tests are skipped and the rest pass. The watchdog agent itself also needs them, which only matters for step 7.
 
@@ -225,9 +225,11 @@ Expected: `converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  
 
 ```sh
 R=https://sepolia-rollup.arbitrum.io/rpc
-cast balance 0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447 --rpc-url $R      # buyer wallet 3000, converted: 10008533109662 wei
-cast call 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d "balanceOf(address)(uint256)" 0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31 --rpc-url $R   # buyer wallet 3005, the fallback: 16000 (0.016 USDC kept)
+cast balance 0x5E52D7Ce7C80F32b01F9b22FcE363567E86aB447 --rpc-url $R
+cast call 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d "balanceOf(address)(uint256)" 0xC148fc0Fc50AcDCd1F848326521D1c7086Bb5D31 --rpc-url $R
 ```
+
+Expected, one line each: `10008533109662` (buyer wallet 3000, converted: its ETH balance in wei) and `16000 [1.6e4]` (buyer wallet 3005, the fallback: 0.016 USDC kept).
 
 **The three relayer transactions** (about 1 second for all):
 
@@ -240,10 +242,12 @@ cast call 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d "balanceOf(address)(uint256
 ```sh
 R=https://sepolia-rollup.arbitrum.io/rpc
 C=0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3
-cast logs --rpc-url $R --address $C --from-block 334842302 "RefundConverted(address indexed,uint256 indexed,address indexed,uint256,uint256,address,uint256)" | grep -c transactionHash   # 10
-cast logs --rpc-url $R --address $C --from-block 334842302 "ConversionFellBack(address indexed,uint256 indexed,address indexed,uint256,uint256,bytes)" | grep -c transactionHash      # 1
-cast call 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB "getSlot0(bytes32)(uint160,int24,uint24,uint24)" 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754 --rpc-url $R   # StateView: tick 202505, fee 100
+cast logs --rpc-url $R --address $C --from-block 334842302 "RefundConverted(address indexed,uint256 indexed,address indexed,uint256,uint256,address,uint256)" | grep -c transactionHash
+cast logs --rpc-url $R --address $C --from-block 334842302 "ConversionFellBack(address indexed,uint256 indexed,address indexed,uint256,uint256,bytes)" | grep -c transactionHash
+cast call 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB "getSlot0(bytes32)(uint160,int24,uint24,uint24)" 0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754 --rpc-url $R
 ```
+
+Expected: `10` (refunds converted), then `1` (the fallback), then StateView's four values for the pool: the price, tick `202505 [2.025e5]`, `0` and fee `100`.
 
 **What it proves:** the converter is deployed and holds no funds, 10 refunds were converted to ETH and 1 fell back to USDC as designed, and the pool is our own hookless pool, read through StateView.
 

@@ -4,6 +4,8 @@ Written 3 Dec 2026, by 20:08 UTC. Background and verified facts: `docs/planning/
 
 Numbers here are from 3 Dec (class A only). On 6 Dec the live record reads 0.47 (0.24-0.70) over 15 cases; see TESTING.md step 3.
 
+**As built (6 Dec 2026).** Built as specified, with the review changes listed at the end of this file. The deployed event is `RecordWritten(resolver, name, epochsRuled, casesRuled, liable, decided, rateBps, sourceTx)`. The operator set each seller's ENSIP-31 `payment-preference` directly, as the resolver's admin. One more name was added for the Uniswap layer: `watchdog.bellwether.eth`, a buyer agent with its own PermissionedResolver and an ENSIP-31 `payment-preference` (ETH, then USDC) that the refund signer reads ([docs/uniswap-demo.md](../uniswap-demo.md)). The demo's scripted buyers do not run the guard; `guard:rehearse` (TESTING.md step 4) shows it refusing Sage and paying Atlas.
+
 **Pitch, in one line:** the court measures, ENS remembers. A seller found 40% liable can redeploy its vault but not its name: the court-measured harm rate, with its interval and the money already refunded, lives on `sage.bellwether.eth`, and buyer agents read it before they pay.
 
 ## 1. Names (Sepolia ENSv2)
@@ -51,4 +53,4 @@ Demo beat: a buyer agent with `maxHarmRate 0.2` asks Sage, reads `sage.bellwethe
 `sage.bellwether.eth` resolves (Universal Resolver, viem `getEnsText`) to the real harm rate from class A's court-8 rulings with the source tx; the seller's own key can't change a `eth.bellwether.*` key (tested); the guard refuses Sage at 0.2 and pays Atlas; all rehearsed on a Sepolia fork first.
 
 ## Changes after review (3 Dec, 20:50 UTC)
-The adversarial review (`docs/security/ens-review.md`, "Spec deltas") changed §1, §2, §3 and §5: the writer computes the harm rate on chain from monotonic liable/decided counts, the payee is pinned by the owner with `setVault`, sellers hold no registry roles on their name, a `eth.bellwether.failsafe-epochs` key was added, rates round up, and the guard fails closed (`untrusted-name`, `ens-unavailable`, `bad-record`). Where this spec and that section differ, that section wins.
+The adversarial review ([docs/security/ens-review.md, "Spec deltas"](../security/ens-review.md#spec-deltas-docsspecens-layermd-not-edited-here)) changed §1, §2, §3 and §5: the writer computes the harm rate on chain from monotonic liable/decided counts, the payee is pinned by the owner with `setVault`, sellers hold no registry roles on their name, a `eth.bellwether.failsafe-epochs` key was added, rates round up, and the guard fails closed (`untrusted-name`, `ens-unavailable`, `bad-record`). Where this spec and that section differ, that section wins.
