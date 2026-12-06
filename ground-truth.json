@@ -1,8 +1,8 @@
 {
   "schema": "bellwether.ground-truth.v1",
   "note": "Planted honest/cheat labels of sampled sales (and, for class D cheats, the kind: misattribution = true claim citing the wrong section, falseClaim = right section cited for a claim it contradicts), published only for epochs ruled on chain (checked at build). The page re-checks the epoch is ruled before showing any label.",
-  "generatedAt": "2026-12-06T13:08:54.476Z",
-  "checkedAtBlock": "335500918",
+  "generatedAt": "2026-12-06T13:35:58.861Z",
+  "checkedAtBlock": "335506373",
   "epochs": [
     {
       "cls": "A",
