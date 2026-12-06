@@ -1,4 +1,4 @@
-// The seller store: data/seller-<network>.jsonl, one line per SERVED (paid and settled) response, plus the exact
+// The seller store: data/seller-<network>.jsonl, one line per sale the seller answered (served: paid and settled; or `served: false` when verify passed but settlement was not confirmed, written before settling), plus the exact
 // response bytes in data/responses-<network>/<responseHash>.json. The keeper commits the epoch root from it
 // (leaf = (from, nonce, responseHash)) and discloses sampled slots (it pins the bytes at disclosure time).
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";

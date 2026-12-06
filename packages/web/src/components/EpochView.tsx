@@ -229,7 +229,7 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   const labels = gt.data?.labels ?? new Map();
   // Class D: how each ruled cheat cheated (wrong citation vs false statement), under the same ruled-only gate.
   const kinds: Map<string, CheatKind> = gt.data?.kinds ?? new Map();
-  // Refunds a buyer later took in ETH through the Uniswap converter (read live; a failed read just shows none).
+  // Refunds a buyer later took in ETH through the Uniswap converter (read live; while it runs, or if it fails, a line says so).
   // "refresh" retries this read itself (see refresh below), so the card stays on screen while it re-reads.
   const conv = useAsync(() => conversionsForEpoch(vault, state.n, d.refunds), [vault, state.n, d.refunds.size], "uni:");
   const conversions: Map<number, Conversion> = conv.data ?? new Map();
@@ -659,6 +659,18 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
         {conversions.size > 0 && (
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
             <EpochConversions conv={conversions} refunds={d.refunds} />
+          </div>
+        )}
+        {/* On a slow or rate-limited connection, say the Uniswap read is still running or failed, instead of showing nothing. */}
+        {!ff && d.refunds.size > 0 && conversions.size === 0 && conv.status !== "ok" && (
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+            {conv.status === "loading" ? (
+              <p className="text-sm text-muted" role="status">
+                Checking whether any of these refunds were then taken in ETH via Uniswap v4&hellip;
+              </p>
+            ) : (
+              <ErrorBox error={conv.error} onRetry={conv.retry} what="the Uniswap v4 swaps of these refunds" />
+            )}
           </div>
         )}
       </div>

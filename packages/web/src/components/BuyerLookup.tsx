@@ -228,7 +228,7 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
   // Vault A epoch 0's claim came from the watchdog's wallet but was opened by an ops script (same note as the epoch and seller pages).
   const scriptFiled = r.claims.filter((c) => classes.has(`${c.vault}:${c.epoch}`) && scriptFiledClaim(c.vault, c.epoch));
   const owed = r.refunds.filter(isOwedRefund);
-  // Refunds this buyer later took in ETH via Uniswap v4 (a failed read only hides the lines).
+  // Refunds this buyer later took in ETH via Uniswap v4 (while the read runs, or if it fails, a line says so).
   const cv = useAsync(
     () => conversionsForBuyer(addr, r.refunds.map((x) => ({ vault: x.vault, epoch: x.epoch, index: x.index, buyer: addr, amount: x.amount }))),
     [addr, r.refunds.length],
@@ -316,6 +316,16 @@ function Report({ addr, r }: { addr: Address; r: BuyerReport }) {
         {r.purchases.length} purchase{r.purchases.length === 1 ? "" : "s"} · {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"}
         {owed.length ? ` · ${owed.length} credited as a pull payment (the push failed; claimOwed pays it)` : ""} · <span className="break-all font-mono">{addr}</span>
       </p>
+      {r.refunds.length > 0 && cv.status === "loading" && (
+        <p className="mt-2 text-sm text-muted" role="status">
+          Checking whether any of these refunds were then taken in ETH via Uniswap v4&hellip;
+        </p>
+      )}
+      {r.refunds.length > 0 && cv.status === "error" && (
+        <div className="mt-2">
+          <ErrorBox error={cv.error} onRetry={cv.retry} what="the Uniswap v4 swaps of these refunds" />
+        </div>
+      )}
       {converted.length > 0 && (
         <p className="tnum mt-2 text-sm">
           {converted.length} of {r.refunds.length} refund{r.refunds.length === 1 ? "" : "s"} then taken in ETH via Uniswap v4: <span className="font-semibold">{formatEth(ethOut)} ETH</span> received, no gas paid.
