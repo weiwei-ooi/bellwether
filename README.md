@@ -166,7 +166,7 @@ The fork run starts anvil against the live deployments (real KlerosCore, templat
 
 ## ENS
 
-Each seller's court record lives on its ENS name (`sage.bellwether.eth`, Sepolia ENSv2), and a guarded buyer reads it before paying. Spec: [docs/spec/ens-layer.md](docs/spec/ens-layer.md); security review: [docs/security/ens-review.md](docs/security/ens-review.md); developer feedback for ENS: [docs/submission.md](docs/submission.md#partner-prize-ens-draft) ("Feedback for ENS").
+Each seller's court record lives on its ENS name (`sage.bellwether.eth`, Sepolia ENSv2), and a guarded buyer reads it before paying. Spec: [docs/spec/ens-layer.md](docs/spec/ens-layer.md); security review: [docs/security/ens-review.md](docs/security/ens-review.md); developer feedback for ENS: [docs/submission.md](docs/submission.md#partner-prize-ens) ("Feedback for ENS").
 
 **Where to look in the code:**
 

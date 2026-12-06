@@ -1,6 +1,6 @@
 # Live judging: run-of-show and prepared answers
 
-**Draft for Wei Wei to rehearse in their own words.** Written by Claude on 4 Dec 2026 from the repo and the chain. Live judging is Mon 7 Dec, 17:00 UTC (22:30 IST): 7 minutes per team, 4 minutes of demo and 3 minutes of Q&A.
+Run-of-show for the live demo, presented by Wei Wei in their own words. Prepared with Claude Code on 4 Dec 2026 from the repo and the chain. Live judging is Mon 7 Dec, 17:00 UTC (22:30 IST): 7 minutes per team, 4 minutes of demo and 3 minutes of Q&A.
 
 Every number here was read from the chain or the repo on 5 Dec, after class D. If a number on screen differs (the ENS record, the home counters), say the number the screen shows, not the one below.
 
@@ -43,7 +43,7 @@ Most of the run is the vault's 10-minute `COMMIT_GRACE` (a constant: the seller'
 
 ## Run-of-show (4 minutes)
 
-| Time | Screen | Say (draft, in your own words) |
+| Time | Screen | Say (outline) |
 |---|---|---|
 | 0:00-0:20 | Home page, top. | "Agents now pay each other a few cents per API call. If a seller cheats on a two-cent sale, nobody takes it to court: one case costs more than the loss. So at micro scale, cheating is free. Before I start, one disclosure: I work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event." |
 | 0:20-0:45 | Scroll to the four steps (Pay, Sample, Refund, Remember). | "Bellwether makes a real court affordable by sampling. The seller's x402 payments go into a vault. When a buyer complains, or a random audit fires, Chainlink VRF picks a few sales, and each becomes a real case in Kleros. The share ruled not as promised is the harm rate, and every buyer in that batch gets that share back, including the ones who never complained." |

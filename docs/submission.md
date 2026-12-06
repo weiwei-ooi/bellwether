@@ -1,6 +1,6 @@
-# ETHGlobal submission: draft
+# ETHGlobal submission
 
-**Draft for Wei Wei to edit.** Written by Claude from 3 Dec 2026 and updated through 5 Dec from the repo and the live chain. Every number here was read on chain or from the repo as of 5 Dec; re-check the ones marked with a date before submitting. Final wording, the partner-prize choices and the video narration are Wei Wei's.
+The answers in our ETHGlobal submission, with the sources behind them. Prepared with Claude Code from the repo and the live chain; every number was read on chain or from the repo as of 5 Dec 2026.
 
 ## Project name
 
@@ -56,24 +56,24 @@ Everything is live on testnets (as of 5 Dec 2026):
 
 **Conflict of interest:** I (Wei Wei) work at Kleros as its Event Manager. Outside that role I take part in hackathons and build small contracts and projects with AI coding tools; Bellwether is one of them, built for this event.
 
-## Pre-existing work (paste into the form's pre-existing work field)
+## Pre-existing work
 
 No code, contracts, designs or other assets existed before kickoff (Thu 3 Dec 2026, 17:00 UTC). The first commit (17:03 UTC on 3 Dec) is an empty skeleton plus the planning text, and every line of code was written during the event. What existed before kickoff:
 - Planning and research text, written 1-2 Dec with Claude: the idea rounds that chose Bellwether, the plan, architecture, demo script, submission checklist and research notes. Text only, no code and no UI designs. It is in docs/planning/ (https://github.com/weiwei-ooi/bellwether/tree/main/docs/planning), unchanged since kickoff except the decisions log.
 - Setup: testnet ETH and USDC for the build wallet (the ETH bridged to Arbitrum Sepolia on 2 Dec), an Anthropic API key created on 2 Dec for the demo agents, and a note on 2 Dec to the testnet AI juror's operator (Fortunato) about testnet funds and uptime only.
 - Open-source code reused during the event is listed with commits and licences in docs/CREDITS.md (https://github.com/weiwei-ooi/bellwether/blob/main/docs/CREDITS.md).
 
-## AI tools used (paste into the form's AI tools field)
+## AI tools used
 
 Claude Code (Anthropic's coding agent) wrote the code, the tests, the security reviews and the docs under Wei Wei's direction, and Claude helped with the ideation and planning before kickoff. Wei Wei led the project as its product owner: the product direction, the design calls, the real-network side and partner coordination, testing it as a user, and the presentation. That split is set out in the README section "How it was built" (https://github.com/weiwei-ooi/bellwether#how-it-was-built), with dated entries in docs/planning/decisions-log.md. Every prompt that directed Claude Code, and every instruction Wei Wei gave it, is in docs/prompts/ (https://github.com/weiwei-ooi/bellwether/tree/main/docs/prompts). Inside the product, Claude Haiku writes the seller's answers, Claude judges the watchdog's purchases, and a Claude bot rules the fast-forward demo (labelled "not Kleros").
 
-## Partner prize: ENS (draft)
+## Partner prize: ENS
 
 **How we used ENS.** ENS is half the product: the court measures and ENS remembers. Each seller agent is a subname of `bellwether.eth` on Sepolia ENSv2. Its `eth.bellwether.*` text records carry the court-measured harm rate, the Wilson 95% interval, cases, epochs, sales covered, USDC refunded, the last Kleros case and the Arbitrum transaction each write mirrors. Its address record (ENSIP-11, coin type 2147905262) is the vault buyers must pay, and its ENSIP-31 payment preference names the USDC it accepts. The records are written only by `BellwetherENSWriter`, which holds key-scoped Enhanced Access Control roles on a per-seller PermissionedResolver; the seller holds no registry roles on its own name, so it cannot scrub, repoint or delete its record. The buyer guard (`guardedFetch`) reads the name live before paying and refuses on a high harm rate, a payee mismatch, a name not served by the registered resolver, or an unreadable record; the scripted buyers in this demo are stock x402 clients and do not run it (61 class C wallets paid Sage while its record was above 0.20), so the guard is shown by a read-only rehearsal and on the dashboard. The dashboard reads each listed seller name's records live; the list of names is baked in at build. The ENSIP-26 endpoint record is a placeholder (`http://127.0.0.1:4021`): the seller runs on the operator's machine. Live, read through the Universal Resolver on the dashboard: https://weiwei-ooi.github.io/bellwether/seller/sage.bellwether.eth/ (also in the ENS app: https://sepolia.app.ens.domains/sage.bellwether.eth)
 
 **Where to look.** Code pointers with line numbers: README § ENS (https://github.com/weiwei-ooi/bellwether#ens): the writer contract (`BellwetherENSWriter.writeRecord`), the buyer guard (`guardedFetch` in packages/ens/src/guard.ts), the record computed from the vaults (packages/ens/src/record.ts) and the sync (packages/ens/scripts/sync.ts). Spec: docs/spec/ens-layer.md. Security review: docs/security/ens-review.md. Writer: https://sepolia.etherscan.io/address/0xf5517492143cb64bf3f43c04ea4b055306838b1f.
 
-**Feedback for ENS** (draft, Wei Wei to edit; drawn from docs/planning/research/ens-v2.md, docs/security/ens-review.md and comments in packages/ens):
+**Feedback for ENS** (drawn from docs/planning/research/ens-v2.md, docs/security/ens-review.md and comments in packages/ens):
 
 - **Resolver keys are DNS-encoded names.** Every ENSv2 PermissionedResolver setter (`setText`, `setAddress`, `setData`) takes the name in DNS wire format, not a namehash. We confirmed it from the live bytecode and wrote our own encoder (`dnsEncode` in `packages/ens/src/setup-lib.ts` and `resolve.ts`). A copy of contracts-v2 we cloned early still showed `setText(bytes32, ...)`, so we trusted only the docs, ensjs 5.4.0 and the chain. A worked example in the docs, and an exported encoder in ensjs or viem, would save the detour.
 - **Enhanced Access Control works, but the grant path is not obvious.** On the resolver, `grantRoles()` always reverts with `EACCannotGrantRoles`, even for the admin. A key-scoped grant goes through `grantSetterRoles(bytes setterCalldata, address)`, where you encode a dummy `setText(anyName, key, "")` call and only the selector and key are read. A short "how to let a contract write one text key" recipe would help.
@@ -84,7 +84,7 @@ Claude Code (Anthropic's coding agent) wrote the code, the tests, the security r
 - **ENSIP-31 needs an example.** `payment-preference` is a data record of concatenated ERC-7930 addresses with no payee field; the payee is the ENSIP-11 address record. We got there by reading the draft closely. One worked example (bytes, decoded) would make it quick.
 - **Registration is paid in an ERC-20 on Sepolia.** The v2 ETHRegistrar takes MockUSDC, so you `approve` first; easy once known, surprising the first time.
 
-## Partner prize: Uniswap (draft)
+## Partner prize: Uniswap
 
 **How we used Uniswap.** A Bellwether refund always lands in the buyer's wallet as USDC. A buyer that would rather hold ETH (the asset its gas and its next claim bond are paid in) signs one gasless EIP-3009 `ReceiveWithAuthorization` for exactly its refund. A relayer submits it to `BellwetherRefundConverter`, which drives the Uniswap v4 PoolManager directly: `unlock`, then inside `unlockCallback` an exact-input `swap` with a price limit taken from the buyer's signed minimum output, `sync`, the USDC transfer, `settle` and `take`. The buyer receives native ETH (or WETH if it rejects ETH). If the swap reverts for any reason, a `try/catch` returns the USDC to the buyer in the same transaction and emits `ConversionFellBack(reason)`. The vaults are unchanged and never call the converter, so no pool problem can block a refund.
 
@@ -96,16 +96,16 @@ Claude Code (Anthropic's coding agent) wrote the code, the tests, the security r
 
 **Feedback for Uniswap:** FEEDBACK.md in the repo (https://github.com/weiwei-ooi/bellwether/blob/main/FEEDBACK.md), also submitted through the Uniswap developer feedback form on 5 Dec 2026.
 
-## Feedback for Kleros (draft, Wei Wei to edit)
+## Feedback for Kleros
 
 - **What the AI juror reads is not documented.** In an earlier kleros-x402 case (192) the testnet AI juror refused to arbitrate because it could not read the template, although the court page rendered. We could not find out whether the juror resolves a template's `abi/call` data mappings, so we put every fact a juror needs into one self-contained "Case file" evidence item per dispute and made the template's literal text point to it. The juror quoted the Case file in its first ruling (case 226), and every later case used the same format. The cost is that the operator, not the contract, authors the text the juror reads. A short note on what the AI juror reads (rendered template, data mappings, evidence) would let builders keep case facts on chain.
 - **Template schema notes.** (1) The SDK schema requires alias values to be addresses, so one unresolved mapping in `aliases` (an empty string) fails the whole template: no policy link and unlabelled answers. We left `aliases` out. (2) The SDK renders the template with mustache and then parses it as JSON; `{{x}}` escapes quotes but not backslashes or newlines, so a mapped value containing either breaks the page. We return only contract-built strings and use triple braces only for IPFS paths. (3) Do not add a refuse answer: the court prepends ruling 0 itself. (4) Evidence JSON needs `name`, not `title`, and not a bare `/ipfs/` URI. A validator that runs a template and its mappings against a dispute id, like our `packages/ops/scripts/check-case.ts`, would catch all four before a template is registered.
 - **Shared evidence ids on testnet.** The testnet EvidenceModule is shared by every arbitrable and keys evidence by external dispute id, so small ids already carry other projects' evidence. A mock arbitrator that numbers disputes from 0 would show its case files inside unrelated real cases, which is why our fast-forward demo uses its own evidence module.
 - **The testnet court UI from a restricted network** showed only placeholders ("Checking up on subgraphs") for us. A plain read-only case view that needs only an RPC would help reviewers.
 
-## Links to paste
+## Links
 
-- Video: (paste the link after uploading the video; the form has its own video field too)
+- Video: on the ETHGlobal project page
 - Repo: https://github.com/weiwei-ooi/bellwether
 - Dashboard: https://weiwei-ooi.github.io/bellwether/
 - Vault A: https://sepolia.arbiscan.io/address/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179
@@ -117,7 +117,7 @@ Claude Code (Anthropic's coding agent) wrote the code, the tests, the security r
 
 Rules to keep (ETHGlobal): 2 to 4 minutes, at least 720p, not sped up, not recorded on a phone (record the screen on a computer), real voice (Wei Wei's own) narrating throughout, no AI voice-over and no music-plus-captions video. Every number on screen is live testnet data; keep the Arbiscan or Kleros link visible when you click one. Record the dashboard at laptop width in one theme. Before recording, open each page once so the chain reads are cached and the pages load instantly.
 
-| Time | On screen | Wei Wei says (draft, in your own words) |
+| Time | On screen | Narration outline (spoken by Wei Wei in their own words) |
 |---|---|---|
 | 0:00-0:20 | Home page, top: the one-line pitch and the live counters. | "AI agents now pay each other a few cents per API call. If a seller cheats on a two-cent sale, nobody takes it to court: a single case costs more than the loss. So at micro scale, cheating is free." |
 | 0:20-0:45 | Scroll to "Four steps": Pay, Sample, Refund, Remember. | "Bellwether fixes the economics the way real courts already do: by sampling. The seller's x402 payments go into a vault, not its wallet. When a buyer complains, a random handful of sales goes to a Kleros court. The share the court rules not as promised is the harm rate, and every buyer gets that share back, even the ones who never complained." |
