@@ -346,8 +346,10 @@ export function writeShowcase(net: Network) {
   }
   const body =
     `# Bellwether showcase cases (${net.name})\n\n` +
-    `Written by \`packages/ops\` (run-class.ts / watch.ts). The "intended" column is the content plan and is NEVER part of the evidence.\n\n` +
-    `How to read the tables: "class" is our name for each run (smoke = the smoke test vault; A = vault A, epoch 0; B = vault B, epoch 0; C = vault A, epoch 1); these letters are not vault letters, and the dashboard shows only vault and epoch. "vault sale" and "slot" count from 0, the way the vault contract stores them. The dashboard and the Kleros Case files count from 1. Example: case 235 is vault sale 60, slot primary 0, which the dashboard shows as "sale 61" and "sample slot 1 of 5". A primary slot is one of the sales the random draw sent to court; a spare replaces a primary the court refused. "showcase sale" is the planned answer that sale delivered, with its question id in brackets. Ruling: 1 = not as promised (counts toward the refund), 2 = as promised, 0 = the court refused to rule.\n\n` +
+    `Every Kleros case filed during the event. The "intended" column is the planted label: the honest/cheat setting we gave the seller for that sale. It was never part of the evidence.\n\n` +
+    `How to read the tables: "class" is our name for each run (smoke = the smoke test vault; A = vault A, epoch 0; B = vault B, epoch 0; C = vault A, epoch 1; D = vault A, epoch 3); these letters are not vault letters, and the dashboard shows only vault and epoch. "vault sale" and "slot" count from 0, the way the vault contract stores them. The dashboard and the Kleros Case files count from 1. Example: case 235 is vault sale 60, slot primary 0, which the dashboard shows as "sale 61" and "sample slot 1 of 5". A primary slot is one of the sales the random draw sent to court; a spare replaces a primary the court refused. "showcase sale" is the planned answer that sale delivered, with its question id in brackets. Ruling: 1 = not as promised (counts toward the refund), 2 = as promised, 0 = the court refused to rule.\n\n` +
+    // A setext heading, not "## ": mergeShowcase keeps the file from the first "## " on, so this must stay in the generated head.
+    `Night 1: smoke, class A and class B (3 Dec, run by ops scripts)\n---\n\n` +
     `| class | dispute | slot | vault sale | showcase sale | intended | ruling | court | filing tx | evidence tx |\n` +
     `|---|---|---|---|---|---|---|---|---|---|\n` +
     rows.join("\n") +

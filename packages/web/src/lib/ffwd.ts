@@ -5,6 +5,7 @@
 import { FFWD, type FfwdData, type FfwdRuling } from "./config";
 import type { Label } from "./groundTruth";
 import type { SampledSale, SlotState } from "./sample";
+import type { TimelineStep } from "./chain";
 
 export const FFWD_RULINGS_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/packages/ffwd/data/ffwd-rulings.json";
 export const FFWD_README_URL = "https://github.com/weiwei-ooi/bellwether/blob/main/packages/ffwd/README.md";
@@ -50,4 +51,30 @@ export function ffwdLabels(ruled: boolean, sample: SampledSale[], data: FfwdData
     if (l === "honest" || l === "cheat") out.set(s.disputeId, l);
   }
   return out;
+}
+
+/** 5 Dec: harden.ts took the fast-forward vault off the shared Chainlink VRF subscription too (final audit F20), and no
+ *  new fast-forward run is planned, so an epoch of it that has not requested a random number will never get one.
+ *  Epoch 0 (3 Dec) is the completed run, shown as it was. */
+export const FFWD_NO_NEW_RUNS = "No new fast-forward runs: this vault was taken off the Chainlink VRF subscription on 5 Dec; epoch 0 is the completed run.";
+
+/** A fast-forward epoch whose random draw has not been requested: the draw (and so the audit) cannot come now. False
+ *  once a request or a fulfilment is on chain (epoch 0, or a run after the consumer is added back). Pure (tested). */
+export function ffwdAwaitsNoDraw(timeline: Pick<TimelineStep, "key" | "state" | "txs">[]): boolean {
+  const vrf = timeline.find((s) => s.key === "vrf");
+  return !!vrf && vrf.state !== "done" && vrf.txs.length === 0;
+}
+
+/** The timeline of such an epoch: its pending random-draw and audit steps say the draw will not come, instead of
+ *  "waiting for a random number" / "once the random draw arrives". Other steps are unchanged. Pure (tested). */
+export function ffwdNoRunTimeline<T extends Pick<TimelineStep, "key" | "state" | "detail">>(steps: T[]): T[] {
+  return steps.map((s) =>
+    s.state === "done" || s.state === "skipped"
+      ? s
+      : s.key === "vrf"
+        ? { ...s, detail: FFWD_NO_NEW_RUNS }
+        : s.key === "origin"
+          ? { ...s, detail: "no audit: no random number will arrive for this epoch" }
+          : s,
+  );
 }

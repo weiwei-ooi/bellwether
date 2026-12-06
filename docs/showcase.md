@@ -1,8 +1,11 @@
 # Bellwether showcase cases (arbitrumSepolia)
 
-Written by `packages/ops` (run-class.ts / watch.ts). The "intended" column is the content plan and is NEVER part of the evidence.
+Every Kleros case filed during the event. The "intended" column is the planted label: the honest/cheat setting we gave the seller for that sale. It was never part of the evidence.
 
 How to read the tables: "class" is our name for each run (smoke = the smoke test vault; A = vault A, epoch 0; B = vault B, epoch 0; C = vault A, epoch 1; D = vault A, epoch 3); these letters are not vault letters, and the dashboard shows only vault and epoch. "vault sale" and "slot" count from 0, the way the vault contract stores them. The dashboard and the Kleros Case files count from 1. Example: case 235 is vault sale 60, slot primary 0, which the dashboard shows as "sale 61" and "sample slot 1 of 5". A primary slot is one of the sales the random draw sent to court; a spare replaces a primary the court refused. "showcase sale" is the planned answer that sale delivered, with its question id in brackets. Ruling: 1 = not as promised (counts toward the refund), 2 = as promised, 0 = the court refused to rule.
+
+Night 1: smoke, class A and class B (3 Dec, run by ops scripts)
+---
 
 | class | dispute | slot | vault sale | showcase sale | intended | ruling | court | filing tx | evidence tx |
 |---|---|---|---|---|---|---|---|---|---|
@@ -62,7 +65,7 @@ A separate run on the optional second rail (Kleros x402 escrow), Sat 5 Dec 2026,
 - Seller payout key: [0xE75b…E396](https://sepolia.arbiscan.io/address/0xE75bFc1Fb5DB18022B7Be6b73A569875A886E396)
 - The escrow itself is Diogo's kleros-x402 deployment of Coinbase commerce-payments v1.1 `AuthCaptureEscrow`; no Bellwether contract held USDC.
 
-**Payments.** 9 buyers (HD 9200-9208) each paid 0.02 USDC over HTTP with stock `@x402/fetch` and the vendored auth-capture scheme, at 19:05:23-19:05:53 UTC. Each `operator.authorize` moved the 0.02 into the TokenStore and recorded the sale on the escrow vault (first one, buyer 9200: [0xacb1…1e8a](https://sepolia.arbiscan.io/tx/0xacb1317ffcbfdbf38bb78b1b299280853ccb7b25be0d16c8a8b65c6e08d31e8a)).
+**Payments.** 9 buyer wallets (numbered 9200-9208) each paid 0.02 USDC over HTTP with stock `@x402/fetch` and the vendored auth-capture scheme, at 19:05:23-19:05:53 UTC. Each `operator.authorize` moved the 0.02 into the TokenStore and recorded the sale on the escrow vault (first one, buyer 9200: [0xacb1…1e8a](https://sepolia.arbiscan.io/tx/0xacb1317ffcbfdbf38bb78b1b299280853ccb7b25be0d16c8a8b65c6e08d31e8a)).
 
 **Epoch 0 lifecycle:** [commit](https://sepolia.arbiscan.io/tx/0x49a2ef9d77e119a0f4d3d55c711f824da6adbbae8d7b4be480cb94626de7406d) (19:06 UTC), [close](https://sepolia.arbiscan.io/tx/0xdfd8ffa212ef0dc4883c3793956ca0a94ef62c8861eee59789b220fa8cc83ff7), [requestRandomness](https://sepolia.arbiscan.io/tx/0xd956287be9423febc4fee9d5ab4c53f467e6578b7b9f7bae6cf33bd5b3084753), [drawSample](https://sepolia.arbiscan.io/tx/0xb826fa77dede946d5ef76c9e9785b5fd2d956424c07f0b425f80ba72b519bb7f) (21:10 UTC; 3 primary slots and 1 spare, all 4 disclosed), [fileDisputes](https://sepolia.arbiscan.io/tx/0xf2fa3f84bac774e4614f70ba5a7f62311669fc5089d13c9fc237e6a02b683f09) (21:10 UTC, with one Case file each), [finalize](https://sepolia.arbiscan.io/tx/0xd1fca48bd9ea956e1fc78a03f284ce93b8275ceae12e9706ac5ae8f680c95c1c) and [settleBatch](https://sepolia.arbiscan.io/tx/0x89f39aa30d48b5f06d2d57b4f82d188b91796b9a8b2049769ffdef1cc70d2133) (22:17 UTC). Afterwards [withdrawFees](https://sepolia.arbiscan.io/tx/0x638ad7b8d8ebd13aa18627fdb44f4ef2abb331fbb40b91c2d9903590b19a12ee) returned the unused 0.00081 ETH of the fee pool (the spare's fee) to the deployer; the report was generated just before it, so it still lists that 0.00081 ETH in the vault.
 

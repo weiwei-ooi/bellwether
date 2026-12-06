@@ -7,7 +7,7 @@ import { getAddress, isAddress, type Address } from "viem";
 import { EpochNotFound, caseFiles, isRuled, justifications, loadEpoch, type CaseEvidence, type EpochData, type Justification } from "@/lib/chain";
 import { namesByVault } from "@/lib/ens";
 import { emptyTruth, groundTruthFor, labelText, otherJurorVoted, type CheatKind } from "@/lib/groundTruth";
-import { ffwdLabels, ffwdRecorded, ffwdRulingFor } from "@/lib/ffwd";
+import { FFWD_NO_NEW_RUNS, ffwdAwaitsNoDraw, ffwdLabels, ffwdNoRunTimeline, ffwdRecorded, ffwdRulingFor } from "@/lib/ffwd";
 import { agreesWithLabel } from "@/lib/sample";
 import { harmRate, formatUsdc, percentText, refundFor, shownRate } from "@/lib/stats";
 import { badgeOf, epochPhase, failSafeHeadline, headline as headlineOf, isFailSafe, isFinal } from "@/lib/epochText";
@@ -279,6 +279,9 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   const badge = badgeOf(phase);
   // Smoke and B were taken off the VRF subscription on 5 Dec (RETIRED_VAULTS): no epoch of theirs can reach court now.
   const retired = isRetiredVault(vault);
+  // The fast-forward vault was taken off the same subscription on 5 Dec: an epoch of it with no random draw requested
+  // will not get one (epoch 0, the completed run, has its draw and is unaffected).
+  const ffNoDraw = !!ff && !failSafe && ffwdAwaitsNoDraw(d.timeline);
   const releasedTx = d.timeline.find((s) => s.key === "released")?.txs[0];
   // Only an epoch the watchdog agent itself claimed has a published note; vault A epoch 0 was claimed from the same
   // wallet by the night-1 ops scripts, so it stays a "buyer claim".
@@ -290,11 +293,13 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
   // The claim step names the watchdog agent when it opened the claim itself (same check as the header's "Sent to court
   // by"); vault A epoch 0, claimed from its wallet by an ops script, keeps "a buyer".
   const timeline = useMemo(
-    () =>
-      withConversionStep(d.timeline, [...conversions.values()]).map((s) =>
+    () => {
+      const steps = withConversionStep(d.timeline, [...conversions.values()]).map((s) =>
         s.key === "origin" && s.state === "done" && d.origin === "claim" && wdNote ? { ...s, detail: "the watchdog agent (one of the buyers) opened a claim and posted the court fees" } : s,
-      ),
-    [d.timeline, conversions, wdNote, d.origin],
+      );
+      return ffNoDraw ? ffwdNoRunTimeline(steps) : steps;
+    },
+    [d.timeline, conversions, wdNote, d.origin, ffNoDraw],
   );
 
   const headline = failSafe
@@ -525,6 +530,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
                       ? "No sales, so no sample and no harm rate."
                       : retired && !counting.length
                         ? "Retired vault: no sample can be drawn, so no harm rate."
+                      : ffNoDraw && !counting.length
+                        ? "No new fast-forward runs, so no sample and no harm rate."
                     : counting.length
                       ? votedIn > 0
                         ? `Votes in on ${ruledSoFar + votedIn} of ${counting.length}${ruledSoFar ? ` (${ruledSoFar} ruled)` : ""} ${inAppeal ? " · appeal window open; the rate is final when Kleros executes the rulings." : " · appeal window closed; waiting for the rulings to be executed."}`
@@ -727,6 +734,8 @@ function EpochBody({ d, ensName, onRefresh, refreshing }: { d: EpochData; ensNam
           <p className="mt-2 text-muted">No sample: the epoch closed with no sales, so there was nothing to draw.</p>
         ) : sample.length === 0 && retired ? (
           <p className="mt-2 text-muted">No sample drawn. This vault is retired (see the note above), so no sample can be drawn for this epoch.</p>
+        ) : sample.length === 0 && ffNoDraw ? (
+          <p className="mt-2 text-muted">{FFWD_NO_NEW_RUNS}</p>
         ) : sample.length === 0 ? (
           <p className="mt-2 text-muted">No sample drawn yet. Sales are drawn by Chainlink VRF after the epoch closes, and only if{" "}
             {ff
