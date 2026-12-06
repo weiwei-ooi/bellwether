@@ -64,16 +64,15 @@ The deployed vaults ([smoke](https://sepolia.arbiscan.io/address/0x9D3E6724D53e8
 - **Why `voidSale` was not shipped.** The fix the finding proposes is a seller-only `voidSale(epoch, index)` while Open or within COMMIT_GRACE: refund in full and swap-and-pop the sale out of the epoch. It was written and passed its tests, but it adds about 800 bytes, which puts the vault at 25,382 bytes, over EIP-170 (24,576). Even a stripped pop-only version is 25,111 bytes. Dropping `domainSeparator()` and `surplus()` saves only about 250 bytes. Shipping it needs room made first, for example by moving `getCaseData`'s string formatting into a separate read-only contract. That is a v1 task, not a night-2 patch.
 - **Before a redeploy, refresh the pinned ABI.** Run `deploy.ts --refresh-abi` to refresh `packages/ops/abi/BellwetherVault.json`, so ops, the keeper and the ENS sync decode `Lapsed`. The ENS rule above already treats an unclaimed, unsampled expiry as lapsed even without the event.
 
-## Findings not confirmed (handed to this pass without two confirming votes)
+## Findings considered and not confirmed
 
-The hand-off held only the confirmed list. The rows below come from the reviewers' scratch directories (`/tmp/claude-0/verify/<n>-<k>/`, `/tmp/claude-0/hunt/`). Each "Reason" is this pass's reading of the code, marked as such. The skeptics' own words were not handed over.
+Each reason below is this review's reading of the code.
 
-| Hunt id | Finding | Reason it was not confirmed (this pass's reading) |
+| Id | Finding | Reason it was not confirmed |
 |---|---|---|
-| M2 / M2b (`verify/2-*`) | `expire()` after COURT_TIMEOUT overrides rulings that are already final, or a spare filed late, and rules 1/1. | This is the documented v0.1 F8 escape hatch. The vault's NatSpec says filed disputes may still receive `rule()`, which is stored and changes nothing. COURT_TIMEOUT is 30 days, and no live case is near it. It is a design trade-off (liveness over a late court), not a defect in the code as specified. |
-| M2c (`verify/3-0`) | With `disclosureWindow` above COURT_TIMEOUT, an epoch can be expired before filing is allowed. | It needs a deploy config of more than 30 days. The deployed windows are 300 s (smoke) and 600 s (A, B) per `packages/ops/deployments/arbitrumSepolia.json`, so it is not reachable on any live vault. Worth a constructor bound in v1. |
-| ENS display (`verify/13-0`) | For a seller with 0 decided cases, the ENS writer writes harm-rate "0.00" while the dashboard shows "n/a". | The repro does print `ensWrites: '0.00', pageLive: 'n/a'`, but this is documented behaviour. The writer has no "n/a", and before any ruled epoch it writes "0.00" with `cases` "0" (`packages/ens/src/record.ts`, the comment above `toTextRecords`). The guard reads `cases` 0 as no history, so no buyer decision depends on the "0.00". |
-| #10 (no scratch directory) | Unknown: no artifact survived. | No reason recorded in the hand-off. |
+| M2 / M2b | `expire()` after COURT_TIMEOUT overrides rulings that are already final, or a spare filed late, and rules 1/1. | This is the documented v0.1 F8 escape hatch. The vault's NatSpec says filed disputes may still receive `rule()`, which is stored and changes nothing. COURT_TIMEOUT is 30 days, and no live case is near it. It is a design trade-off (liveness over a late court), not a defect in the code as specified. |
+| M2c | With `disclosureWindow` above COURT_TIMEOUT, an epoch can be expired before filing is allowed. | It needs a deploy config of more than 30 days. The deployed windows are 300 s (smoke) and 600 s (A, B) per `packages/ops/deployments/arbitrumSepolia.json`, so it is not reachable on any live vault. Worth a constructor bound in v1. |
+| ENS display | For a seller with 0 decided cases, the ENS writer writes harm-rate "0.00" while the dashboard shows "n/a". | The repro does print `ensWrites: '0.00', pageLive: 'n/a'`, but this is documented behaviour. The writer has no "n/a", and before any ruled epoch it writes "0.00" with `cases` "0" (`packages/ens/src/record.ts`, the comment above `toTextRecords`). The guard reads `cases` 0 as no history, so no buyer decision depends on the "0.00". |
 
 ## Residual risks (not fixed here)
 

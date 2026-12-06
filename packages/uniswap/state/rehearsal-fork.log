@@ -67,7 +67,7 @@ sign-order on fork: vault A 0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179 epoch 1, 
 signed 1 order(s); 0 not signed
 
 == relay
-convert-refunds on fork: 11 order(s) in /home/user/bellwether/packages/uniswap/state/orders/fork-A-1.jsonl
+convert-refunds on fork: 11 order(s) in packages/uniswap/state/orders/fork-A-1.jsonl
   relayer 0xD5472d9036f486B2e436D27DbEe8dECF5Ec4f026  0.001 ETH, converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3
   simulate chunk 1 (10 orders, 30M gas): converted 10, fell back 0, skipped 0
   convertBatch 0x16fa91c89232da47258b0b397e0a9f09ef6604a7984cd4e35043ce96977d8d21: gas 1812328 (limit 3800000) for 10 orders
@@ -113,4 +113,4 @@ sign-order on fork: vault A 0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179 epoch 1, 
   watchdog  sale  64  refund  16000  eth  (ens:watchdog.bellwether.eth)  skip:already
 signed 0 order(s); 10 not signed
 
-rehearsal done (logs in /tmp/claude-0/-home-user/fdd16d72-0911-5965-b605-8fd041d93e91/scratchpad/reh)
+rehearsal done (logs in a temp dir)

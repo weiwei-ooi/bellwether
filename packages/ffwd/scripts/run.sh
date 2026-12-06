@@ -10,7 +10,8 @@ export NODE_USE_ENV_PROXY=1
 case "$mode" in
   fork)
     port="${FFWD_PORT:-8553}"
-    export PATH="${FOUNDRY_BIN:-/tmp/claude-0/foundry-bin}:$PATH"
+    # anvil must be on PATH, or set FOUNDRY_BIN to the directory holding it.
+    export PATH="${FOUNDRY_BIN:+$FOUNDRY_BIN:}$PATH"
     if [[ "${FFWD_KEEP_ANVIL:-0}" != "1" ]]; then
       pkill -f "anvil --port $port " 2>/dev/null || true
       sleep 1

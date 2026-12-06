@@ -16,7 +16,7 @@ describe("retired vaults (#1)", () => {
       expect(SITE.vaults.some((v) => v.address.toLowerCase() === addr && v.key !== "A")).toBe(true);
     }
   });
-  it("the two addresses the class D runbook (section 6 item 4) adds are the smoke vault and vault B", () => {
+  it("the two retired vault addresses are the smoke vault and vault B", () => {
     const planned = ["0x9d3e6724d53e875c08b9383958b5f6f05e97b7f9", "0x505dd72a254c5bd2d3375c558284b77b609b4734"];
     expect(planned.map((a) => SITE.vaults.find((v) => v.address.toLowerCase() === a)?.key)).toEqual(["smoke", "B"]);
   });

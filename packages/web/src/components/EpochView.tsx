@@ -136,7 +136,7 @@ function EpochLoaded({ vault, n }: { vault: Address; n: number }) {
 
 /** Our answer key's totals for ruled Kleros epochs: how many sales the seller was set to cheat on (packages/showcase/data
  *  answers-*.json summaries; vault A epoch 1 from packages/seller/data/seller-arbitrumSepolia.jsonl, docs/showcase.md).
- *  Key `${vault lowercase}:${epoch}`. Add class D's epoch after it is ruled (docs/class-d-runbook.md section 6). */
+ *  Key `${vault lowercase}:${epoch}`. */
 export const PLANTED_TOTALS: Record<string, { cheats: number; sales: number }> = {
   "0x9d3e6724d53e875c08b9383958b5f6f05e97b7f9:0": { cheats: 1, sales: 3 },
   "0x634601bbb43f0348594e5c1c56b8f9cb1b5ae179:0": { cheats: 60, sales: 150 },

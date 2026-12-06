@@ -9,10 +9,11 @@
 #   6. convert-refunds.ts: the relayer submits convertBatch
 #   7. sign-order.ts again: everything converted reads skip:already
 # State goes to packages/uniswap/state/ (fork.json, ens-watchdog-fork.json, orders/fork-A-1.jsonl,
-# refunder-status-fork.json); the previous fork state is removed first. Needs the project's key files.
+# refunder-status-fork.json); the previous fork state is removed first. Needs the project's key files, and anvil
+# on PATH (or FOUNDRY_BIN set to its directory).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH="/tmp/claude-0/foundry-bin:$PATH"
+export PATH="${FOUNDRY_BIN:+$FOUNDRY_BIN:}$PATH"
 export NODE_USE_ENV_PROXY=1
 unset BELLWETHER_LIVE
 ARB_PORT="${UNI_ARB_PORT:-8602}"

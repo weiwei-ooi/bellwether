@@ -1,4 +1,4 @@
-// Overnight round 3: logic changes behind wording fixes.
+// Review round 3: logic changes behind wording fixes.
 import { describe, expect, it } from "vitest";
 import { auditDoneDetail } from "../src/lib/chain";
 import { cardText, headline, type TextCtx } from "../src/lib/epochText";

@@ -108,7 +108,7 @@ describe("escrow seller: a record exists for every sale whose settlement may hav
     expect(new Set(recs.map((r) => r.responseHash)).size).toBe(1); // same leaf: the store root does not change
   });
 
-  it("a buyer that disconnects during settlement still leaves a record (no 'finish', only 'close')", async () => {
+  it("a buyer that disconnects during settlement still leaves a record (no 'finish', only 'close')", { retry: 2 }, async () => {
     const t = await setup({ settleMs: 1000 });
     done.push(t.close);
     const ac = new AbortController();

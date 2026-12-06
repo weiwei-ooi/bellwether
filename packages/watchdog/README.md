@@ -4,7 +4,7 @@ A buyer that checks what it buys (not the random audit lottery, which this agent
 (key `WATCHDOG_PK`), then a Claude agent (`claude-haiku-5-5`) judges each answer against the **verbatim** text of
 the section it cites, read from its own clones of ethereum/ERCs and ethereum/EIPs at the commits pinned in
 `packages/showcase/data/question-pool.json` (`git show <commit>:<path>`, dir `BELLWETHER_SOURCES_DIR`, default
-`/tmp/claude-0/sources`). Nothing about the source comes from the seller.
+`/tmp/bellwether-sources`). Nothing about the source comes from the seller.
 
 Fixed tool surface: `list_receipts`, `read_source_section`, `record_judgment`, `open_claim`, `publish_note`.
 Enforced in code, whatever the model says: a judgment needs the cited section read first; a `supported` judgment

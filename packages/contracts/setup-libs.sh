@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p lib
-[ -d lib/forge-std ] || git clone -q --depth 1 --branch v1.11.0 https://github.com/foundry-rs/forge-std lib/forge-std
-[ -d lib/openzeppelin-contracts ] || git clone -q --depth 1 --branch v5.4.0 https://github.com/OpenZeppelin/openzeppelin-contracts lib/openzeppelin-contracts
+[ -d lib/forge-std ] || git -c advice.detachedHead=false clone -q --depth 1 --branch v1.11.0 https://github.com/foundry-rs/forge-std lib/forge-std
+[ -d lib/openzeppelin-contracts ] || git -c advice.detachedHead=false clone -q --depth 1 --branch v5.4.0 https://github.com/OpenZeppelin/openzeppelin-contracts lib/openzeppelin-contracts
 # Uniswap v4-core 1.0.2 (types and interfaces for the refund converter). From the npm release tarball, checked
 # against its published sha256; only src/ and the licences are kept. (The GitHub archive is not reachable from every
 # build environment; the npm tarball is the same tagged release.)

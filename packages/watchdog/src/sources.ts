@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHOWCASE_DIR } from "../../ops/lib/config.js";
 
-export const SOURCES_DIR = process.env.BELLWETHER_SOURCES_DIR ?? "/tmp/claude-0/sources";
+export const SOURCES_DIR = process.env.BELLWETHER_SOURCES_DIR ?? "/tmp/bellwether-sources";
 const MAX_LINES = 200;
 
 type Pool = { sources: Record<string, { repo: string; commit: string }> };

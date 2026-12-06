@@ -267,8 +267,7 @@ export function watchdogNoteFor(vault: string, epoch: number, data: WatchdogData
 
 /** Vaults retired on 5 Dec by packages/ops/scripts/harden.ts --send (final audit F1/F20): taken off the shared Chainlink
  *  VRF subscription and their fee pools withdrawn, so requestRandomness reverts and no epoch of theirs can reach court;
- *  an unruled one is refunded in full by expire() 7 days after its holdback. Lowercase addresses. Empty until the class D
- *  runbook (section 6 item 4) fills it after a successful harden send. */
+ *  an unruled one is refunded in full by expire() 7 days after its holdback. Lowercase addresses. */
 export const RETIRED_VAULTS = new Set<string>(["0x9d3e6724d53e875c08b9383958b5f6f05e97b7f9", "0x505dd72a254c5bd2d3375c558284b77b609b4734"]);
 export const isRetiredVault = (addr: string | null | undefined): boolean => !!addr && RETIRED_VAULTS.has(addr.toLowerCase());
 

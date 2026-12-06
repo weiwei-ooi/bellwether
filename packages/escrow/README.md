@@ -27,7 +27,7 @@ pattern), Coinbase (commerce-payments), x402 Foundation (`@x402/*`).
 | `src/keeper.ts` | The exact keeper's `plan.ts` state machine on the escrow vault, then `settleBatch` in simulated chunks of 40, `retryVoid`, alerts. |
 | `src/deploy.ts`, `scripts/deploy.ts` | Vault with the operator's predicted address as recorder, operator, template 205, fee pool, VRF consumer (fork). |
 | `scripts/demo.ts`, `scripts/e2e-fork.sh` | Fork rehearsal end to end over HTTP, with one refused ruling (the spare replaces it) and a VRF word that gives a split outcome; checks every buyer's balance, every dispute on KlerosCore and that no USDC or ETH is left in a Bellwether contract. Report in `data/escrow-report-fork.json`. |
-| `scripts/live.ts` | Live operator commands (`preflight`, `fund`, `add-consumer`, `buy`, `report`, `withdraw-fees`), also runnable on a fork. Sends refused unless `ESCROW_LIVE=go` and outside class D's window (`src/liveGuard.ts`). Runbook: [`docs/escrow-runbook.md`](../../docs/escrow-runbook.md). |
+| `scripts/live.ts` | Live operator commands (`preflight`, `fund`, `add-consumer`, `buy`, `report`, `withdraw-fees`), also runnable on a fork. Sends refused unless `ESCROW_LIVE=go` and outside class D's window (`src/liveGuard.ts`). The live run: [`docs/showcase.md`](../../docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec). |
 | `scripts/estimate-live.ts` | Live cost estimate from a finished fork rehearsal: fork L2 gas plus the live L1 data component (NodeInterface `eth_call`); writes `data/escrow-live-estimate.json`. |
 | `vendor/x402-evm-kleros/` | `@x402/evm` 2.33.0 dist with Diogo's resolver patch only (see `BELLWETHER-PATCH.md`). |
 
@@ -39,8 +39,8 @@ ANVIL=$(which anvil) bash scripts/e2e-fork.sh          # fresh fork on :8743, de
 ```
 
 Live mode is refused by `scripts/deploy.ts`, `scripts/demo.ts` and every sending command of `scripts/live.ts` unless
-`ESCROW_LIVE=go` (spec §11: after class D's rulings and Wei Wei's go). The live run, step by step, with costs and
-timing: [`docs/escrow-runbook.md`](../../docs/escrow-runbook.md).
+`ESCROW_LIVE=go` (spec §11: after class D's rulings and Wei Wei's go). The live run and its
+results: [`docs/showcase.md`](../../docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec).
 
 The one live run (Arbitrum Sepolia, 5 Dec 2026: 9 buyers, Kleros cases 245-247 all ruled as promised, r̂ = 0/3, so
 every payment was captured in full and no refund was due) is written up in

@@ -59,8 +59,8 @@ export function indexEpoch(records: StoreRecord[], vault: Address, epoch: bigint
 }
 
 /** verify-epoch's receipt check. A sale counts when a buyer-held receipt (same buyer and nonce) carries the matched store
- *  record's responseHash. A sale charged but not served (class D runbook section 4, "If the sales stop short": the settle
- *  landed but the buyer got an error) has no receipt and only the seller's unserved record; it is listed apart instead
+ *  record's responseHash. A sale charged but not served (the settle landed but the
+ *  buyer got an error) has no receipt and only the seller's unserved record; it is listed apart instead
  *  of failing. A served record with no receipt, or a receipt with another hash, is neither, so the check still fails. */
 export function receiptCoverage(
   sales: readonly Pick<SaleView, "buyer" | "nonce">[],

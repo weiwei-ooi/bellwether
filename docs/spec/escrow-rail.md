@@ -1,6 +1,6 @@
 # Escrow rail: refunds from money that never left the buyer's escrow (spec)
 
-Written Fri 4 Dec 2026, about 07:30 UTC, after Wei Wei's go-ahead (decisions log, 4 Dec 07:07 UTC: "build the escrow rail as the planned second rail and strong backup; quadruple-check and test everything"). Inputs: a verified fact sheet on Diogo's kleros-x402 deployment (bytecode matched to source, 11 fork tests on the real escrow), three candidate designs judged against each other (section 13), and a fork-tested prototype of the chosen one (`scratchpad/bridge`, 7 of 7 fork tests passing on Arbitrum Sepolia block 334,896,849). Where this spec and `docs/planning/PLAN-UPDATES.md` "Payment rails" disagree, this spec wins; two corrections to that section are in section 2.3.
+Written Fri 4 Dec 2026, about 07:30 UTC, after Wei Wei's go-ahead (decisions log, 4 Dec 07:07 UTC: "build the escrow rail as the planned second rail and strong backup; quadruple-check and test everything"). Inputs: a verified fact sheet on Diogo's kleros-x402 deployment (bytecode matched to source, 11 fork tests on the real escrow), three candidate designs judged against each other (section 13), and a fork-tested prototype of the chosen one (7 of 7 fork tests passing on Arbitrum Sepolia block 334,896,849). Where this spec and `docs/planning/PLAN-UPDATES.md` "Payment rails" disagree, this spec wins; two corrections to that section are in section 2.3.
 
 Deadline Sun 6 Dec 17:00 UTC. **Class D (vault A, stock exact rail, Sat 13:00 UTC) must not be put at risk**: nothing in this spec edits `BellwetherVault.sol`, its tests, the exact-rail facilitator, seller, buyers, keeper, `packages/ops/lib/*`, the pinned ABIs in `packages/ops/abi`, or the shared `@x402/*` packages in the pnpm store. Everything is new files, new processes, new ports and new keys.
 
@@ -312,7 +312,7 @@ About 10 hours.
 | Template wording + `check.ts`, dashboard escrow view | 1.0 |
 | `escrow-review.md`, README section, credits | 0.5 |
 
-Schedule: contracts and fork tests Friday day; x402 glue and fork e2e Friday night; live run Saturday after class D's rulings (about 15:00–17:00 UTC) or Sunday morning; nothing after Sun 12:00 UTC except the recording.
+Schedule: contracts and fork tests Friday day; x402 glue and fork e2e Friday night; live run Sat 5 Dec after class D's rulings (about 15:00–17:00 UTC) or Sunday morning; nothing after Sun 12:00 UTC except the recording.
 
 ## 9. Tests
 
@@ -385,7 +385,7 @@ Funding comes from `DEPLOYER` (about 0.043 ETH, 34 USDC before class D; class D'
 - If the live run is not green by Sat 22:00 UTC: show the fork report and recording plus the live `authorize` transactions only.
 - If the x402 HTTP glue slips: the demo script relays buyer-signed payloads to `operator.authorize` directly, labelled "x402 auth-capture payload, relayed by script".
 
-Pitch on stage: direct payment is the default rail (Fortunato: that is what people want today); escrow is the stronger buyer guarantee, and the same court, sample and r̂ drive both. Credit Diogo and Coinbase.
+Pitch: direct payment is the default rail (Fortunato: that is what people want today); escrow is the stronger buyer guarantee, and the same court, sample and r̂ drive both. Credit Diogo and Coinbase.
 
 ## 11. Operational checklist (live, after Wei Wei's go)
 
@@ -394,7 +394,7 @@ Pitch on stage: direct payment is the default rail (Fortunato: that is what peop
 3. Fund keys 9100–9103 and buyers 9200–9208 from DEPLOYER.
 4. Deploy (script), register template, `setTemplateId`, `fundFees`, `addConsumer`.
 5. Start escrow facilitator (4031) and seller (4032); buyers pay; keeper `--class E`.
-6. After settle: `withdrawFees` leftover to DEPLOYER; record the report and Arbiscan links in `docs/live-demo.md`.
+6. After settle: `withdrawFees` leftover to DEPLOYER; record the report and Arbiscan links in `docs/showcase.md`.
 
 ## 12. What's cut
 
@@ -416,6 +416,6 @@ Pitch on stage: direct payment is the default rail (Fortunato: that is what peop
 | Effort (target ≤ 10 h) | ~14 h | **~10 h** (prototype built, 7/7 fork tests) | ~16 h |
 | Risk to class D | None (new files) | **None** (new files, vendored patch, separate keys) | None |
 | Size / complexity | 23,582 bytes, ~1 KB margin, needs a lens | **22,293 + 5,851 bytes, 2.3 KB margin** | Small |
-| Demo clarity | Good | **Good**: same court story, money visibly never leaves escrow | Good, but "demo-scale" caveats on stage |
+| Demo clarity | Good | **Good**: same court story, money visibly never leaves escrow | Good, but "demo-scale" caveats in the demo |
 
 Taken from the others: from A, the settled-state idea and the "keep the copy honest" controls (diff guard, differential fuzz); from C, the strict class-D isolation (vendored patch instead of a store patch, reserved key range, separate ports), the retryable void, and the report that proves every refund is a Transfer from the TokenStore.

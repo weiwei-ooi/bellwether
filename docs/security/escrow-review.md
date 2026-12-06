@@ -63,7 +63,7 @@ code path to `charge`, `refund` or any token transfer.
 ## 3b. Keeper robustness review (4 Dec): R1 to R4
 
 Four findings from a second review of `packages/escrow/src/keeper.ts`, each reproduced on an anvil fork by the
-reviewer (PoCs under `/tmp/claude-0/escrow-review/`) and confirmed here by reading the code: the escrow keeper had
+reviewer and confirmed here by reading the code: the escrow keeper had
 reused the exact keeper's state machine (`plan.ts`) but not its recovery paths (N2-M2, W2-R6, W2-R4) or its
 per-epoch and per-tick error handling. All four only hurt the honest seller or the jurors (the buyers are refunded
 in full in every failure mode), and all four are fixed in the escrow keeper only. No contract, no exact-rail file

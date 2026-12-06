@@ -1,5 +1,5 @@
-// Final audit: pre-class-D hardening of the live deployment (docs/security/final-audit.md, docs/class-d-runbook.md
-// step 3b). Pure planning here; scripts/harden.ts reads the chain and sends.
+// Final audit: pre-class-D hardening of the live deployment (docs/security/final-audit.md).
+// Pure planning here; scripts/harden.ts reads the chain and sends.
 //
 // Why: the four live vaults (smoke, A, B, ffwd) share one VRF subscription, and requestRandomness, drawSample and
 // fileDisputes are permissionless.

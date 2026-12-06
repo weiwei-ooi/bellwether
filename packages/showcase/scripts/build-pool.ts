@@ -4,14 +4,14 @@
 // pinned commit (asserted below), at most 150 words, with a GitHub permalink to the
 // exact line range. Nothing is paraphrased.
 //
-// Usage: tsx scripts/build-pool.ts [sourcesDir=/tmp/claude-0/sources]
+// Usage: tsx scripts/build-pool.ts [sourcesDir=/tmp/bellwether-sources]
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SOURCES = process.argv[2] ?? "/tmp/claude-0/sources";
+const SOURCES = process.argv[2] ?? "/tmp/bellwether-sources";
 const MAX_WORDS = 150;
 
 type Repo = "ERCs" | "EIPs";

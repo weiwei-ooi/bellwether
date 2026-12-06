@@ -1,7 +1,7 @@
 // Verifies the showcase dataset of every class, offline (no API calls, no chain):
 //   - each response file is canonical, keccak256(file) == recorded responseHash, seller == the class vault's sellerName;
 //   - each excerpt file is verbatim the pool section the response cites (and, when the source clones are in
-//     /tmp/claude-0/sources, verbatim the file lines at the pinned commit);
+//     BELLWETHER_SOURCES_DIR, default /tmp/bellwether-sources, verbatim the file lines at the pinned commit);
 //   - the "Case file" evidence builds for every sale, carries the answer and excerpt verbatim, the responseHash
 //     and the ruling line, and never the intended honest/cheat label;
 //   - data/false-claims.json (class D "false claim" cheats): one entry per pool question, citing that question's
@@ -19,7 +19,7 @@ import { buildCaseFileEvidence, buildResponse, hashBytes, SELLER_PROMISE, serial
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, "..");
 const DATA = join(ROOT, "data");
-const SOURCES = "/tmp/claude-0/sources";
+const SOURCES = process.env.BELLWETHER_SOURCES_DIR ?? "/tmp/bellwether-sources";
 const CLASSES = { smoke: 3, A: 150, B: 60 } as const;
 type Cls = keyof typeof CLASSES;
 

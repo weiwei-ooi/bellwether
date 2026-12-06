@@ -15,7 +15,7 @@
 #      simulated court refuses first, to exercise replaceRefused), E2E_SKIP_FFWD=1, E2E_CONCURRENCY (swarm, default 6),
 #      E2E_ANVIL_ARGS (extra anvil flags, e.g. "--timeout 20000 --retries 15" when the upstream RPC stalls the fork).
 #      The seller reads CHEAT_RATE / CHEAT_MODE / CHEAT_FALSE_SHARE from the environment (class D: CHEAT_MODE=mix).
-# Needs: anvil on PATH (/tmp/claude-0/foundry-bin), the secrets dir, ANTHROPIC key (watchdog + ffwd juror).
+# Needs: anvil on PATH (or FOUNDRY_BIN set to its directory), the secrets dir, ANTHROPIC key (watchdog + ffwd juror).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 PORT="${E2E_PORT:-8560}"
@@ -25,7 +25,7 @@ BUYERS="${E2E_BUYERS:-12}"
 FIRST="${E2E_FIRST_INDEX:-3900}"
 WD_BUY="${E2E_WATCHDOG_BUY:-5}"
 WORK="${E2E_DIR:-$(mktemp -d -t bellwether-e2e-XXXX)}"
-export PATH="${FOUNDRY_BIN:-/tmp/claude-0/foundry-bin}:$PATH"
+export PATH="${FOUNDRY_BIN:+$FOUNDRY_BIN:}$PATH"
 export NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1
 export FORK_RPC_URL="http://127.0.0.1:$PORT"
 # Every file this rehearsal writes goes to $WORK (never the real-network state, stores or receipts).
@@ -108,7 +108,7 @@ done
 TOTAL=$((BEFORE + BUYERS + WD_N))
 until [[ $(cast call "$VAULT" 'salesCount(uint256)(uint256)' "$EPOCH" --rpc-url "$FORK_RPC_URL") -ge $TOTAL ]]; do sleep 2; done
 
-# --close-early: after harden (class D runbook 3b') the forked epoch is younger than epochDuration, so without it the
+# --close-early: after harden the forked epoch is younger than epochDuration, so without it the
 # keeper would only wait and the watchdog would sit on "epoch still Open" for hours. --min-sales still holds the close
 # until all of this rehearsal's sales are in.
 KEEPER=(npx tsx src/main.ts "${D[@]}" --once --no-pin --store-dir "$WORK/seller" --data-dir "$WORK/keeper"

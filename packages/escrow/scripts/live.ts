@@ -1,4 +1,4 @@
-// Operator commands for one live escrow class (docs/escrow-runbook.md). Every command also runs on a fork.
+// Operator commands for one live escrow class (the run: docs/showcase.md, escrow rail section). Every command also runs on a fork.
 //   tsx scripts/live.ts preflight     --live|--fork [--buyers 9]          read-only: keys, balances, fees, VRF sub, budget
 //   tsx scripts/live.ts fund          --live|--fork [--buyers 9] [--send] DEPLOYER -> keeper/signer/relayer ETH, buyers USDC
 //                                     [--keys-only]                       ETH top-up of the three keys only (no buyer USDC)

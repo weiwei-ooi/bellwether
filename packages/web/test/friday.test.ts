@@ -1,4 +1,4 @@
-// Friday judge fixes: the featured epoch rule (agent-run class), the watchdog strip join, the Uniswap timeline
+// Dashboard fixes: the featured epoch rule (agent-run class), the watchdog strip join, the Uniswap timeline
 // step, the shown harm rate next to the refund, the break-even math, ENSIP-31 decoding, agent names vs sellers, and
 // endpoints that a buyer elsewhere cannot reach.
 import { describe, expect, it } from "vitest";

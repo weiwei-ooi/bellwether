@@ -4,7 +4,7 @@
 // role), the subname in bellwether.eth's UserRegistry with the owner holding no registry roles, resumable state.
 //
 //   tsx scripts/ens-watchdog.ts --network fork      # ENS_FORK_RPC_URL=http://127.0.0.1:86xx (anvil --fork-url <sepolia>)
-//   BELLWETHER_LIVE=1 tsx scripts/ens-watchdog.ts --network sepolia     (not run yet: conductor only)
+//   BELLWETHER_LIVE=1 tsx scripts/ens-watchdog.ts --network sepolia     (run once, live: state/ens-watchdog-sepolia.json)
 //
 // Records on the name: ENSIP-11 address for eip155:421614 = the watchdog wallet (the signer's forward check), the
 // ENSIP-31 payment-preference [ETH@421614 (0xEeee… sentinel), USDC@421614], and a description. The watchdog key also

@@ -1,4 +1,4 @@
-// Regression tests for the overnight round-1 plain-language and correctness fixes (dashboard).
+// Regression tests for review round 1: plain-language and correctness fixes (dashboard).
 import { describe, expect, it } from "vitest";
 import { badgeOf, noRefundText, originText } from "../src/lib/epochText";
 import { releasedDetail, salesDetail } from "../src/lib/chain";

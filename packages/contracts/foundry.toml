@@ -27,5 +27,7 @@ arbitrumSepolia = "https://sepolia-rollup.arbitrum.io/rpc"
 sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
 
 [lint]
+# Lint runs with `forge lint`; keep `forge build` output to the build result.
+lint_on_build = false
 # Spec-mandated names (immutable config fields, COORDINATOR) and style-only notes.
 exclude_lints = ["mixed-case-variable", "screaming-snake-case-immutable", "mixed-case-function", "asm-keccak256", "named-struct-fields"]

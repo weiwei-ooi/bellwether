@@ -68,8 +68,8 @@ export function harmReadingText(t: Record<string, string | null>): string | null
   return `${head}${fs}. ${ruled}, every buyer, including those who never complained, got back the share of their payment that was judged not as promised in that epoch.${ci}`;
 }
 
-/** Who runs the demo sellers and how they were set to cheat, so a visitor knows the cheating was staged. Hand-written:
- *  after class D is ruled, update Sage's counts (docs/class-d-runbook.md section 6). Keys are lowercase. */
+/** Who runs the demo sellers and how they were set to cheat, so a visitor knows the cheating was staged. Hand-written
+ *  from the answer key and the rulings (docs/showcase.md). Keys are lowercase. */
 const DEMO_SELLER_NOTE: Record<string, string> = {
   "sage.bellwether.eth":
     "On about 40% of sales we set it, on purpose, to give an answer that the source it cites does not back up (often a true statement citing the wrong passage), so the court has something to find. In its three epochs with sales it actually cheated on 118 of 280 sales (42%). The court judged 15 of the 280 sales, picked at random, and 7 of those 15 happened to be cheats, and the court agreed on each one, so its record now reads 47%, with a 95% interval of 24% to 70%. The true 42% is inside that interval: a small sample can land above or below the true rate.",
@@ -331,7 +331,7 @@ function AgentBody({ r }: { r: EnsRecord }) {
   );
 }
 
-/** One record row: a plain-language label (hint) above the raw ENS key, which stays visible for judges. */
+/** One record row: a plain-language label (hint) above the raw ENS key, which stays visible for technical readers. */
 function Row({ k, hint, children, mono }: { k: string; hint?: string; children: React.ReactNode; mono?: boolean }) {
   return (
     <div className="grid grid-cols-1 gap-1 border-b border-line py-2 last:border-0 sm:grid-cols-[13rem,1fr] sm:gap-4">

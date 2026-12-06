@@ -27,7 +27,7 @@ resolve the template's data mappings and the AI juror may not open IPFS links, s
 template's static text plus this one item.
 
 ```
-pnpm build-pool                 # needs clones of ethereum/ERCs and ethereum/EIPs in /tmp/claude-0/sources
+pnpm build-pool                 # needs clones of ethereum/ERCs and ethereum/EIPs in /tmp/bellwether-sources
 NODE_USE_ENV_PROXY=1 pnpm gen smoke|A|B   # cached: reruns make no API calls
 pnpm verify [--print A:17]      # offline: hashes, sellers, excerpts (vs source clones) and case files of all classes,
                                 #   and every false claim (right section, refuting text verbatim); --print false:<questionId>

@@ -32,7 +32,7 @@ export const POOL_KEY = { currency0: ADDR.usdc, currency1: ADDR.weth, fee: FEE, 
 /** keccak256(abi.encode(POOL_KEY)); asserted against the contract's poolId() in deploy.ts and in the tests. */
 export const POOL_ID: Hex = "0xad7714fb85b22f044a9fbea23fffdd69c3849797ee01777f0553211388bc7754";
 
-/** The deployer must keep this much ETH on Arbitrum Sepolia (Saturday's court class). Every deployer-paid step checks
+/** The deployer must keep this much ETH on Arbitrum Sepolia (reserved for class D's court fees). Every deployer-paid step checks
  *  it first, on the fork too. */
 export const MIN_DEPLOYER_WEI = BigInt(process.env.UNISWAP_MIN_DEPLOYER_WEI ?? "9000000000000000"); // 0.009 ETH
 

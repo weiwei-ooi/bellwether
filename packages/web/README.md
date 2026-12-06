@@ -21,7 +21,7 @@ pnpm --filter @bellwether/web typecheck
 
 `sync-data.ts` also writes `src/generated/watchdog.json`: the watchdog's published notes for Arbitrum Sepolia (`packages/watchdog/data/notes`), each purchase joined by nonce to its saved receipt (`packages/watchdog/data/receipts`) for the question and the cited section, and the agent names (`watchdog.bellwether.eth`, once `packages/uniswap/state/ens-watchdog-sepolia.json` records it). The notes hold a verdict per purchase and one paragraph of reasons; there is no separate reason per purchase, so the epoch page quotes the paragraph.
 
-Behind the agent proxy in this repo's dev container, Node needs `NODE_USE_ENV_PROXY=1` for those scripts.
+Behind an HTTP proxy, Node needs `NODE_USE_ENV_PROXY=1` for those scripts.
 
 ## Routes
 
@@ -45,7 +45,7 @@ The site is served under `/<repo>` on Pages, so build with a base path:
 NEXT_PUBLIC_BASE_PATH=/bellwether pnpm --filter @bellwether/web build
 ```
 
-There is no CI. The live site is the repo's `gh-pages` branch, whose root is exactly the contents of `packages/web/out` (including `out/.nojekyll`, without which Pages drops `_next/`). It is updated by a hand commit; the exact commands are in [docs/class-d-runbook.md](../../docs/class-d-runbook.md), step 6.7 ("Deploy the dashboard").
+There is no CI. The live site is the repo's `gh-pages` branch, whose root is exactly the contents of `packages/web/out` (including `out/.nojekyll`, without which Pages drops `_next/`). It is updated by a hand commit of that build output.
 
 `next/link` and every fetch of a `public/` file (`ground-truth.json`, `theme-init.js`) respect the base path. `trailingSlash: true` makes every route a directory with `index.html`, which Pages serves directly. A `postbuild` step copies the RSC payload of routes whose last segment contains a dot (`sage.bellwether.eth`) to the file name Next's client router asks for. To check a base-path build locally: `NEXT_PUBLIC_BASE_PATH=/bellwether node scripts/serve.mjs 3150`, then open `http://127.0.0.1:3150/bellwether/`. Any static host works (Vercel, Netlify, S3) the same way, without a base path at the root.
 
@@ -92,7 +92,7 @@ Last full run (3 Dec 2026, both the root build and the `/bellwether` base-path b
 2. The page shows a label only if the epoch is Ruled or Settled **now** (live read) and the label's dispute, slot and sale match the live sample.
 3. Class D cheats also carry their kind (`disputes[].cheatKind` in keeper-status.json, from the seller store): the page shows "cheat (wrong citation)" (a true statement citing a section that does not say it) or "cheat (false statement)" (the right section cited for a statement it contradicts). The kind is published only together with its cheat label, through the same gates in 1 and 2; keeper-status.json itself carries neither before the ruling (`plantedLabel` in packages/keeper/src/status.ts, N2-M5). Night-1 and class C cheats were all wrong citations and show plain "cheat".
 
-The committed file covers smoke epoch 0, A epoch 0 and B epoch 0. A epoch 1 (class C) was in court when it was written; it was settled on chain late on 3 Dec, so the next `pnpm build` (whose prebuild runs the generator) publishes its labels from keeper-status.json.
+The committed file covers smoke epoch 0, A epoch 0, B epoch 0, A epoch 1 (class C) and A epoch 3 (class D). `pnpm build` (whose prebuild runs the generator) regenerates it.
 
 ## Design notes
 

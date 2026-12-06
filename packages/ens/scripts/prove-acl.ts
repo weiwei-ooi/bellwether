@@ -1,4 +1,4 @@
-// Read-only proof of the ENS access control on real Sepolia (judge punch list item 20).
+// Read-only proof of the ENS access control on real Sepolia.
 //
 // Nothing here signs or sends a transaction, and no key file is read. Every "write" is an eth_call
 // (viem simulateContract) with a `from` address taken from public data:

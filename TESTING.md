@@ -10,17 +10,9 @@ The expected outputs below were checked on 3 to 5 Dec 2026; the values that clas
 
 ## Before you start (terminal steps only)
 
-On your own computer: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". You don't need the `NODE_USE_ENV_PROXY` setting shown below. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
+On your own computer: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the operator's machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
 
-Only on the team's own build machine, where everything is preinstalled (skip this on your computer):
-
-```sh
-cd /home/user/bellwether
-export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry (forge, cast, anvil)
-export NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1   # Node scripts reach the internet through the machine's proxy
-```
-
-Run every command below from this folder (the repo folder), in the same terminal. Some commands first move into one part of the project (a package folder, such as `packages/keeper`). Those are wrapped in round brackets `( ... )`, so your terminal is back in the repo folder when they finish and the next step works.
+Run every command below from the repo folder, in the same terminal. Some commands first move into one part of the project (a package folder, such as `packages/keeper`). Those are wrapped in round brackets `( ... )`, so your terminal is back in the repo folder when they finish and the next step works.
 
 ## 1. The dashboard
 
@@ -141,7 +133,7 @@ Optional flags: `--max-harm-rate 0.7` raises the buyer's limit above Sage's 0.47
 
 In this command `--class A` means vault A (the scripts' name for the flag), and `--epoch 1` picks the epoch, so it checks class C.
 
-**Time:** a few seconds. Read-only: it sends nothing (the comment at the top of `packages/keeper/scripts/verify-epoch.ts` says so). It needs the cloud machine, because it compares the chain with the seller's local records and the buyers' saved receipts, and it reads the watchdog's and the operator's addresses from the project's key files.
+**Time:** a few seconds. Read-only: it sends nothing (the comment at the top of `packages/keeper/scripts/verify-epoch.ts` says so). It needs the operator's machine, because it compares the chain with the seller's local records and the buyers' saved receipts, and it reads the watchdog's and the operator's addresses from the project's key files.
 
 **Expected:** "Settled, 65 sales, revenue 1.300000 USDC", the claimant is the watchdog, five disputes 235-239, each with "one Case file from the deployer" (the deployer is the Bellwether operator's account, `0x4f24…ADb9`) and rulings 1, 1, 1, 1, 2, "harm rate 4/5, refund per sale 0.016000 USDC, paidOut 1.040000 USDC", one refund per sale, all pushed, and the seller remainder released.
 
@@ -185,7 +177,7 @@ E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-back
   bash packages/keeper/scripts/e2e-agents-fork.sh
 ```
 
-The two settings make the buyers pay one at a time, and make the private copy of the chain wait and retry when the public Arbitrum Sepolia endpoint is slow. With the default settings (6 buyers at a time, no retries) the run stalled twice on 4 Dec; with these settings it passed 3 of 3 ([docs/class-d-runbook.md](docs/class-d-runbook.md) 3a).
+The two settings make the buyers pay one at a time, and make the private copy of the chain wait and retry when the public Arbitrum Sepolia endpoint is slow. With the default settings (6 buyers at a time, no retries) the run stalled twice on 4 Dec; with these settings it passed 3 of 3.
 
 **Time:** about 1 to 2 minutes (50 seconds with `E2E_SKIP_FFWD=1`). Those times were measured with the default settings; paying one buyer at a time may take a little longer.
 
@@ -193,7 +185,7 @@ The two settings make the buyers pay one at a time, and make the private copy of
 
 **What it does:** it starts anvil, a private copy of Arbitrum Sepolia as of now, so the real Kleros, USDC, VRF and vault contracts are there, but nothing it does reaches the real network. Then it runs every agent: it funds 12 buyers, starts the facilitator and seller, the buyers pay over x402 with the stock client, the watchdog buys 5 answers and has Claude judge them, the keeper closes the epoch, the watchdog opens the claim, the keeper draws the sample, discloses, files 5 disputes on the copied KlerosCore with one Case file each, plays the court's rulings, refunds everyone and releases the rest. Finally `verify-epoch.ts` audits the result, and the fast-forward demo runs on the same copy.
 
-**Needs:** the cloud machine (it loads the project's key files and the Anthropic key itself; it never prints them), and free local ports 8560, 4560 and 4561. All files it writes go to a new temporary folder, printed on the first line. Optional settings: `E2E_REFUSE=<disputeId>` makes the simulated court refuse one case first, to show a spare being filed; `E2E_SKIP_FFWD=1` skips the fast-forward part.
+**Needs:** the operator's machine (it loads the project's key files and the Anthropic key itself; it never prints them), and free local ports 8560, 4560 and 4561. All files it writes go to a new temporary folder, printed on the first line. Optional settings: `E2E_REFUSE=<disputeId>` makes the simulated court refuse one case first, to show a spare being filed; `E2E_SKIP_FFWD=1` skips the fast-forward part.
 
 **Expected** (the end of the output): a list of `PASS` lines such as "every sale has a buyer-held verified receipt with the store's responseHash (17/17)", five disputes each with "one Case file from the deployer", a harm rate and refund per sale, "seller remainder released", then "all checks passed" and "done". The dispute numbers continue after the latest real case on the Kleros testnet (249 or higher as of 6 Dec; they exist only on your private copy), and the harm rate depends on which answers were cheats in that run. Last run (3 Dec, 23:31 UTC): 17 sales, harm rate 2/5, 0.008 USDC refunded per sale, all checks passed.
 
@@ -201,7 +193,7 @@ The two settings make the buyers pay one at a time, and make the private copy of
 
 ## Uniswap in 5 minutes
 
-The Uniswap v4 layer lets a refunded buyer take its USDC refund in ETH: [README § Uniswap](README.md#uniswap) for the code pointers, [docs/uniswap-demo.md](docs/uniswap-demo.md) for the live run. Everything below only reads. Timings were measured on the project's cloud machine on 4 Dec 2026 around 02:45 UTC.
+The Uniswap v4 layer lets a refunded buyer take its USDC refund in ETH: [README § Uniswap](README.md#uniswap) for the code pointers, [docs/uniswap-demo.md](docs/uniswap-demo.md) for the live run. Everything below only reads. Timings were measured on the operator's machine on 4 Dec 2026 around 02:45 UTC.
 
 **In the browser** (1 minute): on the [class C epoch page](https://weiwei-ooi.github.io/bellwether/vault/0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179/epoch/1/), the converted refunds carry a diamond, and the conversion list gives each one's effective price against Chainlink. [/mechanism](https://weiwei-ooi.github.io/bellwether/mechanism/#uniswap) reads the pool's live price and liquidity from StateView.
 
@@ -227,7 +219,7 @@ Expected: "39 tests passed, 0 failed, 0 skipped (39 total tests)" (on 4 Dec at 0
 (cd packages/uniswap && BELLWETHER_LIVE=1 npx tsx scripts/balances.ts --network arbitrumSepolia)
 ```
 
-Expected: `converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  ETH 0 (0 wei)  WETH 0`. The converter holds nothing between transactions. With `--index-range 3000-3005 --named WATCHDOG_PK` the script also prints the demo buyers; that needs the project's key files (to derive the buyer addresses), so it works only on the cloud machine. Without key files, check a buyer with cast (about 1 second each):
+Expected: `converter 0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3  USDC 0.000000  ETH 0 (0 wei)  WETH 0`. The converter holds nothing between transactions. With `--index-range 3000-3005 --named WATCHDOG_PK` the script also prints the demo buyers; that needs the project's key files (to derive the buyer addresses), so it works only on the operator's machine. Without key files, check a buyer with cast (about 1 second each):
 
 ```sh
 R=https://sepolia-rollup.arbitrum.io/rpc
@@ -256,8 +248,6 @@ cast call 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB "getSlot0(bytes32)(uint160,
 ## 8. Optional: be a buyer on the real network
 
 There is no safe one-command script for this. A real purchase needs the facilitator and the seller running, a buyer wallet funded with test USDC, and it creates a real sale in vault A's open epoch, which the keeper daemon then follows.
-
-Class D finished on 5 Dec, so this no longer interferes with any planned run.
 
 The commands are in the class C runbook, [packages/README-agents.md](packages/README-agents.md) §2 (steps 0 and 2 to 5). Its step 2 funds 60 buyers and the watchdog, so it has to be cut down to one new wallet first. It spends testnet USDC and ETH. It also needs the project's key files and the operator's machine, where the seller, facilitator and keeper run (ports 4021 and 4022), so this step is for the Bellwether team, not for outside testers.
 

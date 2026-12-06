@@ -48,7 +48,7 @@ const idx = indexEpoch(store.records(), vault, epoch, sales);
 const dirs = (arg("receipts-dir") ?? DEFAULT_RECEIPTS_DIR).split(",");
 const receipts = dirs.flatMap((d) => allReceipts(d)).filter((r) => getAddress(r.vault) === vault);
 const matched = idx.bySale.size;
-// Charged but not served (class D runbook section 4, "If the sales stop short"): the buyer holds no receipt and the
+// Charged but not served: the buyer holds no receipt and the
 // seller kept only its unserved record. It is listed on the receipt line instead of failing it (receiptCoverage).
 const { withReceipt, unservedNoReceipt } = receiptCoverage(sales, idx.bySale, receipts);
 check(matched === sales.length, `every on-chain sale is in the seller store (${matched}/${sales.length})`);

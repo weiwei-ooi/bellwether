@@ -1,4 +1,4 @@
-// Fallback for class D and the escrow run (class D runbook, section 5): if the outside Kleros testnet bot does not draw
+// Fallback for class D and the escrow run: if the outside Kleros testnet bot does not draw
 // jurors, anyone may run the two public Kleros steps it runs (SortitionModule.passPhase, KlerosCore.draw), paying only
 // gas. Read-only unless --send. Each --send run does the next step only, so run it again until it says "done":
 //   staking -> generating (asks Kleros's own random-number source), generating -> drawing (once that number has arrived),

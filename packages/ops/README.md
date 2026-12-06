@@ -3,7 +3,7 @@
 Scripts that deploy and drive the night-1 Kleros court-8 cases. Every script is idempotent and resumable
 (state in `state/<network>-<class>.json`, addresses in `deployments/<network>.json`). `--network fork` (default)
 talks to anvil on :8545; `--network arbitrumSepolia` also needs `BELLWETHER_LIVE=1` in the environment.
-Keys come only from `/mnt/project-files/hackathon/secrets/` (`testnet-deployer.env`, `bellwether-keys.env`);
+Keys come only from the secrets directory (`BELLWETHER_SECRETS_DIR`; files `testnet-deployer.env`, `bellwether-keys.env`);
 scripts print addresses, never key values.
 
 ```

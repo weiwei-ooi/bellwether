@@ -198,8 +198,8 @@ export const SELLERS: SellerSpec[] = [
  *  10000 = every batch is audited (vault B). Pass it to get the exact wording; without it the text names both triggers
  *  without claiming a random audit. The 5 Dec on-chain record still says "a random audit picks the batch", which no
  *  Kleros vault does (the dashboard notes this under the record); rewriting it needs an owner-approved transaction.
- *  Vault B was retired on 5 Dec (harden.ts, if sent): do not rewrite atlas's record with this wording then, since
- *  "Every batch is audited" would no longer be true (class D runbook section 6 item 4). */
+ *  Vault B was retired on 5 Dec (harden.ts): do not rewrite atlas's record with this wording then, since
+ *  "Every batch is audited" would no longer be true. */
 export function sellerAgentContext(sellerName: string, auditBps?: number): string {
   const trigger =
     auditBps === undefined

@@ -100,7 +100,7 @@ flowchart LR
 | [ops](packages/ops), [showcase](packages/showcase), [template](packages/template) | Deploy and night-1 scripts; the question pool (verbatim EIP/ERC excerpts), response and Case file formats, IPFS pinning; the Kleros dispute template, data mappings, agreement and juror policy. |
 | [ens](packages/ens) | ENS setup, the sync that mirrors each seller's record from the vaults, and the buyer guard (`guardedFetch`) that wraps the stock x402 client. Spec: [docs/spec/ens-layer.md](docs/spec/ens-layer.md). |
 | [uniswap](packages/uniswap) | Refunds taken in ETH: the buyer kit that signs a gasless conversion order, the relayer, the v4 pool seed script and the watchdog's ENSIP-31 payment preference. The contract is `contracts/src/uniswap/BellwetherRefundConverter.sol`. Spec: [docs/spec/uniswap-refunds.md](docs/spec/uniswap-refunds.md). |
-| [escrow](packages/escrow) | A second, optional payment rail; paying the seller's vault directly stays the default. The buyer's USDC waits in Kleros x402 escrow (Diogo's `kleros-x402` deployment of Coinbase commerce-payments v1.1 `AuthCaptureEscrow`) until the same court has ruled on a sample of the epoch. Each payment is then split by r̂: the refund goes back to the buyer by `void` and the rest goes to the seller by `capture`, so no Bellwether contract ever holds USDC. If Bellwether stops, a buyer can `reclaim` its whole payment from the escrow once the authorization expires (about 41 days at most). Contracts: `contracts/src/escrow/`. One live run on Arbitrum Sepolia (a test network) on 5 Dec 2026: [vault](https://sepolia.arbiscan.io/address/0xbBC214d8aD2DEABBe301bf55D20a42EDcB6Fa16A), Kleros cases [245](https://v2-testnet.kleros.builders/#/cases/245/overview), [246](https://v2-testnet.kleros.builders/#/cases/246/overview) and [247](https://v2-testnet.kleros.builders/#/cases/247/overview), r̂ = 0/3; details in [docs/showcase.md](docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec). A buyer's `reclaim` after expiry is tested on forks only, and so is a nonzero refund by `void`: the live sample drew only honest sales, so each live refund was 0. It is a separate court run with its own sample and its own harm rate, so on purpose its results are not shown on the dashboard, the showcase or the ENS records; they are in the escrow report in [packages/escrow/data](packages/escrow/data) and in [docs/showcase.md](docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec). Spec: [docs/spec/escrow-rail.md](docs/spec/escrow-rail.md); runbook: [docs/escrow-runbook.md](docs/escrow-runbook.md). |
+| [escrow](packages/escrow) | A second, optional payment rail; paying the seller's vault directly stays the default. The buyer's USDC waits in Kleros x402 escrow (Diogo's `kleros-x402` deployment of Coinbase commerce-payments v1.1 `AuthCaptureEscrow`) until the same court has ruled on a sample of the epoch. Each payment is then split by r̂: the refund goes back to the buyer by `void` and the rest goes to the seller by `capture`, so no Bellwether contract ever holds USDC. If Bellwether stops, a buyer can `reclaim` its whole payment from the escrow once the authorization expires (about 41 days at most). Contracts: `contracts/src/escrow/`. One live run on Arbitrum Sepolia (a test network) on 5 Dec 2026: [vault](https://sepolia.arbiscan.io/address/0xbBC214d8aD2DEABBe301bf55D20a42EDcB6Fa16A), Kleros cases [245](https://v2-testnet.kleros.builders/#/cases/245/overview), [246](https://v2-testnet.kleros.builders/#/cases/246/overview) and [247](https://v2-testnet.kleros.builders/#/cases/247/overview), r̂ = 0/3; details in [docs/showcase.md](docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec). A buyer's `reclaim` after expiry is tested on forks only, and so is a nonzero refund by `void`: the live sample drew only honest sales, so each live refund was 0. It is a separate court run with its own sample and its own harm rate, so on purpose its results are not shown on the dashboard, the showcase or the ENS records; they are in the escrow report in [packages/escrow/data](packages/escrow/data) and in [docs/showcase.md](docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec). Spec: [docs/spec/escrow-rail.md](docs/spec/escrow-rail.md). |
 | [web](packages/web) | The dashboard: a static Next.js site that reads the vaults, KlerosCore, the dispute kit, the evidence module and ENS from the browser. Read-only. |
 | [ffwd](packages/ffwd) | A separate demo vault ruled by `MockArbitrator` and a Claude juror, so the whole loop runs in minutes. Labelled "FAST-FORWARD (not Kleros)" everywhere; none of the results above come from it. |
 
@@ -138,7 +138,7 @@ Each build stage had an adversarial review. Confirmed off-chain findings were fi
 - [w2-review.md](docs/security/w2-review.md): facilitator, seller, keeper and watchdog (duplicate settles, paid-but-not-served sales, spend caps, a watchdog that failed open, nonce grinding of the cheat mode).
 - [ens-review.md](docs/security/ens-review.md): the ENS writer and buyer guard (forged subnames, record whitewashing, payee redirection, a guard that failed open on RPC errors).
 - [night2-review.md](docs/security/night2-review.md): the whole system after class C (outsider sales, forged Case files, lapsed epochs, labels published before rulings).
-- [final-audit.md](docs/security/final-audit.md): the whole system before class D (forced court cases, the shared VRF subscription, stale epochs, keeper and dashboard robustness), with the residual risks for the live demo.
+- [final-audit.md](docs/security/final-audit.md): the whole system before class D (forced court cases, the shared VRF subscription, stale epochs, keeper and dashboard robustness), with the residual risks for the class D run.
 - [uniswap-review.md](docs/security/uniswap-review.md): the refund converter, pool seed and relayer (a free price push that forced every conversion to fall back, a seed at an attacker's price, a forced fallback from inside the caller's own unlock, L1 gas headroom).
 - [escrow-review.md](docs/security/escrow-review.md): the escrow rail (the keyless escrow operator, the court-only copy of the vault, the patched x402 package, its facilitator, seller route and keeper). Reviewed on forks, before the one live run on 5 Dec 2026 (docs/showcase.md, Escrow rail).
 
@@ -246,14 +246,14 @@ Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they s
 
 - **Approved the seller's cheat design and the demo audit probability**: the cheat is a real citation to the wrong section, with the cited excerpt pinned so the AI juror can judge without browsing, and showcase audits use a disclosed audit probability of p = 1 (2 Dec).
 - **Chose the payment rail**: the hybrid design, with the stock x402 `exact` scheme first (2 Dec).
-- **Changed Saturday's live class** to mix two kinds of cheating (a wrong section, and a false statement about the cited section), so judges see the court catch both (4 Dec).
+- **Changed the Sat 5 Dec live class (class D)** to mix two kinds of cheating (a wrong section, and a false statement about the cited section), so judges see the court catch both (4 Dec).
 
 **Running it on real networks**
 
 - **Created the public repository and turned on the GitHub Pages dashboard** (3 Dec).
 - **Arranged the testnet funds** (faucets, and approving the bridges to Arbitrum Sepolia) and set up the API key the demo agents use.
 - **Coordinated the testnet AI juror's availability with its operator, Fortunato** (2 Dec). That coordination covered funds and uptime only; the operator was not given the labels.
-- **Approved every live run and on-chain change**, including Saturday's class and the escrow run, and the ENS record updates (5 Dec).
+- **Approved every live run and on-chain change**, including class D and the escrow run, and the ENS record updates (5 Dec).
 
 **Testing it as a user**
 
@@ -263,7 +263,7 @@ Bellwether is Wei Wei's project, and Wei Wei led it as its product owner: they s
 
 **Presenting and submitting**
 
-- **Recorded the demo video in their own voice** (3:58, no AI voice). They rehearsed it, had the script cut down until someone with no crypto background could follow it, and asked for the lemonade-stand analogy in it (6 Dec).
+- **Recorded the demo video in their own voice** (3:58, no AI voice). They rehearsed it, asked for the script to be cut down until someone with no crypto background could follow it, and asked for the lemonade-stand analogy (6 Dec).
 - **Shaped the ETHGlobal submission**: had every answer rewritten until it sounded like them, checked the numbers, chose the partner prizes it applies for, and answered the questions about the project's future themselves (6 Dec).
 - **Presents at live judging** if Bellwether is picked as a finalist.
 

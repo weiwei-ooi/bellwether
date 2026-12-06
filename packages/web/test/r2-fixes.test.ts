@@ -1,4 +1,4 @@
-// Regression tests for the overnight round-2 fixes (copy and small logic changes found by the novice/judge review).
+// Regression tests for review round 2 (copy and small logic changes found by a plain-language review).
 import { describe, expect, it } from "vitest";
 import { BaseError, ContractFunctionExecutionError, ContractFunctionRevertedError, parseAbi } from "viem";
 import { pendingText } from "../src/components/Home";

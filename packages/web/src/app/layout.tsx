@@ -4,7 +4,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { BASE_PATH } from "@/lib/config";
 
-// Self-hosted at build time (next/font), so headlines wrap the same on every machine and in the video.
+// Self-hosted at build time (next/font), so headlines wrap the same on every machine.
 const serif = Newsreader({ subsets: ["latin"], weight: ["400", "500"], style: ["normal", "italic"], display: "swap", variable: "--font-serif" });
 const sans = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
 
