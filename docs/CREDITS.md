@@ -53,7 +53,7 @@
 - **Diogo's [kleros/kleros-x402](https://github.com/kleros/kleros-x402) escrow deployment on Arbitrum Sepolia**: Coinbase
   commerce-payments v1.1 escrow `0x3e1e17725899ce96AF5C95b9f95a9c74588cf622` and ERC3009PaymentCollector
   `0xE96E9f608fE62a8A8A29cf1B9BBAE33799DaF8e3`. The escrow rail's buyers pay into it, and the live run on 5 Dec 2026
-  (docs/live-demo.md, Escrow class) settled from it. The collect-only custom operator pattern of
+  (docs/showcase.md, Escrow rail) settled from it. The collect-only custom operator pattern of
   `BellwetherEscrowOperator` is also Diogo's.
 - **Diogo's x402 auth-capture patch** (`demo/x402-arbitrum-sepolia-escrow.patch` in kleros-x402), applied to
   `@x402/evm` 2.33.0 and vendored in `packages/escrow/vendor/x402-evm-kleros`; see `BELLWETHER-PATCH.md` there for

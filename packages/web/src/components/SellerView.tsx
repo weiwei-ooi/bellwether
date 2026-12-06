@@ -15,7 +15,7 @@ import { AddrLink, Ago, Badge, ErrorBox, Eyebrow, LoadingBlock, SourceLink, TxLi
 import { ConversionLine } from "./Uniswap";
 
 /** Vault A (Sage Research API). Its epoch 0 claim came from the watchdog's wallet, but a night-1 ops script opened
- *  it, not the watchdog agent (docs/live-demo.md: class A "is real but filed by scripts"). Its epoch 1 is the class
+ *  it, not the watchdog agent (class A is real but filed by scripts). Its epoch 1 is the class
  *  the agents ran, whose refunds the refund signer converted to ETH with the watchdog's key. */
 const VAULT_A = "0x634601BBB43f0348594e5c1c56b8F9CB1B5AE179";
 const SCRIPT_FILED_CLAIMS: { vault: string; epoch: number }[] = [{ vault: VAULT_A, epoch: 0 }];

@@ -44,7 +44,7 @@ timing: [`docs/escrow-runbook.md`](../../docs/escrow-runbook.md).
 
 The one live run (Arbitrum Sepolia, 5 Dec 2026: 9 buyers, Kleros cases 245-247 all ruled as promised, r̂ = 0/3, so
 every payment was captured in full and no refund was due) is written up in
-[`docs/live-demo.md`](../../docs/live-demo.md#escrow-class). Its report and deployment file are in
+[`docs/showcase.md`](../../docs/showcase.md#escrow-rail-a-separate-run-sat-5-dec). Its report and deployment file are in
 `data/escrow-report-arbitrumSepolia.json` and `data/escrow-deployment-arbitrumSepolia.json`. A nonzero refund by
 `void` and a buyer's `reclaim` are exercised on forks only (`data/escrow-report-fork.json`).
 

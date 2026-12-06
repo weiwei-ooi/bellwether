@@ -16,7 +16,7 @@ deployment, x402 auth-capture patch, collect-only custom operator), Coinbase (co
 
 **Who runs it and what has run so far:**
 - The **conductor** runs every command below from `packages/escrow`, on the machine that holds the secrets dir. The scripts load the keys themselves and print addresses only.
-- Claude rehearsed this on forks (section 7), then ran it once live on Arbitrum Sepolia on Sat 5 Dec 2026 (cases 245-247, r̂ = 0/3; docs/live-demo.md, Escrow class).
+- Claude rehearsed this on forks (section 7), then ran it once live on Arbitrum Sepolia on Sat 5 Dec 2026 (cases 245-247, r̂ = 0/3; docs/showcase.md, Escrow rail).
 
 ## 0. Go / no-go
 
@@ -289,7 +289,7 @@ Only when the report passes and every dispute has its ruling. Until then, no `mo
    Then correct the places that still say the escrow is fork-only or not run yet. Otherwise they contradict the new line:
    - `README.md`, escrow row of the packages table: replace "Fork-tested only so far: nothing is deployed on a real network yet; one live run is planned for Sat 5 Dec." with "One live run on Arbitrum Sepolia (a test network) on <date>: [vault](https://sepolia.arbiscan.io/address/<vault>), Kleros cases <ids>, r̂ = L/D; details in `[docs/live-demo.md](docs/live-demo.md)`. A buyer's `reclaim` after expiry is tested on forks only." In the same row, change "after the run they will be in" to "they are in". Keep it on one line, with no `|` character, because it sits inside a table.
    - `README.md`, security reviews list: replace "Fork only: not yet deployed on a real network." with "Reviewed on forks, before the one live run on <date> (docs/live-demo.md)."
-   - `docs/security/escrow-review.md` line 5: replace "Status: fork only; nothing deployed on a real network." with "Status when written: fork only. One live run on Arbitrum Sepolia followed on <date> (docs/live-demo.md, Escrow class)."
+   - `docs/security/escrow-review.md` line 5: replace "Status: fork only; nothing deployed on a real network." with "Status when written: fork only. One live run on Arbitrum Sepolia followed on <date> (docs/showcase.md, Escrow rail)."
 
    If the epoch is published as contaminated, add the same label to these lines.
 3. **`docs/live-demo.md`:** a short "Escrow class" section. List the deployment, the dispute ids and rulings, r̂, the per-buyer refund, and the tx links from the report. Then add the labels (honest or cheat for each sampled sale) from the seller store, now that the cases are ruled.
