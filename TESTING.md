@@ -257,8 +257,8 @@ cast call 0x9D467FA9062b6e9B1a46E26007aD82db116c67cB "getSlot0(bytes32)(uint160,
 
 There is no safe one-command script for this. A real purchase needs the facilitator and the seller running, a buyer wallet funded with test USDC, and it creates a real sale in vault A's open epoch, which the keeper daemon then follows.
 
-**Do not do this before class D is finished** (Saturday 5 Dec: vault A's class D epoch shown as released, planned for about 15:00 UTC; allow until 17:00 UTC). Until then, one extra sale in vault A's open epoch stops the class D preparation from closing the empty epoch 2, and the sale would be counted in class D's results. During the run, the facilitator and the seller would also use the same accounts as class D.
+Class D finished on 5 Dec, so this no longer interferes with any planned run.
 
-The commands are in the class C runbook, [packages/README-agents.md](packages/README-agents.md) §2 (steps 0 and 2 to 5). Its step 2 funds 60 buyers and the watchdog, so it has to be cut down to one new wallet first. It spends testnet USDC and ETH. If you want to do it, ask Claude to run it with you, so the running keeper and the reserved ports (4021, 4022) are handled.
+The commands are in the class C runbook, [packages/README-agents.md](packages/README-agents.md) §2 (steps 0 and 2 to 5). Its step 2 funds 60 buyers and the watchdog, so it has to be cut down to one new wallet first. It spends testnet USDC and ETH. It also needs the project's key files and the operator's machine, where the seller, facilitator and keeper run (ports 4021 and 4022), so this step is for the Bellwether team, not for outside testers.
 
 The read-only steps above (the dashboard's buyer lookup, steps 4 and 5) already show what a buyer experiences: paying, getting refunded, and an agent refusing a bad seller.

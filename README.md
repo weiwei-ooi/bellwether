@@ -2,6 +2,8 @@
 
 Class-action refunds for AI agents that buy from other AI agents. A buyer agent pays a seller agent two cents per answer over [x402](https://x402.org) (payments made inside ordinary web requests). The money waits in a smart-contract vault instead of going straight to the seller. If a buyer complains, or a random audit picks the batch of sales (the dashboard calls a batch an epoch), a few of the seller's sales are drawn at random (Chainlink VRF), and each one becomes a case in a Kleros court (on its testnet): "did this answer keep the seller's promise?" The promise: every answer cites a source, and the cited passage itself says what the answer states. The share the court finds not as promised is the seller's harm rate (r̂). Every buyer in that batch gets that share of their money back, including buyers who never complained. The harm rate is then published on the seller's ENS name (sage.bellwether.eth), so other agents can check it before they pay; the dashboard's seller page runs that check on the live record.
 
+![The Bellwether dashboard: one dot per sale, the squares are the sales Kleros judged, and every buyer in the batch was refunded 80%](docs/images/home.png)
+
 Built during ETHGlobal Agentic Markets (3 to 6 Dec 2026), From Scratch track. Everything below runs on testnets: Arbitrum Sepolia, the Kleros v2 testnet court, and Sepolia ENSv2.
 
 - Dashboard: https://weiwei-ooi.github.io/bellwether/
