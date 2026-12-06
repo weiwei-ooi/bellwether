@@ -6,7 +6,7 @@
 //   tsx scripts/sync.ts --network fork|sepolia --once|--loop [--interval 60] [--dry-run]
 //
 // --network fork   : Sepolia fork at ENS_FORK_RPC_URL (default http://127.0.0.1:8571), state/fork.json.
-// --network sepolia: real Sepolia, state/sepolia.json. The keeper key signs; run by the conductor only. Needs BELLWETHER_LIVE=1 unless --dry-run.
+// --network sepolia: real Sepolia, state/sepolia.json. The keeper key signs; project keys only. Needs BELLWETHER_LIVE=1 unless --dry-run.
 // Writer and per-seller resolvers come from packages/ens/state/<network>.json (written by scripts/setup.ts;
 // ENS_STATE_FILE overrides the path).
 // Status: data/ens-status.json (sepolia) or data/ens-status.fork.json (fork); ENS_STATUS_FILE overrides.

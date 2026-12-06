@@ -1,5 +1,5 @@
 // viem clients. Arbitrum Sepolia is only ever read. Sepolia (ENS) is read live, or a local anvil fork
-// for rehearsed writes; the real Sepolia write is the conductor's job.
+// for rehearsed writes; the real Sepolia write is done with the project keys.
 import { addEnsContracts } from "@ensdomains/ensjs";
 import { getChainContractAddress } from "@ensdomains/ensjs/chain";
 import { createPublicClient, http, type Address, type PublicClient } from "viem";

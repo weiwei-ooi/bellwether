@@ -12,6 +12,8 @@ The expected outputs below were checked on 3 to 5 Dec 2026; the values that clas
 
 On your own computer: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the operator's machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
 
+Optional, for step 6 only: the watchdog's tests that check answers against the real spec text read local clones of ethereum/ERCs and ethereum/EIPs (about 270 MB). To run them, clone both with `git clone https://github.com/ethereum/ERCs /tmp/bellwether-sources/ERCs && git clone https://github.com/ethereum/EIPs /tmp/bellwether-sources/EIPs` (or clone them elsewhere and set `BELLWETHER_SOURCES_DIR` to that folder). The tests read the pinned commits `d2a890e9` (ERCs) and `edba685d` (EIPs), which a fresh clone holds. Without the clones those tests are skipped and the rest pass. The watchdog agent itself also needs them, which only matters for step 7.
+
 Run every command below from the repo folder, in the same terminal. Some commands first move into one part of the project (a package folder, such as `packages/keeper`). Those are wrapped in round brackets `( ... )`, so your terminal is back in the repo folder when they finish and the next step works.
 
 ## 1. The dashboard
@@ -158,7 +160,7 @@ Time: about 20 seconds once compiled; the first run compiles with the IR optimiz
 | `pnpm --filter @bellwether/facilitator test` | 13 passed |
 | `pnpm --filter @bellwether/seller test` | 30 passed, 1 skipped (needs a fork) |
 | `pnpm --filter @bellwether/buyers test` | 13 passed, 1 skipped (needs a fork) |
-| `pnpm --filter @bellwether/watchdog test` | 21 passed, 1 skipped (calls the live model) |
+| `pnpm --filter @bellwether/watchdog test` | 23 passed, 1 skipped (calls the live model) with the source clones from "Before you start"; 9 passed, 15 skipped without them |
 | `pnpm --filter @bellwether/keeper test` | 96 passed |
 | `pnpm --filter @bellwether/ens test` | 63 passed |
 | `pnpm --filter @bellwether/web test` | 228 passed |

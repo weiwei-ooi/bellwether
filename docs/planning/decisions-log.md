@@ -1,5 +1,10 @@
 # Decisions log (dated record behind the README section "How it was built")
 
+A note on reading the pre-kickoff plan in this folder: build-plan.md assumed Claude would mostly run on its own, with Wei Wei needed only at the moments marked [WW]. In practice Wei Wei stayed involved through the whole event, as the dated entries below show. Paths such as /tmp/claude-0 and /mnt/project-files in docs/planning and docs/prompts are folders on the team's cloud build machine.
+
+## Before the event (all decided by Wei Wei)
+
+- **Before 1 Dec (Wei Wei; entry added 5 Dec):** rejected the first idea shortlist as too neutral, asked for about 100 ideas scored on usability, scalability, marketing visibility, usefulness and security, and asked for something not already done (Kleros already ships x402 escrow, Verified Agents/ERC-8004, agentkit). Bellwether came out of round 3.
 - 2026-12-01: chose Bellwether (sampled justice) from the round-3 shortlist.
 - 2026-12-02: track = From Scratch; enter "Finalist and Partner Prizes"; target ENS + Uniswap (Hedera skipped).
 - 2026-12-02: made the ENS reputation layer core (with Manmeet Brar's input); adopted the objective-vs-subjective positioning.
@@ -18,7 +23,6 @@
 
 - **5 Dec 2026, 04:15 UTC (Wei Wei, decision card):** go ahead with both live test-network runs today: class D (harden at ~12:50 UTC, then 65 sales and 5 Kleros cases on vault A) and the one escrow run at 15:15 UTC.
 - **5 Dec 2026, 04:19 UTC (Wei Wei):** approved rewriting the sellers' ENS agent-context (it said "liable sales are refunded"). Sent with each seller's key by packages/ens/scripts/update-context.ts; transaction hashes: sage 0x344cf585be2256578408c87659ef6ced5e4522f5c485e83159ede2288197b2c6, atlas 0x8ff1a55c51810dc53dfe1d387f543d1bba3d97a2befa53814800d106231aff18 (Sepolia). Also confirmed the ENS app shows the eth.bellwether.* records, and gave the conflict-of-interest sentence (Event Manager at Kleros).
-- **Before 1 Dec (Wei Wei; entry added 5 Dec):** rejected the first idea shortlist as too neutral, asked for about 100 ideas scored on usability, scalability, marketing visibility, usefulness and security, and asked for something not already done (Kleros already ships x402 escrow, Verified Agents/ERC-8004, agentkit). Bellwether came out of round 3.
 - **3 Dec 2026, 17:55 UTC (Wei Wei):** created the public repository weiwei-ooi/bellwether and later enabled GitHub Pages for the dashboard.
 - **4 Dec 2026, ~18:15 UTC (Wei Wei):** first guided walkthrough of the live dashboard as a first-time visitor; got lost at the epoch case panel and asked for overnight multi-round scrutiny "from every single direction". This started the newcomer-clarity review rounds.
 - **5 Dec 2026, ~04:30 UTC (Wei Wei):** got more Sepolia ETH from the Google faucet and approved bridging it to Arbitrum Sepolia (0.04 ETH, L1 tx 0x5c4f4c6cd089859d9dffdc3608676a6fc5d8c7e1f022daca953475a4a7e8546b). Asked for the README credits to show their involvement in full, truthfully.

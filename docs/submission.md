@@ -93,7 +93,7 @@ Wei Wei led Bellwether as its product owner: they set the direction, made the pr
 - **Where to look.** Code pointers with line numbers: README § Uniswap (https://github.com/weiwei-ooi/bellwether#uniswap). Every tx, balance and cost: docs/uniswap-demo.md. Security review (6 findings fixed): docs/security/uniswap-review.md. Converter: https://sepolia.arbiscan.io/address/0x79FFDb72edbD1717A254Af81E09530c5Cc81bEf3.
 - **Limits, honestly.** Conversion is opt-in and happens after the refund, not inside `distribute`. At demo scale the gas a conversion costs the relayer is a large share of the ETH it delivers (about 70% for one order on its own, about 36% each when nine orders shared one transaction); one aggregated swap per epoch is the fix and is not built. Nobody arbitrages a testnet pool, so its price is what we seeded, and we show it next to Chainlink. The converting buyers are operator-held wallets whose orders were signed by a script with each buyer's own key.
 
-**Feedback for Uniswap:** FEEDBACK.md in the repo (https://github.com/weiwei-ooi/bellwether/blob/main/FEEDBACK.md), also submitted through the Uniswap developer feedback form on 5 Dec 2026.
+**Feedback for Uniswap:** FEEDBACK.md in the repo (https://github.com/weiwei-ooi/bellwether/blob/main/FEEDBACK.md), also submitted by Wei Wei through the Uniswap developer feedback form on 5 Dec 2026.
 
 ## Feedback for Kleros
 

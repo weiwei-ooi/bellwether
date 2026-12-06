@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { keccak256, toHex, type Hex } from "viem";
 import { buildResponse, serializeResponse } from "../../showcase/src/format.js";
@@ -6,6 +6,11 @@ import { SHOWCASE_DIR } from "../../ops/lib/config.js";
 import { loadFalseClaims, type FalseClaim } from "../../showcase/src/false-claims.js";
 import type { ReceiptRecord } from "../../buyers/src/store.js";
 import type { AgentReceipt } from "../src/agent.js";
+import { SOURCES_DIR } from "../src/sources.js";
+
+/** The watchdog's local clones of ethereum/ERCs and ethereum/EIPs (TESTING.md "Before you start"). Tests that read
+ *  real source sections are skipped without them; the fail-closed tests for missing sources always run. */
+export const HAVE_SOURCES = existsSync(join(SOURCES_DIR, "ERCs")) && existsSync(join(SOURCES_DIR, "EIPs"));
 
 type Ex = { title: string; url: string; excerpt: string };
 export type PoolItem = { id: string; question: string; correct: Ex; wrong: Ex };

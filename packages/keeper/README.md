@@ -36,7 +36,7 @@ disputes (court link, filing and evidence tx links, ruling, the store's mode), t
 per sale, tx links), release, fee top-ups, owed buyers, every keeper tx with a link, the next step and the last error.
 
 ```
-# real network (conductor). Class C held vault A's open epoch until all buyers had paid (see note below)
+# real network (project keys). Class C held vault A's open epoch until all buyers had paid (see note below)
 BELLWETHER_LIVE=1 NODE_USE_ENV_PROXY=1 tsx src/main.ts --network arbitrumSepolia --loop 60 --min-sales A:60
 # fork rehearsal against the real deployments (anvil on :8552)
 FORK_RPC_URL=http://127.0.0.1:8552 tsx src/main.ts --network fork --deployments arbitrumSepolia --once --no-pin \

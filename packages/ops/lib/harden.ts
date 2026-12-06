@@ -67,10 +67,10 @@ export function planHardening(s: HardenState, opts: { restore?: boolean; closeEm
   if (opts.closeEmptyEpoch) {
     if (c.status !== 1) notes.push(`${cls.name} epoch ${c.epoch} is not Open (status ${c.status}): nothing to close`);
     // r8: sales here before class D are an outsider's direct settleX402: class D must not run on this epoch. With
-    // --close-stale-with-sales (Wei Wei's go) a stale epoch is closed anyway, with those sales in it, so class D
+    // --close-stale-with-sales (the owner's decision) a stale epoch is closed anyway, with those sales in it, so class D
     // gets a fresh epoch.
     else if (c.sales !== 0n && !(opts.closeStaleWithSales && stale)) {
-      blocked = `${cls.name} epoch ${c.epoch} already has ${c.sales} sale(s) before class D: NOT closing it. Do not run class D on epoch ${c.epoch}; see the runbook, step 3b'`;
+      blocked = `${cls.name} epoch ${c.epoch} already has ${c.sales} sale(s) before class D: NOT closing it. Do not run class D on epoch ${c.epoch}`;
       notes.push(blocked);
     }
     else if (!stale) notes.push(`${cls.name} epoch ${c.epoch} opened ${c.now - c.openedAt}s ago, less than epochDuration: only the seller can close it before ${c.openedAt + c.epochDuration}; nothing to do`);
@@ -82,7 +82,7 @@ export function planHardening(s: HardenState, opts: { restore?: boolean; closeEm
   } else if (c.status === 1 && stale) {
     notes.push(`${cls.name} epoch ${c.epoch} is past epochDuration: ANYONE can close it at any moment (add --close-empty-epoch)`);
     if (c.sales !== 0n)
-      notes.push(`${cls.name} epoch ${c.epoch} already has ${c.sales} sale(s) before class D: do not run class D on epoch ${c.epoch}; see the runbook, step 3b'`);
+      notes.push(`${cls.name} epoch ${c.epoch} already has ${c.sales} sale(s) before class D: do not run class D on epoch ${c.epoch}`);
   }
   return { actions, notes, blocked };
 }
@@ -105,12 +105,12 @@ export function closeEmptyEpochResult(planEpoch: bigint, after: { status: number
   if (planSales !== 0n) {
     // --close-stale-with-sales: the epoch must end Closed (status 2) holding exactly the outsider sales the plan saw.
     if (after.status === 2 && after.sales === planSales) return null;
-    return `epoch ${planEpoch} closed with ${after.sales} sale(s) (status ${after.status}), not the ${planSales} outsider sale(s) the plan saw: do NOT start class D; run verify-epoch on epoch ${planEpoch} and ask Wei Wei`;
+    return `epoch ${planEpoch} closed with ${after.sales} sale(s) (status ${after.status}), not the ${planSales} outsider sale(s) the plan saw: do NOT start class D; run verify-epoch on epoch ${planEpoch} and stop (owner decision)`;
   }
   if (after.status === 5 && after.sales === 0n) return null;
   return (
     `epoch ${planEpoch} closed WITH ${after.sales} sale(s) (status ${after.status}, not 5 = Settled empty): a sale landed between the check and ` +
-    `the close. It has no committed root and cannot be disclosed. Do NOT start class D on the next epoch until Wei Wei decides; ` +
+    `the close. It has no committed root and cannot be disclosed. Do NOT start class D on the next epoch without the owner's decision; ` +
     `run verify-epoch on epoch ${planEpoch} and have the keeper follow it (it will hold court fees for foreign sales)`
   );
 }

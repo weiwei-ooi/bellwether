@@ -62,7 +62,7 @@ export function planAppealDefence(s: AppealState, capWei = DEFAULT_DEFENCE_CAP_W
   if (s.period === PERIOD.execution && s.overridden)
     return {
       contaminated: true,
-      alert: `dispute ${s.disputeId}: the ruling ${s.ruling} is an appeal OVERRIDE (only one side funded the appeal; the jurors' vote was replaced). Treat its epoch as contaminated: do not publish r-hat or sync ENS without Wei Wei`,
+      alert: `dispute ${s.disputeId}: the ruling ${s.ruling} is an appeal OVERRIDE (only one side funded the appeal; the jurors' vote was replaced). Treat its epoch as contaminated: do not publish r-hat or sync ENS without the owner's approval`,
     };
   if (s.period !== PERIOD.appeal) return {};
   const others = s.funded.filter((c) => c !== s.ruling);

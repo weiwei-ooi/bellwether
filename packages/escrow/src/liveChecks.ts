@@ -55,7 +55,7 @@ export function balanceChecks(b: { tokenStore: bigint; held: bigint; vault: bigi
 /** Every vault sale of an epoch must have a seller-store record (else it cannot be committed or disclosed). */
 export function coverageChecks(epoch: string, sales: number, missing: readonly number[]): string[] {
   if (!missing.length) return [];
-  return [`epoch ${epoch}: ${missing.length} of ${sales} vault sale(s) have no seller-store record (sale index ${missing.join(", ")}): they cannot be disclosed, the epoch is CONTAMINATED (do not publish its r-hat without Wei Wei)`];
+  return [`epoch ${epoch}: ${missing.length} of ${sales} vault sale(s) have no seller-store record (sale index ${missing.join(", ")}): they cannot be disclosed, the epoch is CONTAMINATED (do not publish its r-hat without the owner's approval)`];
 }
 
 /** r8: a later epoch (not 0) none of whose sales has a seller-store record holds no sale of this run: someone paid the

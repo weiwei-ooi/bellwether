@@ -16,7 +16,7 @@ Skeleton from `kleros-x402/demo/facilitator.ts` (the x402 example facilitator), 
 ```
 # fork of Arbitrum Sepolia (live vaults exist on the fork, so the allowlist is the arbitrumSepolia deployments)
 FORK_RPC_URL=http://127.0.0.1:8550 tsx src/main.ts --network fork --deployments arbitrumSepolia --port 4022
-# real network (conductor only)
+# real network (project keys only)
 BELLWETHER_LIVE=1 tsx src/main.ts --network arbitrumSepolia --port 4022
 pnpm test        # unit tests: refuses unknown payTo, maps sig/nonce, needs Sale event, ABI matches pinned vault ABI
 ```

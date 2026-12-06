@@ -2,6 +2,8 @@
 
 A whole-system review run the day before class D (vault A, Sat 5 Dec 13:00 UTC). It covers the live Arbitrum Sepolia deployment, every off-chain package, the dashboard and the docs. Nothing was sent to a real network: reads only, plus anvil forks of Arbitrum Sepolia.
 
+"The runbook" below means the operator runbooks for the class D and escrow runs; they were removed from the repo after the runs, and their results are in [docs/showcase.md](../showcase.md).
+
 ## Scope
 
 - **Contracts:** `BellwetherVault` as deployed (smoke, A, B), the fast-forward vault and `MockArbitrator`, `BellwetherENSWriter`, and `BellwetherRefundConverter`.

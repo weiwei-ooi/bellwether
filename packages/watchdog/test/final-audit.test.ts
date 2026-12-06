@@ -4,7 +4,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { runAgent, WatchdogTools, type MessagesApi } from "../src/agent.js";
 import { planClaimRetrying } from "../src/run.js";
-import { item, receipt } from "./helpers.js";
+import { HAVE_SOURCES, item, receipt } from "./helpers.js";
 
 const scripted = (script: Anthropic.ToolUseBlock[][]): MessagesApi => {
   let n = 0;
@@ -19,7 +19,7 @@ const scripted = (script: Anthropic.ToolUseBlock[][]): MessagesApi => {
 };
 const use = (id: string, name: string, input: Record<string, unknown>) => ({ type: "tool_use", id, name, input }) as Anthropic.ToolUseBlock;
 
-describe("final audit: the claim is decided from the final judgments", () => {
+describe.skipIf(!HAVE_SOURCES)("final audit: the claim is decided from the final judgments", () => {
   it("a verdict changed to supported after open_claim was accepted sends no claim", async () => {
     const r1 = receipt("r1", "erc20-decimals", "decimals() is OPTIONAL.", "correct");
     const t = new WatchdogTools("1", [r1]);

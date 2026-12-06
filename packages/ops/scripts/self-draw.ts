@@ -69,7 +69,7 @@ if (phase === 0) {
   try {
     await pub.simulateContract({ address: sm, abi: smAbi, functionName: "passPhase", account: me?.address ?? sm });
   } catch (e) {
-    console.log(`next: wait. The random number has not arrived yet (${revertReason(e)}). If this lasts over 30 min, Kleros's random-number source is down too: stop and tell Wei Wei.`);
+    console.log(`next: wait. The random number has not arrived yet (${revertReason(e)}). If this lasts over 30 min, Kleros's random-number source is down too: stop (owner decision).`);
     process.exit(0);
   }
   if (!go) console.log("next: passPhase (generating -> drawing). Add --send to do it.");
@@ -95,7 +95,7 @@ if (phase === 0) {
     } else
       console.log(
         `${left} case(s) in Kleros still lack jurors (they may be other people's cases). If every listed case above shows all its seats filled (3 in court 8), ` +
-          "our part is done: the keeper moves our cases on by itself. Otherwise run again once; if the seats still do not fill, stop and tell Wei Wei.",
+          "our part is done: the keeper moves our cases on by itself. Otherwise run again once; if the seats still do not fill, stop (owner decision).",
       );
   }
 }

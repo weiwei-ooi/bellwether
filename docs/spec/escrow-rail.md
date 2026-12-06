@@ -2,6 +2,8 @@
 
 Written Fri 4 Dec 2026, about 07:30 UTC, after Wei Wei's go-ahead (decisions log, 4 Dec 07:07 UTC: "build the escrow rail as the planned second rail and strong backup; quadruple-check and test everything"). Inputs: a verified fact sheet on Diogo's kleros-x402 deployment (bytecode matched to source, 11 fork tests on the real escrow), three candidate designs judged against each other (section 13), and a fork-tested prototype of the chosen one (7 of 7 fork tests passing on Arbitrum Sepolia block 334,896,849). Where this spec and `docs/planning/PLAN-UPDATES.md` "Payment rails" disagree, this spec wins; two corrections to that section are in section 2.3.
 
+**As run (5 Dec 2026).** One live run on Sat 5 Dec: 9 buyers, Kleros cases 245-247 all ruled as promised, r̂ = 0/3, so every payment was captured in full. Results: [docs/showcase.md](../showcase.md#escrow-rail-a-separate-run-sat-5-dec).
+
 Deadline Sun 6 Dec 17:00 UTC. **Class D (vault A, stock exact rail, Sat 13:00 UTC) must not be put at risk**: nothing in this spec edits `BellwetherVault.sol`, its tests, the exact-rail facilitator, seller, buyers, keeper, `packages/ops/lib/*`, the pinned ABIs in `packages/ops/abi`, or the shared `@x402/*` packages in the pnpm store. Everything is new files, new processes, new ports and new keys.
 
 ## 1. Goal
@@ -312,7 +314,7 @@ About 10 hours.
 | Template wording + `check.ts`, dashboard escrow view | 1.0 |
 | `escrow-review.md`, README section, credits | 0.5 |
 
-Schedule: contracts and fork tests Friday day; x402 glue and fork e2e Friday night; live run Sat 5 Dec after class D's rulings (about 15:00–17:00 UTC) or Sunday morning; nothing after Sun 12:00 UTC except the recording.
+Schedule: contracts and fork tests Friday day; x402 glue and fork e2e Friday night; live run Sat 5 Dec after class D's rulings (about 15:00–17:00 UTC) or Sunday morning.
 
 ## 9. Tests
 
@@ -355,13 +357,13 @@ After `pnpm install` and after the last commit: the whole existing Forge suite (
 
 ### 10.1 Fork rehearsal (Friday night, no real transactions)
 
-`packages/escrow/scripts/e2e-fork.sh` with ffwd rulings; its report (`data/escrow-report-fork.json`) is the script for the live run and the fallback recording.
+`packages/escrow/scripts/e2e-fork.sh` with ffwd rulings; its report (`data/escrow-report-fork.json`) is the script for the live run.
 
 ### 10.2 Live: a small escrow class "E" on Kleros court 8 (Sat after class D's rulings, about 15:00 UTC; or Sun morning)
 
 - Config: price 0.02 USDC, k = 3, spares 1, `auditBps 10000` (every epoch audited, no claim bond needed), epochDuration 3600 s, holdback 7200 s, closed early by the seller at 9 sales (F7 allows it once n ≥ k).
 - 9 buyers (HD 9200–9208) ask the class-A showcase questions through the escrow seller; the planted cheat mix as class D (about half cheats).
-- On screen: the USDC sits in the operator's TokenStore; the seller's balance does not move; vault and operator hold 0 USDC.
+- What it shows: the USDC sits in the operator's TokenStore; the seller's balance does not move; vault and operator hold 0 USDC.
 - Close, VRF (one request), sample, disclose, file 3 disputes with one Case file each, AI-juror rulings, finalize, one `settleBatch`. Example at r̂ = 1/3: each sale captures 0.013334 USDC to the seller and voids 0.006666 USDC back to the buyer from escrow, including the 6 buyers never sampled.
 - Expiry and reclaim are shown from the fork recording (they take 40 days live).
 
@@ -378,14 +380,6 @@ After `pnpm install` and after the last commit: the whole existing Forge suite (
 | **Total** | **≈ 0.0047** (of which ≈ 0.0008 recoverable) | 0.18 |
 
 Funding comes from `DEPLOYER` (about 0.043 ETH, 34 USDC before class D; class D's worst case is about 0.01 ETH), as one funding transaction batch approved by Wei Wei after class D's rulings.
-
-### 10.3 Fallbacks
-
-- If court 8 is slow or class D overruns: the same run with a MockArbitrator ffwd vault (rulings by the Claude juror bot, labelled "fast-forward (not Kleros)"), about 25 minutes, about 0.0015 ETH.
-- If the live run is not green by Sat 22:00 UTC: show the fork report and recording plus the live `authorize` transactions only.
-- If the x402 HTTP glue slips: the demo script relays buyer-signed payloads to `operator.authorize` directly, labelled "x402 auth-capture payload, relayed by script".
-
-Pitch: direct payment is the default rail (Fortunato: that is what people want today); escrow is the stronger buyer guarantee, and the same court, sample and r̂ drive both. Credit Diogo and Coinbase.
 
 ## 11. Operational checklist (live, after Wei Wei's go)
 
@@ -404,7 +398,6 @@ Pitch: direct payment is the default rail (Fortunato: that is what people want t
 - No Uniswap conversion of escrow refunds.
 - No shared abstract base for the two vaults until after the hackathon (it would touch `BellwetherVault.sol`); the diff guard covers the gap.
 - No live demonstration of expiry/reclaim (fork only).
-- Cut order if late: dashboard escrow view → live Kleros class (keep ffwd live) → live entirely (fork recording) → HTTP glue (script relay). The escrow rail as a whole goes before ENS, per PLAN-UPDATES.
 
 ## 13. How the three angles scored
 

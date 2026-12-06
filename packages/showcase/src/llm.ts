@@ -2,8 +2,11 @@
 // The key is read at runtime from the secrets file and never logged or written anywhere.
 import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const SECRETS_FILE = process.env.ANTHROPIC_ENV_FILE ?? "/mnt/project-files/hackathon/secrets/anthropic.env";
+/** Default: `secrets/anthropic.env` at the repo root (gitignored), whatever folder a script is started from. */
+export const SECRETS_FILE = process.env.ANTHROPIC_ENV_FILE ?? join(dirname(fileURLToPath(import.meta.url)), "../../../secrets/anthropic.env");
 /** Cheapest current Haiku: writes the seller's answers. */
 export const GEN_MODEL = "claude-haiku-5-5";
 /** Different model family member for the independent support check. */

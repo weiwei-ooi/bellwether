@@ -156,6 +156,8 @@ E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-back
   bash packages/keeper/scripts/e2e-agents-fork.sh    # every agent on a fresh anvil fork of Arbitrum Sepolia
 ```
 
+The watchdog's tests that check answers against the real spec text need local clones of ethereum/ERCs and ethereum/EIPs (about 270 MB) in `/tmp/bellwether-sources` or `BELLWETHER_SOURCES_DIR`; without them those tests are skipped ([TESTING.md](TESTING.md), "Before you start").
+
 The fork run starts anvil against the live deployments (real KlerosCore, template registry, evidence module, USDC and VRF coordinator), runs the facilitator, seller, 12 buyers, the watchdog and the keeper, simulates the court's rulings, and audits the result with `verify-epoch.ts`. It sends nothing to a real network, but it needs the project's key files and an Anthropic API key. The two settings in front of the command make the buyers pay one at a time and make the fork retry when the public endpoint is slow. Without them the run stalled several times on 4 Dec. If nothing new appears for a minute, press Ctrl-C and run it again ([TESTING.md](TESTING.md) step 7). The real-network runbook, with costs per step, is in [packages/README-agents.md](packages/README-agents.md). [TESTING.md](TESTING.md) walks through all of this step by step.
 
 ## Partner technology

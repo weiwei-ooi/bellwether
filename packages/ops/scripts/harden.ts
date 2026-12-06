@@ -125,14 +125,14 @@ if (!restore) {
   // r8: an audited word delivered before harden keeps courtPending > 0: withdrawFees reverts and anyone can still draw and file.
   for (const v of notRetired(after))
     console.log(
-      `  NOT RETIRED: ${v.name} has courtPending ${v.courtPending} (an epoch already audited or claimed): a court case can still be filed on it. Class D on ${classVault} is not affected. Do not mark ${v.name} retired (runbook section 6); tell Wei Wei`,
+      `  NOT RETIRED: ${v.name} has courtPending ${v.courtPending} (an epoch already audited or claimed): a court case can still be filed on it. Class D on ${classVault} is not affected. Do not mark ${v.name} retired; stop (owner decision)`,
     );
   if (flag("close-empty-epoch") && after.current.epoch !== state.current.epoch)
     console.log(
-      `  class D now runs on ${classVault} epoch ${after.current.epoch}: use ${after.current.epoch} wherever the runbook says 3 (salesCount, verify-epoch --epoch, a watchdog re-run's --epoch). The keeper command takes no epoch flag; it already has --close-early (runbook 3b and 3b')`,
+      `  class D now runs on ${classVault} epoch ${after.current.epoch}: use ${after.current.epoch} wherever epoch 3 is assumed (salesCount, verify-epoch --epoch, a watchdog re-run's --epoch). The keeper command takes no epoch flag; it already has --close-early`,
     );
   if (flag("close-empty-epoch") && after.current.epoch !== state.current.epoch && after.current.sales > 0n)
-    console.log(`  WARNING: ${classVault} epoch ${after.current.epoch} already holds ${after.current.sales} sale(s) that are not class D's: the keeper will hold it as foreign sales; check with verify-epoch and ask Wei Wei`);
+    console.log(`  WARNING: ${classVault} epoch ${after.current.epoch} already holds ${after.current.sales} sale(s) that are not class D's: the keeper will hold it as foreign sales; check with verify-epoch and stop (owner decision)`);
 }
 if (failures.length) {
   console.log(`FAILED (${failures.length}):`);

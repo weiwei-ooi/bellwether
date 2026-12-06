@@ -4,7 +4,7 @@
 //
 //   tsx scripts/setup.ts --network fork      # anvil --fork-url <sepolia> --port 8571 --chain-id 11155111
 //                                            (ENS_FORK_RPC_URL picks the port; ENS_STATE_FILE the state file)
-//   tsx scripts/setup.ts --network sepolia   # the real run (conductor only)
+//   tsx scripts/setup.ts --network sepolia   # the real run (project keys only)
 //
 // Options: --sage-x402 <url> --atlas-x402 <url> (ENSIP-26 agent-endpoint[x402], written with the seller key;
 // env SAGE_X402_URL / ATLAS_X402_URL), --seller-eth <eth> --keeper-eth <eth> (gas top-ups from the deployer).

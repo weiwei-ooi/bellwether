@@ -1,7 +1,7 @@
 // Audit round 2 (lib/appeal.ts says why): appeal-override check for Bellwether disputes. Read-only by default: prints
 // each dispute's period, the jurors' current ruling, the fully funded appeal choices, and whether the ruling is an
-// override (only one side funded). The keepers defend automatically (followDispute); this is the conductor's check
-// and manual fallback.
+// override (only one side funded). The keepers defend automatically (followDispute); this is a manual check
+// and fallback.
 //   tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute 240,241,242,243,244            check
 //   tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute 240 --send                      fund the defence now (DEPLOYER)
 //   tsx scripts/appeal-guard.ts --network arbitrumSepolia --dispute 240 --withdraw                  after the appeal: take back the deployer's contributions
@@ -49,6 +49,6 @@ for (const id of ids) {
   }
 }
 if (overridden) {
-  console.log(`${overridden} ruling(s) decided by single-sided appeal funding: CONTAMINATED, do not publish r-hat or sync ENS without Wei Wei`);
+  console.log(`${overridden} ruling(s) decided by single-sided appeal funding: CONTAMINATED, do not publish r-hat or sync ENS without the owner's approval`);
   process.exit(2);
 }

@@ -1,5 +1,7 @@
 # Escrow rail: focused review (operator, v0.2E vault, vendored x402 patch, off-chain path)
 
+"Runbook N" below means the operator runbooks for the class D and escrow runs; they were removed from the repo after the runs, and their results are in [docs/showcase.md](../showcase.md).
+
 Scope: `packages/contracts/src/escrow/{BellwetherEscrowOperator, BellwetherEscrowVault, IAuthCaptureEscrow}.sol`,
 `packages/escrow/` (facilitator, seller route, buyer policy, keeper, deploy, vendored `@x402/evm` 2.33.0 with
 Diogo's patch). Spec: `docs/spec/escrow-rail.md` §7. Status when written: fork only. One live run on Arbitrum Sepolia followed on 5 Dec 2026 (docs/showcase.md, Escrow rail).

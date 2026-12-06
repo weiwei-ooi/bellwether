@@ -11,9 +11,9 @@ Six processes and scripts turn x402 sales into Kleros court-8 cases and refunds:
 | `keeper` | commit, close, VRF, sample, disclose, `fileDisputes`, Case files, court follow-up, finalize, distribute, release, for every vault and epoch | `SELLER_A_PK` (commit, close, disclose), `DEPLOYER_PK` (everything else) | for the whole court phase, which takes an hour or more per case on the testnet (days on a mainnet court) |
 | `ffwd` | separate demo vault on `MockArbitrator`, ruled by a Claude juror. **FAST-FORWARD (not Kleros)** | `DEPLOYER_PK`, `SELLER_A_PK`, `FACILITATOR_PK` | no (one command) |
 
-Keys are loaded only by `packages/ops/lib/keys.ts` from the secrets directory (`BELLWETHER_SECRETS_DIR`; files `testnet-deployer.env`, `bellwether-keys.env`). No script prints a key or puts one in a model prompt.
+Keys are loaded only by `packages/ops/lib/keys.ts` from the secrets directory (`BELLWETHER_SECRETS_DIR`, default `secrets/` at the repo root, gitignored; files `testnet-deployer.env`, `bellwether-keys.env`). No script prints a key or puts one in a model prompt.
 
-Below, "the conductor" means whoever runs the live keys on the operator's machine (every live run was approved by Wei Wei).
+Section 2 is the command list used for the class C run on 3 Dec, kept as a record (balances and timings are from that day). It sends real transactions with the project's own keys; every live run was approved by Wei Wei.
 
 ## 1. Rehearse on a fork (one command, about 1-2 minutes, sends nothing to a real network)
 
@@ -35,7 +35,7 @@ Runs on 3 Dec on anvil port 8560, each forked at the live block:
 - **20:52 UTC:** all 5 of the watchdog's answers happened to be honest. It correctly judged all 5 supported, so it made no claim. This is the case the re-buy rule below exists for. The script now re-buys automatically.
 - **20:47 UTC:** the upstream RPC stalled the anvil fork. Six settles timed out, the facilitator refused them (`bellwether_settle_would_revert`), and no buyer was charged. The swarm now re-runs once, which is safe: a buyer holds exactly 0.02 USDC and is skipped once it has a receipt.
 
-## 2. Real network runbook (conductor only)
+## 2. Real network commands (class C, 3 Dec; project keys only)
 
 Run every command from the repo root with `export NODE_USE_ENV_PROXY=1 BELLWETHER_LIVE=1`. Costs assume about 0.02 gwei on Arbitrum Sepolia, L2 gas measured on the fork, and L1 data from NodeInterface (`packages/ops/scripts/estimate.ts`). Balances were read at 20:36 UTC on 3 Dec:
 

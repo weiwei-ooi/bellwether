@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { assertSourcesReady, InfraError, parsePermalink, readSection, pinnedCommits, SourceError } from "../src/sources.js";
 import { WatchdogTools } from "../src/agent.js";
 import { runWatchdog } from "../src/run.js";
-import { item, POOL, receipt } from "./helpers.js";
+import { HAVE_SOURCES, item, POOL, receipt } from "./helpers.js";
 
-describe("local pinned sources", () => {
+describe.skipIf(!HAVE_SOURCES)("local pinned sources", () => {
   it("reproduces every pool excerpt verbatim from the local clones", () => {
     for (const p of POOL) for (const k of ["correct", "wrong"] as const) expect(readSection(p[k].url).text).toBe(p[k].excerpt);
   });
@@ -37,7 +37,10 @@ describe("W2-R1: missing sources fail closed", () => {
     }
     expect(e).toBeInstanceOf(InfraError);
     expect(e).not.toBeInstanceOf(SourceError);
-    expect(() => assertSourcesReady()).not.toThrow(); // the real clones are fine
+  });
+
+  it.skipIf(!HAVE_SOURCES)("the real clones are fine", () => {
+    expect(() => assertSourcesReady()).not.toThrow();
   });
 
   it("a clone without the pinned commit is InfraError too", () => {
@@ -54,7 +57,9 @@ describe("W2-R1: missing sources fail closed", () => {
     expect(() => t.run("read_source_section", { url })).toThrow(InfraError);
     expect(t.readUrls.has(url)).toBe(false);
     expect(t.run("record_judgment", { receipt_id: "r1", verdict: "unsupported", reason: "x" }).isError).toBe(true);
-    // a citation that is really not in the pinned commit is still a fact the model sees
+  });
+
+  it.skipIf(!HAVE_SOURCES)("with the real clones, a citation that is really not in the pinned commit is still a fact the model sees", () => {
     const c = pinnedCommits().ERCs;
     const bad = `https://github.com/ethereum/ERCs/blob/${c}/ERCS/erc-99999.md#L1-L5`;
     expect(new WatchdogTools("1", []).run("read_source_section", { url: bad }).isError).toBe(true);

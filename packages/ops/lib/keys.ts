@@ -3,8 +3,11 @@
 import { appendFileSync, chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { english, generateMnemonic, generatePrivateKey, mnemonicToAccount, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import type { Account, Address, Hex } from "viem";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const SECRETS_DIR = process.env.BELLWETHER_SECRETS_DIR ?? "/mnt/project-files/hackathon/secrets/";
+/** Default: `secrets/` at the repo root (gitignored), whatever folder a script is started from. */
+export const SECRETS_DIR = process.env.BELLWETHER_SECRETS_DIR ?? `${join(dirname(fileURLToPath(import.meta.url)), "../../../secrets")}/`;
 export const DEPLOYER_FILE = `${SECRETS_DIR}testnet-deployer.env`;
 export const KEYS_FILE = `${SECRETS_DIR}bellwether-keys.env`;
 

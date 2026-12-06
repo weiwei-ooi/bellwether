@@ -46,7 +46,7 @@ from `vault.saleOf`, `responseHash, responseFile, receiptSig, mode, questionId, 
 FORK_RPC_URL=http://127.0.0.1:8550 tsx src/main.ts --network fork --deployments arbitrumSepolia --class A \
   --port 4021 --facilitator http://127.0.0.1:4022 [--seed-cache]
 FORK_RPC_URL=http://127.0.0.1:8550 tsx scripts/demo-fork.ts --seller http://127.0.0.1:4021 --facilitator http://127.0.0.1:4022 --count 3 [--parallel]
-BELLWETHER_LIVE=1 tsx src/main.ts --network arbitrumSepolia --class A --facilitator http://127.0.0.1:4022 --seed-cache   # conductor
+BELLWETHER_LIVE=1 tsx src/main.ts --network arbitrumSepolia --class A --facilitator http://127.0.0.1:4022 --seed-cache   # project keys
 pnpm test                                             # unit tests (stub facilitator + stock @x402/fetch client)
 BELLWETHER_FORK_RPC=http://127.0.0.1:8550 pnpm test   # + receipt digest vs every deployed vault's receiptDigest
 ```
