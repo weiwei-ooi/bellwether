@@ -8,7 +8,7 @@ Everything here was exported on 6 Dec 2026 from the records of the one Claude Co
 
 | File | What it is |
 |---|---|
-| [instructions.md](instructions.md) | Every message from Wei Wei that reached the build session, verbatim and in time order, with the decision cards Wei Wei answered, the notes a Claude coordinator session added when it relayed those messages, and the wake-up prompts the build session scheduled for itself (including the one that started the build at kickoff). |
+| (not published) | Wei Wei's own chat messages to the build session are not published. Her product decisions are recorded, dated, in [docs/planning/decisions-log.md](../planning/decisions-log.md), and the scripts below hold the prompts Claude ran. |
 | [workflows/](workflows/) | The 25 workflow scripts the build session wrote and ran. Each one starts a set of Claude agents; the prompt each agent got is the template text inside the script. They cover the build, every security review and audit, and every review round on the dashboard and docs. |
 | [pre-kickoff/round3-ideation-brief.md](pre-kickoff/round3-ideation-brief.md) | The brief given to the ideation agents in round 3 of idea generation, before 2 Dec, out of which Bellwether was chosen. The earlier rounds ran in a session that is no longer available. |
 
