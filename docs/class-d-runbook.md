@@ -6,7 +6,7 @@ Class D is class C again, with one change chosen by Wei Wei (decisions log, 4 De
 
 Everything else is unchanged: contracts, template 205, the policy text, the x402 rail, the watchdog's claim route, the keeper, Kleros court 8, and the refunds.
 
-The **conductor** runs every command below from the repo root, on the machine that holds the secrets dir and the stores. Claude rehearsed on a fork only. Nothing in this file has been run against the real network.
+The **conductor** runs every command below from the repo root, on the machine that holds the secrets dir and the stores. Claude rehearsed it on a fork first; the conductor then ran it live on Sat 5 Dec 2026 (vault A epoch 3, Kleros cases 240-244, 1 of 5 ruled not as promised; see the README Results). Chain state and balances quoted below were read before that run.
 
 ## 0. Chain state, read on Fri 4 Dec, 04:52-04:58 UTC (read-only `cast call`)
 

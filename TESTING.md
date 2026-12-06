@@ -10,15 +10,15 @@ The expected outputs below were checked on 3 to 5 Dec 2026; the values that clas
 
 ## Before you start (terminal steps only)
 
-On the project's cloud machine everything is installed. Open a terminal and run:
+On your own computer: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". You don't need the `NODE_USE_ENV_PROXY` setting shown below. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
+
+Only on the team's own build machine, where everything is preinstalled (skip this on your computer):
 
 ```sh
 cd /home/user/bellwether
 export PATH=/tmp/claude-0/foundry-bin:$PATH   # Foundry (forge, cast, anvil)
 export NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1   # Node scripts reach the internet through the machine's proxy
 ```
-
-On your own computer instead: install Node 22, pnpm 9 and Foundry 1.5.1, download the code and move into its folder with `git clone https://github.com/weiwei-ooi/bellwether && cd bellwether`, then run `pnpm install`, `bash packages/contracts/setup-libs.sh` and, once, `(cd packages/contracts && FOUNDRY_OFFLINE=false forge build)` from that folder. The last one needs an internet connection: it downloads the Solidity 0.8.30 compiler and compiles the contracts (a few minutes). The project's Foundry settings say not to download anything, so without this step `forge test` stops with "can't install missing solc 0.8.30 in offline mode". Leave out `NODE_USE_ENV_PROXY`. Step 5 needs the seller's and buyers' local records and the project's key files (it reads the watchdog's and the operator's addresses from them; it sends nothing), and steps 7 and 8 need the key files too. These exist only on the cloud machine, so on your own computer do steps 1 to 4, step 6 and the "Uniswap in 5 minutes" section.
 
 Run every command below from this folder (the repo folder), in the same terminal. Some commands first move into one part of the project (a package folder, such as `packages/keeper`). Those are wrapped in round brackets `( ... )`, so your terminal is back in the repo folder when they finish and the next step works.
 
