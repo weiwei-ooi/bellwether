@@ -63,7 +63,7 @@ export function ensureExtraKeys(): string[] {
 let cache: Record<string, string> | undefined;
 function env(): Record<string, string> {
   if (cache) return cache;
-  if (!existsSync(KEYS_FILE)) throw new Error(`missing ${KEYS_FILE}: run \`pnpm keys\` first`);
+  if (!existsSync(KEYS_FILE)) throw new Error(`missing ${KEYS_FILE}: run \`pnpm --filter @bellwether/ops keys\` first (operator setup; without the project's keys, follow TESTING.md steps 1-4 and 6)`);
   cache = { ...parseEnvFile(KEYS_FILE), DEPLOYER_PK: parseEnvFile(DEPLOYER_FILE).DEPLOYER_PK };
   return cache;
 }

@@ -128,7 +128,7 @@ How the agents are run, with costs and ordering rules: [packages/README-agents.m
 - **Appeals.** Either side, or anyone, can fund an appeal during a case's appeal period (45 minutes in testnet court 8). The vault acts only on the final ruling that KlerosCore executes through `rule()`, so an appealed case simply finishes later, within the 30-day timeout above. No case in this demo was appealed.
 - **Audits are operator-funded.** There is no audit levy in v0. Court fees for epochs sent to court by the audit lottery are paid from ETH the operator tops up into the vault's fee pool; a buyer claim pays its own fees through the claim bond.
 - **Centralized operator pieces.** The keeper and the ENS sync are run by the operator. Most vault steps after a sale are permissionless (close after `epochDuration`, VRF, sample, filing, finalize, distribute, release), but VRF is paid from the operator's shared subscription, and audit filings and refused-case replacements from the operator-funded fee pool; if either stops, `expire` refunds buyers in full after `VRF_TIMEOUT` (7 days past the holdback) or `COURT_TIMEOUT` (30 days after the draw). Commit, early close and disclose need the seller's key, and the keeper holds it. The ENS writer is controlled by an operator-held keeper key: it cannot lower a counter (only the writer's owner can, through the recovery function `resetCounters`), but it can lower the rate by raising `decided` (for example Sage 7/15 to 7/700 = 0.01 in one write), so it is trusted to mirror the vaults faithfully; each write cites the Arbitrum tx it mirrors and the dashboard compares the record with the vault. The always-running keeper daemon also loads the writer owner's key, which can change roles and the payee; a stolen keeper machine can therefore scrub a record or move the payee.
-- **What the vault owner can do.** Each vault's owner is the operator's deployer key (two-step ownership transfer). It has two powers. `setTemplateId` changes the Kleros dispute template, but only until the first case is filed, and it is now locked on all four live vaults. `withdrawFees` takes ETH out of the court-fee pool, and only while no epoch is waiting for the court. The owner has no function that moves USDC, so it cannot touch sale money or refunds. The smoke, A and B vaults' fee pools are empty now (checked 6 Dec).
+- **What the vault owner can do.** Each vault's owner is the operator's deployer key (two-step ownership transfer). It has two powers. `setTemplateId` changes the Kleros dispute template, but only until the first case is filed, and it is now locked on all four vaults (smoke, A, B and the fast-forward vault). `withdrawFees` takes ETH out of the court-fee pool, and only while no epoch is waiting for the court. The owner has no function that moves USDC, so it cannot touch sale money or refunds. The smoke, A and B vaults' fee pools are empty now (checked 6 Dec).
 - **Known v0 contract limits.** The disclosed IPFS file is not bound to the response hash on chain (the live policy and template 205 have no rule for a file that does not match; the only check is the operator keeper's own hash check before it writes the Case file); front-run x402 authorizations become vault surplus that nobody can withdraw; the claim bond is not returned. Details: [docs/security/w1-review.md](docs/security/w1-review.md).
 
 ## Security reviews
@@ -153,6 +153,11 @@ bash packages/contracts/setup-libs.sh
 (cd packages/contracts && FOUNDRY_OFFLINE=false forge build)
 (cd packages/contracts && forge test)
 pnpm --filter @bellwether/keeper test
+```
+
+The full agent run on a fork is for the operator only, because it needs the project's key files and an Anthropic API key:
+
+```sh
 E2E_CONCURRENCY=1 E2E_ANVIL_ARGS="--timeout 20000 --retries 15 --fork-retry-backoff 1000" \
   bash packages/keeper/scripts/e2e-agents-fork.sh
 ```

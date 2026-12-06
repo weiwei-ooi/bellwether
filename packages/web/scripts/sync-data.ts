@@ -45,7 +45,7 @@ type Dep = { vaults: Record<string, { address: string; tx: string; block: string
 
 async function main() {
   const dep = JSON.parse(readFileSync(DEPLOYMENTS, "utf8")) as Dep;
-  const prev = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { vaults: { key: string; epochs: number[] }[]; uniswap?: { prices?: Record<string, BakedPrice> } | null }) : null;
+  const prev = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as { vaults: { key: string; epochs: number[] }[]; uniswap?: { prices?: Record<string, BakedPrice> } | null; featured?: { vault: string; epoch: number } | null }) : null;
   let sellers = DEFAULT_SELLERS;
   try {
     const st = JSON.parse(readFileSync(ENS_STATUS, "utf8")) as { sellers: { name: string }[] };
@@ -91,7 +91,8 @@ async function main() {
   const uniswap = uni ? { ...uni, prices: await conversionPrices(client, uni.converter, BigInt(uni.converterBlock), prev?.uniswap?.prices ?? {}) } : null;
   const watchdog = watchdogData(dep.chainId);
   const agents = agentNames(watchdog.address);
-  const featured = featuredFromEnv(vaults);
+  // A fresh clone has no watchdog data folder (it is not in git): keep the committed hero epoch, like the notes.
+  const featured = featuredFromEnv(vaults) ?? (existsSync(WATCHDOG_NOTES) ? null : prev?.featured ?? null);
   const site = { generatedAt: new Date().toISOString(), chainId: dep.chainId, vaults, sellers, agents, featured, uniswap };
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(site, null, 2) + "\n");
@@ -317,7 +318,7 @@ type ReceiptRec = { network?: string; vault?: string; buyer?: string; nonce?: st
  *  clipped; addresses, hashes and verdicts are validated. A note that does not parse is skipped. */
 function watchdogData(chainId: number) {
   const empty = { address: null as string | null, notes: [] as unknown[] };
-  if (!existsSync(WATCHDOG_NOTES)) return empty;
+  if (!existsSync(WATCHDOG_NOTES)) return committedWatchdog() ?? empty;
   const receipts = new Map<string, ReceiptRec>();
   if (existsSync(WATCHDOG_RECEIPTS))
     for (const f of readdirSync(WATCHDOG_RECEIPTS).filter((x) => x.endsWith(".json"))) {
@@ -378,6 +379,20 @@ function watchdogData(chainId: number) {
     });
   }
   return { address, notes };
+}
+
+/** The watchdog data committed in src/generated, for a fresh clone that has no packages/watchdog/data (kept out of
+ *  git): the build then shows the same watchdog story as the published site instead of dropping it. */
+function committedWatchdog(): { address: string | null; notes: unknown[] } | null {
+  if (!existsSync(WATCHDOG_OUT)) return null;
+  try {
+    const j = JSON.parse(readFileSync(WATCHDOG_OUT, "utf8")) as { address?: unknown; notes?: unknown };
+    if (!Array.isArray(j.notes) || !(j.address === null || (typeof j.address === "string" && ADDR.test(j.address)))) return null;
+    console.log(`sync-data: no ${WATCHDOG_NOTES}; keeping the committed watchdog notes (${j.notes.length})`);
+    return { address: j.address === null ? null : getAddress(j.address as string), notes: j.notes };
+  } catch {
+    return null;
+  }
 }
 
 /** Agent names that are not sellers (no vault behind them): the watchdog's ENS name, if it was registered on Sepolia. */

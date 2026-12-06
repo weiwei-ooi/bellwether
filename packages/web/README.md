@@ -21,6 +21,8 @@ pnpm --filter @bellwether/web typecheck
 
 `sync-data.ts` also writes `src/generated/watchdog.json`: the watchdog's published notes for Arbitrum Sepolia (`packages/watchdog/data/notes`), each purchase joined by nonce to its saved receipt (`packages/watchdog/data/receipts`) for the question and the cited section, and the agent names (`watchdog.bellwether.eth`, once `packages/uniswap/state/ens-watchdog-sepolia.json` records it). The notes hold a verdict per purchase and one paragraph of reasons; there is no separate reason per purchase, so the epoch page quotes the paragraph.
 
+On a fresh clone there is no `packages/watchdog/data` (it is kept out of git), so `sync-data.ts` keeps the committed `watchdog.json` and the committed hero epoch, and a local build shows the same site as the published one.
+
 Behind an HTTP proxy, Node needs `NODE_USE_ENV_PROXY=1` for those scripts.
 
 ## Routes
