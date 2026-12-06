@@ -365,7 +365,7 @@ After `pnpm install` and after the last commit: the whole existing Forge suite (
 - 9 buyers (HD 9200–9208) ask the class-A showcase questions through the escrow seller; the planted cheat mix as class D (about half cheats).
 - What it shows: the USDC sits in the operator's TokenStore; the seller's balance does not move; vault and operator hold 0 USDC.
 - Close, VRF (one request), sample, disclose, file 3 disputes with one Case file each, AI-juror rulings, finalize, one `settleBatch`. Example at r̂ = 1/3: each sale captures 0.013334 USDC to the seller and voids 0.006666 USDC back to the buyer from escrow, including the 6 buyers never sampled.
-- Expiry and reclaim are shown from the fork recording (they take 40 days live).
+- Expiry and reclaim are shown on forks only (they take about 41 days live).
 
 **Cost estimate (Arbitrum Sepolia, testnet)**
 
@@ -392,7 +392,7 @@ Funding comes from `DEPLOYER` (about 0.043 ETH, 34 USDC before class D; class D'
 
 ## 12. What's cut
 
-- No change to the exact rail or to vault A/B; the escrow rail is a second, independent court per seller (own sample, r̂, fee pool, VRF consumer, template). Its r̂ is not merged into ENS records or the showcase.
+- No change to the exact rail or to vault A/B; the escrow rail is a second, independent court per seller (own sample, r̂, fee pool, VRF consumer, template). Its r̂ is not merged into the ENS records, the home counters or the class tables; docs/showcase.md lists the run in its own section.
 - No post-capture `refund` path (no refund collector deployed), no Permit2 collector, no fees, no `charge`.
 - No Diogo SDK dependency and no dispute window/`payerAccept`/`merchantRefund` (Bellwether's court replaces them).
 - No Uniswap conversion of escrow refunds.
